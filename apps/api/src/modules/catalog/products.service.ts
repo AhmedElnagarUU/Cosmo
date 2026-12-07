@@ -79,7 +79,8 @@ async function saveExtraValues(
   if (rows.length) await trx.insertInto('extra_field_values').values(rows).execute();
 }
 
-export async function createProduct(trx: Trx, actor: Actor, input: CreateProductInput) {
+// opts.log: false when an import writes one log entry for many products
+export async function createProduct(trx: Trx, actor: Actor, input: CreateProductInput, opts: { log?: boolean } = {}) {
   await checkLists(trx, {
     brandId: input.brandId,
     categoryId: input.categoryId,
@@ -148,11 +149,11 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
     ])
     .execute();
   await createStockFor(trx, actor.wholesalerId, product.id, input.trackBatches);
-  await logActivity(trx, actor, { action: 'product_created', entityType: 'product', entityId: product.id, details: { nameEn: input.nameEn } });
+  if (opts.log !== false) await logActivity(trx, actor, { action: 'product_created', entityType: 'product', entityId: product.id, details: { nameEn: input.nameEn } });
   return product.id;
 }
 
-export async function updateProduct(trx: Trx, actor: Actor, id: string, input: UpdateProductInput) {
+export async function updateProduct(trx: Trx, actor: Actor, id: string, input: UpdateProductInput, opts: { log?: boolean } = {}) {
   const before = await trx.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst();
   if (!before) throw errors.notFound();
   if (before.product_type === 'medicine' && !input.medicine) throw errors.validation({ fields: { medicine: 'required' } });
@@ -229,7 +230,7 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
       .execute();
   }
   await saveExtraValues(trx, actor.wholesalerId, id, before.product_type, input.extraValues);
-  await logActivity(trx, actor, { action: 'product_changed', entityType: 'product', entityId: id, details: { nameEn: input.nameEn } });
+  if (opts.log !== false) await logActivity(trx, actor, { action: 'product_changed', entityType: 'product', entityId: id, details: { nameEn: input.nameEn } });
 }
 
 // OWN-07: only the owner. New orders use the new price. Old orders keep theirs.

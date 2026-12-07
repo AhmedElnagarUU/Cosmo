@@ -6,7 +6,7 @@ A wholesaler who already keeps their products in Excel or Google Sheets can brin
 
 **CONFIRMED (project owner, 2026-12-07): in the MVP, import and export are for product data only.** Every other kind of import or export is for the future (see the end of this page).
 
-**Status: PLAN ONLY. Nothing is built yet.**
+**Status: BUILT and tested. Waiting for the project owner to try it.**
 
 ## Why
 
@@ -126,7 +126,7 @@ Rules when updating:
 - It uses the search and filters currently applied. Formats: `.xlsx` and `.csv`.
 - The columns are the same as the import template, so a person can export, edit in Excel, and import back in "update existing" mode.
 - Text that starts with `=`, `+`, `-`, or `@` gets a `'` in front, so a product name can never run as a formula in Excel.
-- Built in the browser from the existing product list API, page by page. No new backend endpoint.
+- The backend sends every product's columns from `GET /api/v1/products/export` (up to 20,000 products), and the browser builds the file.
 
 ## Backend changes
 
@@ -135,8 +135,9 @@ Rules when updating:
 | Import row rules, header name lists, number and yes/no readers | `packages/shared/src/product-import.ts`, used by both sides |
 | `POST /api/v1/products/import/preview`: check only | `apps/api/src/modules/catalog/import.routes.ts` |
 | `POST /api/v1/products/import`: check and save | same file |
+| `GET /api/v1/products/export`: all columns of the filtered products | same file as the import routes |
 | Import logic: match lists, find existing products, then call the existing `createProduct`, `updateProduct`, and `changePrices` | `apps/api/src/modules/catalog/import.service.ts` |
-| A 2 MB JSON limit on these two routes only. The rest of the API keeps 100 KB | `apps/api/src/app.ts` |
+| A 4 MB JSON limit on these two routes only. The rest of the API keeps 100 KB | `apps/api/src/app.ts` |
 | Rate limit: 10 imports per 10 minutes per wholesaler | same routes |
 | Permissions: owner and stock manager, as for creating a product | same routes |
 | Tests: a good file, bad rows, new brands and categories, update mode, prices by role, another wholesaler's products never touched | `apps/api/tests/import.test.ts` |

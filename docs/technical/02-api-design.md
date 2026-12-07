@@ -187,6 +187,9 @@ Built in phase 2.
 | GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
 | GET | /products/{id} | Everyone | One product with its type fields, extra fields, and active offer. What is shown depends on the role | CUS-04 |
 | POST | /products | O, K | Creates a product with its type fields and extra fields (C-66, C-71) | OWN-06 |
+| POST | /products/import/preview | O, K | Checks every row of an import file and lists the problems. Saves nothing | |
+| POST | /products/import | O, K | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
+| GET | /products/export | O, K | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
 | PATCH | /products/{id} | O, K | Edits a product. Prices cannot be changed here | OWN-06 |
 | PATCH | /products/{id}/price | O | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
 | POST | /products/{id}/deactivate | O, K | Hides the product from customers | OWN-06 |
@@ -428,7 +431,7 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Login and account | 5 |
 | Settings and working hours | 7 |
 | Employees and customers | 15 |
-| Catalog | 15 |
+| Catalog | 18 |
 | Stock | 6 |
 | Suppliers | 13 |
 | Ordering and acceptance | 8 |
@@ -439,7 +442,7 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Dashboard, reports, notifications | 10 |
 | Platform administration | 2 |
 
-About **117 requests**. Each one belongs to one build phase, so they are built a few at a time.
+About **120 requests**. Each one belongs to one build phase, so they are built a few at a time.
 
 ## What comes after this
 
