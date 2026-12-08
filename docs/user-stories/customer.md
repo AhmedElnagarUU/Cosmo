@@ -106,6 +106,17 @@ As a customer, I want a notification inside the app when something happens to my
 - A rejection, a change, or a cancellation always shows the reason the wholesaler wrote (C-24, C-35).
 - Notifications are inside the app only. There is no SMS or WhatsApp message (C-46).
 
+### CUS-17 Order from my shortage list
+As a customer, I want to upload my list of products that ran out, so that I do not have to search for each one.
+
+- I can upload an Excel or CSV sheet, take a photo of a written list, or paste text (C-93).
+- I can download a ready template with the columns barcode, name, and quantity.
+- At most 200 rows at a time.
+- I see each row as found, choose one, not found, or out of stock.
+- I fix unclear rows, mark must-have products, and add the found rows to my cart.
+- Nothing is ordered until I place the order myself.
+- Next time, names I confirmed are matched automatically (C-97).
+
 ## Money
 
 ### CUS-11 See my invoices and balance

@@ -87,6 +87,7 @@ flowchart TD
 12. Returns management
 13. Employee management
 14. Basic reports and activity history
+15. AI assistance (planned): order from a shortage list, and reading supplier invoices
 
 ## What we are not building in the first version
 
@@ -126,5 +127,7 @@ flowchart TD
 | Bonus units | Free units given with a purchase, for example "buy 10, get 1 free" |
 | Working hours | The days and times the warehouse is open, set by the owner and shown to customers |
 | Supplier return | Goods the wholesaler sends back to a supplier, with a reason |
+| Shortage list | A pharmacy's list of products that ran out (النواقص), used to order again |
+| LLM | A language model, such as Claude, that can read text and images. In Cosmo it only suggests; a person confirms |
 | Signed paper | The delivery paper the customer signs as proof of delivery. It is kept outside the app |
 | Balance | What a customer owes the wholesaler, or what the wholesaler owes a supplier |

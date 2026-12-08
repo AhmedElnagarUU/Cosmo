@@ -43,6 +43,8 @@ flowchart LR
 | 7. Invoices and payments | **Built.** Waiting for the project owner to try it and approve |
 | 8. Returns | **Built.** Waiting for the project owner to try it and approve |
 | 9. Dashboard and reports | **Built.** Waiting for the project owner to try it and approve |
+| 12. Order from a shortage list | Planned. Step 1 without the LLM, step 2 with it (A-33) |
+| 13. Fill a receipt from the supplier's invoice | Planned. Needs the AI settings from phase 12, step 2 |
 
 ```mermaid
 flowchart TD
@@ -66,6 +68,11 @@ flowchart TD
     F7 --> F8
     F3 --> F7
     F8 --> F9
+    F12[Phase 12<br/>Order from a shortage list]
+    F13[Phase 13<br/>Receipt from supplier invoice]
+    F4 --> F12
+    F3 --> F13
+    F12 --> F13
 ```
 
 An arrow means "must be finished first".
@@ -81,6 +88,8 @@ An arrow means "must be finished first".
 | 7 | [Invoices and payments](sub-plans/07-invoices-and-payments.md) | The accountant can confirm payments and follow balances |
 | 8 | [Returns](sub-plans/08-returns.md) | An employee can record a customer return |
 | 9 | [Dashboard and reports](sub-plans/09-dashboard-and-reports.md) | The owner can see the state of the business on one screen |
+| 12 | [Order from a shortage list](sub-plans/12-order-from-shortage-list.md) | A pharmacy uploads its shortage list and gets a cart to review |
+| 13 | [Receipt from supplier invoice](sub-plans/13-receipt-from-supplier-invoice.md) | The stock manager photographs an invoice and gets a receipt draft |
 
 After phase 7, the full main journey works from start to finish: goods in, order, acceptance, preparation, delivery, invoice, payment.
 

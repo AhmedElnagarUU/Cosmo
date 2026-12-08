@@ -82,6 +82,13 @@ As an owner, I want to add product fields of my own, so that I can record inform
 - I can switch a field off. Old values are kept.
 - Only the owner can add or change extra fields.
 
+### OWN-16 Control AI assistance
+As an owner, I want to decide whether AI is used and how much it may cost, so that I control my data and my bill.
+
+- AI is off until I switch it on in the settings (C-95).
+- I set a monthly cost limit. When it is reached, the features work without AI until next month.
+- I see how much AI was used this month, per feature.
+
 ### OWN-13 Manage offers
 As an owner, I want to put a discount or bonus units on a product, so that I can sell more of it.
 

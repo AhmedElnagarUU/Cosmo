@@ -32,6 +32,8 @@ erDiagram
     PRODUCT ||--o{ EXTRA_FIELD_VALUE : has
     EXTRA_FIELD ||--o{ EXTRA_FIELD_VALUE : "is filled by"
     WHOLESALER ||--|| SETTINGS : has
+    PRODUCT ||--o{ PRODUCT_ALIAS : "is also called"
+    WHOLESALER ||--o{ AI_REQUEST : "uses AI through"
 
     CUSTOMER ||--o{ ORDER : places
     ORDER ||--|{ ORDER_LINE : contains
@@ -70,6 +72,8 @@ erDiagram
 | Extra field | A product field the owner added, with its name, type, and rules (C-71) |
 | Extra field value | The value of one extra field for one product |
 | Offer | A discount or a bonus-units rule on a product, with optional dates (C-41) |
+| Product alias (planned) | A name a customer or supplier uses for a product, remembered after a person confirmed it (C-97) |
+| AI request (planned) | One LLM request: feature, size, cost, result. No file contents (C-95) |
 | Settings | The wholesaler's working hours, default credit period, invoice timing, near-expiry period, and supplier return approval (C-40, C-65) |
 | Order | A customer's request for products, accepted or rejected by the stock manager (C-24) |
 | Order line | One product inside an order, with the ordered quantity, the current quantity, the must-have mark, and any discount or bonus units (C-39, C-41) |

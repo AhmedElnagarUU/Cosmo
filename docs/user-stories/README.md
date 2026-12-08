@@ -39,6 +39,9 @@ The owner can do everything. Every other role sees only what its job needs. One 
 | Record payment at delivery | Yes | | | | | Yes | |
 | Confirm payments, invoices, balances | Yes | View | | | Yes | | Own invoices |
 | Supplier payments | Yes | | | | Yes | | |
+| Order from a shortage list | Yes | Yes, for a customer | | | | | Yes |
+| Fill a receipt from a supplier invoice | Yes | | Yes | | | | |
+| AI settings and usage | Yes | | | | | | |
 | Returns | Yes | Start | Check goods | | Credit and refund | Record refused items | View own |
 | Activity screen and alerts | Yes | | | | | | |
 | Reports | Yes | | Stock reports | | Money reports | | |
@@ -65,4 +68,6 @@ flowchart LR
     S6 --- T6[ACC-01 to ACC-08, ACC-12<br/>CUS-11, CUS-12]
     S7 --- T7[SAL-05, STK-13<br/>ACC-11, ACC-13, CUS-13]
     S8 --- T8[OWN-09 to OWN-12]
+    S9[AI assistance, planned] --- T9[CUS-17, SAL-06<br/>STK-20, OWN-16]
+    S8 --> S9
 ```

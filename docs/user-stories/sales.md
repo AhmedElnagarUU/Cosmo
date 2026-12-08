@@ -18,6 +18,13 @@ As a sales employee, I want to place an order on behalf of a customer, so that p
 - Offers apply the same way as for a customer order (C-41).
 - The order shows that I placed it.
 
+### SAL-06 Create an order from a customer's shortage list
+As a sales employee, I want to upload the shortage list a customer sent me on WhatsApp, so that I can place their order quickly.
+
+- I choose the customer first, then upload the sheet, photo, or text (C-93).
+- I review the rows the same way the customer would.
+- The names I confirm are remembered for that customer (C-97).
+
 ### SAL-03 See a customer's orders and balance
 As a sales employee, I want to see a customer's orders, invoices, and balance, so that I can answer their questions.
 

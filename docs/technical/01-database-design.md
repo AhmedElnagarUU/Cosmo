@@ -1064,6 +1064,40 @@ These came up while designing the tables. The project owner confirmed all three 
 | C-87 | Password reset (CUS-02) without SMS or email (C-46): how does the customer get a new password? | The customer taps "forgot password". The request appears to the owner and sales. They set a temporary password and send it by WhatsApp, the same way as the first login (C-73) |
 | C-88 | When a payment is cancelled or an invoice is cancelled, the stored summaries must be updated. | Done in the same transaction, as with stock (idea 5). A nightly check compares summaries with the documents and alerts the developer if they differ |
 
+## Planned for AI assistance (phases 12 and 13)
+
+Two new tables, not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+
+```mermaid
+erDiagram
+    PRODUCT_ALIASES {
+        uuid id PK
+        uuid wholesaler_id FK
+        enum owner_type "customer or supplier"
+        uuid owner_id "the customer or supplier"
+        text alias_text "the name as they write it, made comparable"
+        uuid product_id FK
+        uuid confirmed_by FK
+        timestamptz confirmed_at
+    }
+    AI_REQUESTS {
+        uuid id PK
+        uuid wholesaler_id FK
+        enum feature "shortage_list or supplier_invoice"
+        text model
+        int input_tokens
+        int output_tokens
+        numeric cost_usd
+        enum result "ok, failed, over_limit"
+        uuid requested_by FK
+        timestamptz created_at
+    }
+```
+
+- **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
+- **ai_requests** — One row per LLM request, for the monthly cost limit and the owner's usage screen (C-95). It never stores file contents or the rows sent.
+- **settings** gains two columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd`.
+
 ## What comes after this
 
 The next parts of the technical design are:

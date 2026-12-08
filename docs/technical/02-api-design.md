@@ -404,6 +404,20 @@ These are used by us, the platform team, not by wholesalers. In the first versio
 
 ---
 
+## Planned: AI assistance (phases 12 and 13)
+
+Not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+
+| Method | Path | Who | What it does | Story |
+|---|---|---|---|---|
+| POST | /shortage-lists/match | C, S | Takes the rows (text) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
+| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17 |
+| POST | /receipts/{id}/read-invoice | O, K | Reads a photo or PDF and fills the draft receipt. Nothing is confirmed (C-94) | STK-20 |
+| GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
+
+The AI switch and monthly limit are two new fields in `PATCH /settings`.
+
 ## Background jobs
 
 Some work is not started by a person. These jobs run inside the backend on a timer.

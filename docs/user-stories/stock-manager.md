@@ -14,6 +14,16 @@ As a stock manager, I want to record the goods a supplier delivered, so that the
 - A new cost price updates the product's cost price. The old price stays in the history (C-75).
 - A confirmed receipt cannot be edited (C-09).
 
+### STK-20 Fill a receipt from the supplier's invoice
+As a stock manager, I want to photograph the supplier's invoice and get a filled receipt draft, so that I do not type every line.
+
+- I take a photo or choose a PDF on the receipt page (C-94).
+- I get a draft with the invoice number, date, total, and each line: product, quantity, unit cost, batch, and expiry.
+- Unclear values are marked, and I see a warning if the lines do not add up to the invoice total.
+- A product that is not in the catalog is never created for me. I create it or skip the line.
+- Nothing changes until I check and confirm the receipt, the same as STK-01.
+- The supplier's names for products are remembered for the next invoice (C-97).
+
 ### STK-02 Record batch and expiry
 As a stock manager, I want to enter the batch number and expiry date when receiving, so that we can track expiry.
 

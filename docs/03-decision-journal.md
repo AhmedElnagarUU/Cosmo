@@ -33,6 +33,7 @@ timeline
                : Phase 1 built
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
+    2026-12-08 : AI assistance planned
 ```
 
 ---
@@ -174,6 +175,7 @@ timeline
 - **Decision:** No SMS, WhatsApp, or email in the first version. A forgotten customer password is reset by the owner or a sales employee, who sends a temporary password by WhatsApp from their own phone. A forgotten owner password is reset by the platform team. Reset by SMS code is planned, and the design keeps room for it.
 - **Why:** No outside service and no monthly cost at the start.
 - **Trade-off:** A customer who forgets the password must wait for a person.
+- **Later:** J-26 adds an LLM as an outside service for two AI features only, switched off by default.
 
 ---
 
@@ -235,6 +237,16 @@ timeline
 - **Note:** Git treats all branches the same. "main" is a team agreement, not a technical rule.
 
 ---
+
+### J-26 · AI assistance: two features, and the AI only suggests
+*2026-12-08 · C-93 to C-97, A-32, A-33, O-11, O-12*
+
+- **Context:** Pharmacies keep a shortage list (النواقص), often as a sheet, a photo of paper, or a WhatsApp message. Stock managers type every line of supplier invoices by hand. We discussed ten possible uses of an LLM.
+- **Decision:** Add two to the plan: **order from a shortage list** (phase 12) and **fill a receipt from the supplier's invoice** (phase 13). In both, the LLM suggests, the code checks, and a person confirms. The LLM only chooses among catalog products our code gives it, and never sets prices, moves stock, accepts orders, or confirms payments.
+- **Why:** These two save the most typing and fit how customers and stock managers already work.
+- **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
+- **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
+- **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
 
 ## How to add an entry
 
