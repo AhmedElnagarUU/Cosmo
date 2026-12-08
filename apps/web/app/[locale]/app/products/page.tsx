@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
+import type { ProductExport } from '@cosmo/shared';
+import { downloadExport } from '@/lib/product-sheet';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useName, type Offer, type Named } from '@/lib/catalog';
@@ -27,6 +29,7 @@ interface Row extends Named {
 
 export default function ProductsPage() {
   const t = useTranslations('products');
+  const locale = useLocale();
   const name = useName();
   const { me } = useMe();
   const canAdd = hasAnyRole(me, 'stock_manager');
@@ -34,6 +37,21 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [showInactive, setShowInactive] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<unknown>(null);
+
+  async function exportProducts(format: 'xlsx' | 'csv') {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const data = await get<ProductExport>(`/products/export?q=${encodeURIComponent(search)}&type=${type}&status=${showInactive ? 'all' : 'active'}`);
+      await downloadExport(data, format, locale);
+    } catch (e) {
+      setExportError(e);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     const id = setTimeout(() => setSearch(q), 300);
@@ -50,9 +68,23 @@ export default function ProductsPage() {
       <PageTitle
         action={
           canAdd && (
-            <Link href="/app/products/new" className="btn btn-primary">
-              {t('add')}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/app/products/import" className="btn btn-secondary">
+                {t('import')}
+              </Link>
+              <span className="flex items-center gap-1">
+                <span className="muted text-sm">{t('download')}:</span>
+                <button type="button" className="btn btn-secondary" disabled={exporting} onClick={() => void exportProducts('xlsx')}>
+                  {t('downloadExcel')}
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={exporting} onClick={() => void exportProducts('csv')}>
+                  {t('downloadCsv')}
+                </button>
+              </span>
+              <Link href="/app/products/new" className="btn btn-primary">
+                {t('add')}
+              </Link>
+            </div>
           )
         }
       >
@@ -72,6 +104,7 @@ export default function ProductsPage() {
           </label>
         </div>
       </div>
+      <ErrorBox error={exportError} />
       <ErrorBox error={error} />
       {loading && !data ? (
         <Loading />

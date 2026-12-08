@@ -10,6 +10,7 @@ import { employeeRoutes } from './modules/people/employees.routes';
 import { customerRoutes } from './modules/people/customers.routes';
 import { notificationRoutes } from './modules/notifications/notifications.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
+import { IMPORT_BODY_LIMIT, IMPORT_PATHS, productSheetRoutes } from './modules/catalog/import.routes';
 import { stockRoutes } from './modules/stock/stock.routes';
 import { supplierRoutes } from './modules/suppliers/suppliers.routes';
 import { orderRoutes } from './modules/orders/orders.routes';
@@ -26,7 +27,10 @@ export function createApp(db: Db) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
-  app.use(express.json({ limit: '100kb' }));
+  // Small bodies everywhere, except a product import, which carries up to 2,000 rows
+  const smallJson = express.json({ limit: '100kb' });
+  const importJson = express.json({ limit: IMPORT_BODY_LIMIT });
+  app.use((req, res, next) => (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next));
   app.use(cookieParser());
   app.use((_req, res, next) => {
     res.locals.db = db;
@@ -46,6 +50,7 @@ export function createApp(db: Db) {
   api.use(employeeRoutes());
   api.use(customerRoutes());
   api.use(notificationRoutes());
+  api.use(productSheetRoutes());
   api.use(catalogRoutes());
   api.use(stockRoutes());
   api.use(supplierRoutes());

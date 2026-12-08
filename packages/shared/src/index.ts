@@ -8,3 +8,4 @@ export * from './money';
 export * from './search';
 export * from './suppliers';
 export * from './orders';
+export * from './product-import';
