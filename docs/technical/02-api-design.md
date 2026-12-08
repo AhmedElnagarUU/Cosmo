@@ -407,7 +407,7 @@ These are used by us, the platform team, not by wholesalers. In the first versio
 
 ---
 
-## Planned: AI assistance (phases 12 and 13)
+## Planned: AI assistance (phases 11 and 12)
 
 Not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
 

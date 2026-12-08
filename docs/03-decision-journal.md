@@ -242,7 +242,7 @@ timeline
 *2026-12-08 · C-93 to C-97, A-32, A-33, O-11, O-12*
 
 - **Context:** Pharmacies keep a shortage list (النواقص), often as a sheet, a photo of paper, or a WhatsApp message. Stock managers type every line of supplier invoices by hand. We discussed ten possible uses of an LLM.
-- **Decision:** Add two to the plan: **order from a shortage list** (phase 12) and **fill a receipt from the supplier's invoice** (phase 13). In both, the LLM suggests, the code checks, and a person confirms. The LLM only chooses among catalog products our code gives it, and never sets prices, moves stock, accepts orders, or confirms payments.
+- **Decision:** Add two to the plan: **order from a shortage list** (phase 11) and **fill a receipt from the supplier's invoice** (phase 12). In both, the LLM suggests, the code checks, and a person confirms. The LLM only chooses among catalog products our code gives it, and never sets prices, moves stock, accepts orders, or confirms payments.
 - **Why:** These two save the most typing and fit how customers and stock managers already work.
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.

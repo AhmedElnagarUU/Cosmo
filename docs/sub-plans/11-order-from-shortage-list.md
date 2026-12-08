@@ -1,4 +1,4 @@
-# Sub-plan 12 — Order from a shortage list
+# Sub-plan 11 — Order from a shortage list
 
 ## Goal
 
@@ -57,7 +57,7 @@ CUS-17, SAL-06, OWN-16
 
 ## Depends on
 
-Phases 2 and 4 (catalog search and the cart). Step 2 also needs an Anthropic API account and key on the server.
+Phases 2 and 4 (catalog search and the cart). Phase 10 already reads Excel and CSV sheets on the device and matches column names; this phase reuses that reader. Step 2 also needs an Anthropic API account and key on the server.
 
 ## Decisions to confirm before this phase
 

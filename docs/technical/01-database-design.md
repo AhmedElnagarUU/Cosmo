@@ -1064,7 +1064,7 @@ These came up while designing the tables. The project owner confirmed all three 
 | C-87 | Password reset (CUS-02) without SMS or email (C-46): how does the customer get a new password? | The customer taps "forgot password". The request appears to the owner and sales. They set a temporary password and send it by WhatsApp, the same way as the first login (C-73) |
 | C-88 | When a payment is cancelled or an invoice is cancelled, the stored summaries must be updated. | Done in the same transaction, as with stock (idea 5). A nightly check compares summaries with the documents and alerts the developer if they differ |
 
-## Planned for AI assistance (phases 12 and 13)
+## Planned for AI assistance (phases 11 and 12)
 
 Two new tables, not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
 

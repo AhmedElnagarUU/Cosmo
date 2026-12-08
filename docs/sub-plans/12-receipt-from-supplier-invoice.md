@@ -1,4 +1,4 @@
-# Sub-plan 13 — Fill a receipt from the supplier's invoice
+# Sub-plan 12 — Fill a receipt from the supplier's invoice
 
 ## Goal
 
@@ -18,7 +18,7 @@ The stock manager photographs the supplier's invoice and gets a filled receipt d
 - Matching lines to products: remembered supplier names, catalog search, then the LLM among candidates (C-97)
 - Checks: whole numbers, money, future expiry dates, batch details for batch-tracked products, totals (C-13, C-55)
 - Remembering the supplier's names for products
-- Uses the AI switch, monthly limit, and usage log from sub-plan 10 (C-95)
+- Uses the AI switch, monthly limit, and usage log from sub-plan 11 (C-95)
 
 ## Not in scope
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ## Depends on
 
-Phase 3 (receipts) and the AI settings from sub-plan 12, step 2.
+Phase 3 (receipts) and the AI settings from sub-plan 11, step 2.
 
 ## Decisions to confirm before this phase
 
