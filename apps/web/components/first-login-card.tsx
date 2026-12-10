@@ -16,7 +16,7 @@ export function FirstLoginCard({ details, wholesalerName }: { details: FirstLogi
   const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 
   return (
-    <Card className="space-y-3 border-teal-500">
+    <Card className="space-y-3 border-blue-500">
       <h2 className="text-lg font-bold">{t('title')}</h2>
       <p className="muted text-sm">{t('help')}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
     "platform:create-wholesaler": "tsx --env-file-if-exists=.env src/scripts/create-wholesaler.ts",
-    "platform:reset-owner-password": "tsx --env-file-if-exists=.env src/scripts/reset-owner-password.ts"
+    "platform:reset-owner-password": "tsx --env-file-if-exists=.env src/scripts/reset-owner-password.ts",
+    "demo:seed": "tsx --env-file-if-exists=.env src/scripts/seed-demo.ts"
   },
   "dependencies": {
     "@cosmo/shared": "workspace:*",

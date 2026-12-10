@@ -73,7 +73,7 @@ export default function ReceiptsPage() {
         <div className="space-y-2">
           {data.items.map((r) => (
             <Link key={r.id} href={`/app/receipts/${r.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-blue-500">
                 <div>
                   <div className="font-semibold">{r.supplierName}</div>
                   <div className="muted text-sm">

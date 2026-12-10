@@ -87,7 +87,8 @@
     "statement": "My statement",
     "returns": "Returns",
     "activity": "Activity",
-    "reports": "Reports"
+    "reports": "Reports",
+    "menu": "More"
   },
   "open": {
     "openNow": "Open now",
@@ -100,7 +101,12 @@
     "hello": "Hello, {name}",
     "staffIntro": "Your roles: {roles}",
     "customerIntro": "Browse the catalog and place an order. You can order at any time.",
-    "comingSoon": "More screens are added in the next phases."
+    "comingSoon": "More screens are added in the next phases.",
+    "today": "Today",
+    "needsYou": "need your attention now",
+    "allClear": "Nothing is waiting for you",
+    "seeAll": "See all",
+    "search": "Search products, customers, orders"
   },
   "employees": {
     "title": "Employees",

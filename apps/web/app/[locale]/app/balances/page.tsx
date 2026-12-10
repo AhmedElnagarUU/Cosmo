@@ -18,7 +18,7 @@ export default function BalancesPage() {
       {data.items.length === 0 && <p className="muted py-6 text-center">{t('none')}</p>}
       {data.items.map((c) => (
         <Link key={c.id} href={`/app/statement?customerId=${c.id}`} className="block">
-          <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+          <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-blue-500">
             <span className="font-semibold">{c.businessName}</span>
             <span className="text-end">
               <b dir="ltr">{c.balance}</b>

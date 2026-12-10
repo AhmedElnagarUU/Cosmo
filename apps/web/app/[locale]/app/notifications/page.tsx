@@ -40,7 +40,7 @@ export default function NotificationsPage() {
       ) : (
         <div className="space-y-2">
           {data?.items.map((n) => (
-            <Card key={n.id} className={n.readAt ? 'opacity-70' : 'border-teal-500'}>
+            <Card key={n.id} className={n.readAt ? 'opacity-70' : 'border-blue-500'}>
               <button
                 type="button"
                 className="w-full text-start"

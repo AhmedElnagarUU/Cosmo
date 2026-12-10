@@ -56,7 +56,7 @@ export default function InvoicesPage() {
       ) : (
         data?.items.map((i) => (
           <Link key={i.id} href={`/app/invoices/${i.id}`} className="block">
-            <Card className="space-y-1 hover:border-teal-500">
+            <Card className="space-y-1 hover:border-blue-500">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{staff ? i.customerName : <span dir="ltr">{i.invoiceNumber}</span>}</span>
                 <InvoiceStatus status={i.status} overdue={i.overdue} />

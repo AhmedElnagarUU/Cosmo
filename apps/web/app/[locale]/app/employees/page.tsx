@@ -39,7 +39,7 @@ export default function EmployeesPage() {
         <div className="space-y-2">
           {data?.items.map((e) => (
             <Link key={e.id} href={`/app/employees/${e.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-blue-500">
                 <div>
                   <div className="font-semibold">{e.name}</div>
                   <div className="muted text-sm" dir="ltr">

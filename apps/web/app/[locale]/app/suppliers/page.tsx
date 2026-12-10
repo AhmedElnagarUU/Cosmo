@@ -79,7 +79,7 @@ export default function SuppliersPage() {
         <div className="space-y-2">
           {data.items.map((s) => (
             <Link key={s.id} href={`/app/suppliers/${s.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-blue-500">
                 <div>
                   <div className="font-semibold">
                     {s.name} {!s.isActive && <Badge tone="red">{t('off')}</Badge>}

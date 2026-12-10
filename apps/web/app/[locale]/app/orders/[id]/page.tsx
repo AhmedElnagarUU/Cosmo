@@ -97,7 +97,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
       {/* C-39: the customer answers a change to a must-have product */}
       {!staff && o.status === 'waiting_for_customer' && (
-        <Card className="space-y-3 border-teal-500">
+        <Card className="space-y-3 border-blue-500">
           <h2 className="font-bold">{t('answerTitle')}</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('answer', { answer: 'accept_change' })}>

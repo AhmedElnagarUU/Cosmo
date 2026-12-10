@@ -36,7 +36,7 @@ export default function ReturnsPage() {
       {data.items.length === 0 && <p className="muted py-6 text-center">{t('none')}</p>}
       {data.items.map((r) => (
         <Link key={r.id} href={`/app/returns/${r.id}`} className="block">
-          <Card className="space-y-1 hover:border-teal-500">
+          <Card className="space-y-1 hover:border-blue-500">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">{staff ? r.customerName : <span dir="ltr">{r.returnNumber}</span>}</span>
               <span className="flex gap-1">

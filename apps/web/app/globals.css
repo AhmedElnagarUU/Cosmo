@@ -1,37 +1,56 @@
 @import 'tailwindcss';
 
+/* Visual style: bright blue on a soft blue-grey background, white rounded cards
+   with soft shadows, pill buttons and chips. */
 @theme {
-  --color-brand: #0f766e;
-  --color-brand-dark: #115e59;
-  --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #eaf1ff;
+  --color-ink: #0f172a;
+  --font-sans: var(--font-latin), var(--font-arabic), system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 :root {
-  --bg: #f6f7f9;
+  --bg: #f3f6fc;
   --card: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
+  --text: #0f172a;
+  --muted: #64748b;
+  --line: #e6ebf3;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -8px rgb(37 99 235 / 0.12);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0f14;
-    --card: #131a22;
-    --text: #e5e7eb;
-    --muted: #9ca3af;
-    --line: #243040;
+    --bg: #0b1120;
+    --card: #131c2e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --line: #1f2a40;
+    --shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5);
   }
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgb(37 99 235 / 0.08), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(45 212 191 / 0.07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
 }
 
+@layer components {
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+a > .card {
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+a:hover > .card {
+  border-color: rgb(37 99 235 / 0.35);
+  transform: translateY(-1px);
 }
 .muted {
   color: var(--muted);
@@ -42,27 +61,38 @@ body {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--text);
-  border-radius: 0.5rem;
-  padding: 0.6rem 0.75rem;
+  border-radius: 1rem;
+  padding: 0.7rem 0.95rem;
   font-size: 1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field::placeholder {
+  color: #94a3b8;
 }
 .field:focus {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 0;
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 0.15);
 }
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
-  padding: 0.6rem 1rem;
+  border-radius: 9999px;
+  padding: 0.6rem 1.25rem;
   font-weight: 600;
   min-height: 2.75rem;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.btn:active {
+  transform: scale(0.98);
 }
 .btn-primary {
   background: var(--color-brand);
   color: white;
+  box-shadow: 0 8px 20px -8px rgb(37 99 235 / 0.6);
 }
 .btn-primary:hover {
   background: var(--color-brand-dark);
@@ -70,13 +100,48 @@ body {
 .btn-secondary {
   border: 1px solid var(--line);
   background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.btn-secondary:hover {
+  border-color: rgb(37 99 235 / 0.4);
+  color: var(--color-brand);
 }
 .btn:disabled {
   opacity: 0.5;
 }
 
+/* The big blue card at the top of a screen */
+.hero {
+  border-radius: 1.5rem;
+  color: white;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+  box-shadow: 0 18px 40px -16px rgb(37 99 235 / 0.65);
+}
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.85rem;
+  background: rgb(255 255 255 / 0.16);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* Tables used in lists get the same soft look */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+}
+
 @media print {
   header, aside, nav, .no-print { display: none !important; }
   body { background: white; color: black; }
-  .card { border: none; }
+  .card { border: none; box-shadow: none; }
 }

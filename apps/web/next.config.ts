@@ -10,6 +10,7 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const config: NextConfig = {
   transpilePackages: ['@cosmo/shared'],
   poweredByHeader: false,
+  devIndicators: false,
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }];
   },

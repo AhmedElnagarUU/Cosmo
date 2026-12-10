@@ -114,7 +114,7 @@ export default function ProductsPage() {
         <div className="space-y-2">
           {data?.items.map((p) => (
             <Link key={p.id} href={`/app/products/${p.id}`} className="block">
-              <Card className="space-y-1 hover:border-teal-500">
+              <Card className="space-y-1 hover:border-blue-500">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="font-semibold">{name(p)}</div>

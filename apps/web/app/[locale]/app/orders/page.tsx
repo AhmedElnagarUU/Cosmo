@@ -64,7 +64,7 @@ export default function OrdersPage() {
         <div className="space-y-2">
           {data?.items.map((o) => (
             <Link key={o.id} href={`/app/orders/${o.id}`} className="block">
-              <Card className="space-y-1 hover:border-teal-500">
+              <Card className="space-y-1 hover:border-blue-500">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{staff ? o.customerName : <span dir="ltr">{o.orderNumber}</span>}</span>
                   <OrderStatusBadge status={o.status} staff={staff} />

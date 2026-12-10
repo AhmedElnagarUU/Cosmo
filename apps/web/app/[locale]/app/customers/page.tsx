@@ -70,7 +70,7 @@ export default function CustomersPage() {
         <div className="space-y-2">
           {data?.items.map((c) => {
             const body = (
-              <Card className={`space-y-1 ${canOpen ? 'hover:border-teal-500' : ''}`}>
+              <Card className={`space-y-1 ${canOpen ? 'hover:border-blue-500' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{c.businessName}</span>
                   <span className="flex gap-1">

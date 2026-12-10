@@ -34,7 +34,7 @@ export default function ResetsPage() {
         <div className="space-y-2">
           {data?.items.map((r) => (
             <Link key={r.id} href={r.customerId ? `/app/customers/${r.customerId}` : `/app/employees/${r.employeeId}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-blue-500">
                 <div>
                   <div className="font-semibold">{r.name}</div>
                   <div className="muted text-sm" dir="ltr">
