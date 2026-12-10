@@ -179,7 +179,7 @@ One platform serves many wholesalers. Each has its own login link. This is cheap
 
 ## 4. Data model
 
-About 40 tables in 8 migrations. The core, in plain words:
+46 tables in 8 migrations. The core, in plain words:
 
 ```mermaid
 erDiagram
