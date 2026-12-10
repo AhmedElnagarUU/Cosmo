@@ -157,7 +157,6 @@ async function main() {
     [p.augmentin, 150, 'AG2611', '2028-01-31'],
     [p.cataflam, 200, 'CF2610', '2028-05-31'],
     [p.voltaren, 120, 'VE2609', '2027-12-31'],
-    [p.vitc, 180, 'VC2611', '2028-08-31'],
     [p.coughSyrup, 90, 'EC2611', '2027-11-30'],
     [p.insulin, 6, 'MX2611', '2027-06-30'],
   ]);
@@ -166,8 +165,7 @@ async function main() {
     [p.cerave, 25],
     [p.evaHair, 120],
   ]);
-  // Vitamin C sells out: the dashboard shows it as out of stock
-  await keeper.post('/stock/adjustments', { productId: p.vitc.id, countedQuantity: 0, reason: 'Count after inventory' }).catch(() => {});
+  // Vitamin C is never received, so the dashboard shows it as out of stock
 
   await accountant.post('/supplier-payments', { supplierId: pharcoSup, amount: '15000.00', method: 'bank_transfer', paidOn: '2026-12-03', reference: 'CIB-77812' });
 
