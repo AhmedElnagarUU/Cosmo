@@ -9,6 +9,7 @@ import { useMe } from '@/lib/me-context';
 import { useCart } from '@/lib/cart';
 import { useName, type Named, type Offer } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { ProductThumb } from '@/components/product-image';
 import { OfferBadge } from '@/components/offer-badge';
 
 interface Row extends Named {
@@ -19,6 +20,8 @@ interface Row extends Named {
   sellingPrice: string;
   publicPrice: string | null;
   keepCold: boolean;
+  imageUrl: string | null;
+  thumbUrl: string | null;
   inStock: boolean;
   offer: Offer | null;
 }
@@ -63,6 +66,7 @@ export default function CatalogPage() {
         <div className="space-y-2">
           {data?.items.map((p) => (
             <Card key={p.id} className="flex items-center justify-between gap-3">
+              <ProductThumb src={p.thumbUrl} alt={name(p)} className="h-20 w-20" />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="font-semibold">{name(p)}</div>
                 <div className="muted text-sm">

@@ -19,6 +19,7 @@ import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { localMediaRoutes, productImageRoutes } from './modules/catalog/images.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
@@ -43,6 +44,9 @@ export function createApp(db: Db) {
   });
 
   const api = express.Router();
+  // Photos saved on this computer, in development and tests. Public, like the R2 address (A-37).
+  // Does nothing when photos are in R2.
+  api.use('/media', localMediaRoutes());
   api.use(sameOrigin);
   api.use(loadSession(db));
   api.use(authRoutes());
@@ -51,6 +55,7 @@ export function createApp(db: Db) {
   api.use(customerRoutes());
   api.use(notificationRoutes());
   api.use(productSheetRoutes());
+  api.use(productImageRoutes());
   api.use(catalogRoutes());
   api.use(stockRoutes());
   api.use(supplierRoutes());

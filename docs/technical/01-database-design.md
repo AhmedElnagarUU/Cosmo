@@ -310,7 +310,7 @@ erDiagram
         text pack_size
         numeric cost_price
         numeric selling_price
-        text image_url
+        text image_key "where the photo is stored, C-98"
         text description
         bool track_batches
         bool is_active

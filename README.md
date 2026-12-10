@@ -61,7 +61,10 @@ Other commands:
 | `pnpm test` | Runs all tests. The backend tests need the database from `docker compose` |
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
+| `pnpm --filter @cosmo/api demo:seed` | Creates the demo wholesaler "Al Nour Pharma" with products, photos, customers, and orders. Every password is `Demo12345` |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
+
+Product photos are saved in `apps/api/uploads` on your computer. In staging and production they go to Cloudflare R2: see [Product images](docs/sub-plans/13-product-images.md) for the settings.
 
 ## Code layout
 

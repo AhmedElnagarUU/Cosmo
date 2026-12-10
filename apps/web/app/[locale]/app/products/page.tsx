@@ -10,6 +10,7 @@ import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useName, type Offer, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { ProductThumb } from '@/components/product-image';
 import { OfferBadge } from '@/components/offer-badge';
 
 interface Row extends Named {
@@ -21,6 +22,8 @@ interface Row extends Named {
   strength: string | null;
   sellingPrice: string;
   keepCold: boolean;
+  imageUrl: string | null;
+  thumbUrl: string | null;
   isActive?: boolean;
   inStock: boolean;
   stock?: { available: number; onHand: number; reserved: number };
@@ -114,7 +117,9 @@ export default function ProductsPage() {
         <div className="space-y-2">
           {data?.items.map((p) => (
             <Link key={p.id} href={`/app/products/${p.id}`} className="block">
-              <Card className="space-y-1 hover:border-blue-500">
+              <Card className="flex items-start gap-3">
+                <ProductThumb src={p.thumbUrl} alt={name(p)} />
+                <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="font-semibold">{name(p)}</div>
@@ -140,6 +145,7 @@ export default function ProductsPage() {
                   {p.keepCold && <Badge tone="teal">❄ {t('keepCold')}</Badge>}
                   <OfferBadge offer={p.offer} />
                   {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
+                </div>
                 </div>
               </Card>
             </Link>

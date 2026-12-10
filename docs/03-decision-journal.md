@@ -248,6 +248,16 @@ timeline
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
 
+### J-27 · Product images in Cloudflare R2
+*2026-12-10 · C-98, A-34 to A-38*
+
+- **Context:** The product fields always had an optional image (C-66), and the database kept a column for it, but where to store the files was never decided. Storing files in PostgreSQL makes backups heavy, and the app server's own disk is lost when the server is replaced.
+- **Decision:** The project owner chose Cloudflare R2. Every upload passes through our backend, which checks the file, re-saves it as WebP in two sizes, and saves it to R2. The browser loads photos straight from R2's public address.
+- **Why:** R2 is cheap, has no charge for downloads (which matters, because every catalog visit loads photos), and speaks the same language as Amazon S3, so moving to another storage later only changes settings.
+- **Alternatives:** Saving photos in the database (rejected: slow backups), on the server's disk (rejected: lost when the server changes, and harder to scale), or letting the browser upload straight to R2 (rejected: the file would skip our check and re-saving, which the security rules require).
+- **Trade-off:** Another outside service, after J-26. It holds only product photos, which are not private.
+- **Development:** Local work and automatic tests save to a folder instead, so nobody needs R2 keys to run the app.
+
 ## How to add an entry
 
 When an important decision is made:

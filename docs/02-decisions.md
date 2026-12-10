@@ -142,12 +142,25 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | C-96 | Shortage sheets are read on the device and only row text is sent. Photos and invoice files are read and not stored |
 | C-97 | Names a customer or a supplier used for a product are remembered once a person confirms the match, so later uploads match without the LLM |
 
+### Product images
+
+See [Product images](sub-plans/13-product-images.md).
+
+| ID | Decision |
+|---|---|
+| C-98 | Product images are stored in Cloudflare R2 |
+
 ## Assumed — please confirm
 
 | ID | Area | Assumed default | Why this default |
 |---|---|---|---|
 | A-32 | AI model | Test Claude Haiku 5.5 and Claude Opus 5.5 on real samples, then choose by measured accuracy and cost | Haiku is far cheaper and may be enough for matching; Opus is stronger for messy photos. Only real samples can show it |
 | A-33 | Shortage list steps | Build matching without the LLM first (barcode, remembered names, search). Add the LLM for the rows that are left once real sheets show how many fail | Free and simple first; the LLM is added where it is proven to help |
+| A-34 | Photos per product | One photo per product | Enough to recognise the pack; more can be added later without changing the first one |
+| A-35 | Who changes photos | The owner and the stock manager, the same people who edit products | Follows C-64; a photo is part of the product |
+| A-36 | Photo format | Re-saved as WebP at 1200 px and 320 px, metadata removed, the original not kept | Small files for weak connections; removes hidden data such as location |
+| A-37 | Photo addresses | Public R2 address with random file names | Customers see the photos anyway; public files load fastest and cost nothing to serve |
+| A-38 | Old photos | Deleted from R2 when replaced or removed. A failed delete does not stop the change | Keeps storage clean without making uploads fragile |
 
 ## Open — needs a decision
 
@@ -188,6 +201,7 @@ Small questions that belong to one phase are listed in that phase's sub-plan.
 | Extra product fields | New: the owner can add up to 20 fields of their own (C-71) |
 | Refunds | Was open (O-09). Now confirmed (C-69) |
 | Phase questions | The small questions from the sub-plans are now confirmed (C-72 to C-85) |
+| Product images | Storage confirmed: Cloudflare R2 (C-98). Details assumed (A-34 to A-38) |
 | AI assistance | Order from a shortage list and reading supplier invoices added to the plan (C-93 to C-97). Model choice and steps assumed (A-32, A-33). Cost limit and samples open (O-11, O-12) |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |

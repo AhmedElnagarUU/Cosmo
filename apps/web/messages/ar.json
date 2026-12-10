@@ -838,5 +838,16 @@
     "doneUpdated": "تم تحديثها",
     "doneSkipped": "تم تخطيها",
     "importAnother": "استيراد ملف آخر"
+  },
+  "images": {
+    "add": "إضافة صورة",
+    "change": "تغيير الصورة",
+    "remove": "حذف الصورة",
+    "uploading": "جارٍ رفع الصورة…",
+    "hint": "JPEG أو PNG أو WebP، حتى ٢ ميجابايت",
+    "image_type": "اختر صورة JPEG أو PNG أو WebP",
+    "image_too_big": "يجب ألا يزيد حجم الصورة عن ٢ ميجابايت",
+    "title": "صورة المنتج",
+    "none": "لا توجد صورة بعد"
   }
 }

@@ -9,6 +9,7 @@ import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
+import { ProductImageEditor } from '@/components/product-image';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
 
 interface Batch {
@@ -99,6 +100,8 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
         <OfferBadge offer={p.offer} />
         {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
       </div>
+
+      <ProductImageEditor productId={p.id} imageUrl={p.imageUrl} alt={name(p)} canEdit={canEdit} onChanged={product.reload} />
 
       {p.stock && (
         <div className="grid grid-cols-3 gap-2">

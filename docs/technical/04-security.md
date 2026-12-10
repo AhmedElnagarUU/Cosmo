@@ -126,7 +126,7 @@ Two checks run on every request:
 | Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header blocks scripts from other sites |
 | Forged requests from another website (CSRF) | SameSite cookies, and every request that changes something must come from our own website address |
 | Too many requests | Limits per user and per internet address, stricter on login |
-| Large uploads | Only product images are uploaded. Maximum 2 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file |
+| Large uploads | Only product images are uploaded. Maximum 2 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file. Files are stored in Cloudflare R2 under random names; the R2 key can write to one bucket only and lives in the server settings, never in Git ([Product images](../sub-plans/13-product-images.md)) |
 
 ## 5. Protecting stored data
 

@@ -3,6 +3,7 @@ import { normalizeSearch, type CreateProductInput, type Role, type UpdateProduct
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
+import { imageUrls } from './images.service';
 import { createStockFor, todayIn } from '../stock/stock.service';
 
 // Who sees the cost price: owner, accountant, and stock manager (docs/workflows/10-product-fields.md)
@@ -308,7 +309,7 @@ export async function listProducts(
       'p.id', 'p.product_type', 'p.name_ar', 'p.name_en', 'p.barcode', 'p.unit', 'p.pack_size', 'p.cost_price',
       'p.selling_price', 'p.is_active', 'p.track_batches', 'b.name_ar as brand_ar', 'b.name_en as brand_en',
       'c.name_ar as category_ar', 'c.name_en as category_en', 's.on_hand_sellable', 's.reserved', 'm.strength',
-      'm.storage', 'm.public_price', 'm.active_ingredient',
+      'm.storage', 'm.public_price', 'm.active_ingredient', 'p.image_key',
     ])
     .orderBy(sql`lower(p.name_en)`)
     .limit(q.limit)
@@ -341,6 +342,7 @@ export async function listProducts(
         sellingPrice: r.selling_price,
         publicPrice: r.public_price,
         keepCold: r.storage === 'fridge',
+        ...imageUrls(r.image_key),
         ...(showCost && { costPrice: r.cost_price }),
         ...(viewer.kind === 'employee' && { isActive: r.is_active, trackBatches: r.track_batches }),
         // Customers see only "in stock" or "out of stock" (C-56)
@@ -409,6 +411,7 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
     sellingPrice: p.selling_price,
     ...(showCost && { costPrice: p.cost_price }),
     description: p.description,
+    ...imageUrls(p.image_key),
     ...(viewer.kind === 'employee' && { trackBatches: p.track_batches, isActive: p.is_active }),
     keepCold: medicine?.storage === 'fridge',
     medicine: medicine

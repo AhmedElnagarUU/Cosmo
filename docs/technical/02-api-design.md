@@ -191,6 +191,9 @@ Built in phase 2.
 | POST | /products/import | O, K | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
 | GET | /products/export | O, K | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
 | PATCH | /products/{id} | O, K | Edits a product. Prices cannot be changed here | OWN-06 |
+| PUT | /products/{id}/image | O, K | Adds or replaces the product photo. A form upload with one file, `image`: JPEG, PNG, or WebP, at most 2 MB. Re-saved as WebP (A-36). Returns the product | |
+| DELETE | /products/{id}/image | O, K | Removes the product photo | |
+| GET | /media/{path} | Everyone | Local development only: serves saved photos. In staging and production photos come from R2 (C-98) | |
 | PATCH | /products/{id}/price | O | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
 | POST | /products/{id}/deactivate | O, K | Hides the product from customers | OWN-06 |
 | POST | /products/{id}/activate | O, K | Shows the product to customers again | OWN-06 |

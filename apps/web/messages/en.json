@@ -838,5 +838,16 @@
     "doneUpdated": "Updated",
     "doneSkipped": "Skipped",
     "importAnother": "Import another file"
+  },
+  "images": {
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "uploading": "Uploading photo…",
+    "hint": "JPEG, PNG, or WebP, up to 2 MB",
+    "image_type": "Choose a JPEG, PNG, or WebP image",
+    "image_too_big": "The image must be 2 MB or less",
+    "title": "Product photo",
+    "none": "No photo yet"
   }
 }

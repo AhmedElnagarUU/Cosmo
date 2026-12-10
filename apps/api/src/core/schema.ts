@@ -162,7 +162,7 @@ export interface ProductsTable {
   pack_size: string;
   cost_price: string;
   selling_price: string;
-  image_url: string | null;
+  image_key: string | null;
   description: string | null;
   track_batches: Generated<boolean>;
   is_active: Generated<boolean>;

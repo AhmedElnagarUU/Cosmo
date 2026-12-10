@@ -5,6 +5,7 @@
 //
 // Never run it against production. Every demo account gets the password printed at the end.
 import request from 'supertest';
+import sharp from 'sharp';
 import { createApp } from '../app';
 import { createDb, withTenant } from '../core/db';
 import { createWholesaler } from '../modules/platform/platform.service';
@@ -28,6 +29,11 @@ function client() {
     return res.body;
   };
   return {
+    upload: async (u: string, file: Buffer) => {
+      const res = await agent.put('/api/v1' + u).set('Origin', ORIGIN).attach('image', file, { filename: 'pack.png', contentType: 'image/png' });
+      if (res.status >= 300) throw new Error(`PUT ${u} -> ${res.status} ${JSON.stringify(res.body)}`);
+      return res.body as Body;
+    },
     get: (u: string) => send('get', u),
     post: (u: string, b?: object) => send('post', u, b),
     patch: (u: string, b?: object) => send('patch', u, b),
@@ -131,6 +137,46 @@ async function main() {
     cerave: await cos('CeraVe Moisturising Cream', 'كريم سيرافي المرطب', B.cerave, C.skin, '340 g', '540.00', '620.00'),
     evaHair: await cos('Eva Hair Cream', 'كريم شعر إيفا', B.eva, C.hair, '150 ml', '48.00', '60.00'),
   };
+
+  // Demo photos: a drawn box in the brand's colour with the product's name. Not real pack photos.
+  const esc = (t: string) => t.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+  async function packImage(title: string, sub: string, colour: string, cold = false) {
+    const words = title.split(' ');
+    const line1 = words.slice(0, Math.ceil(words.length / 2)).join(' ');
+    const line2 = words.slice(Math.ceil(words.length / 2)).join(' ');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eefc"/></linearGradient>
+      <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colour}"/><stop offset="1" stop-color="${colour}" stop-opacity="0.75"/></linearGradient></defs>
+      <rect width="800" height="800" fill="url(#g)"/>
+      <ellipse cx="400" cy="690" rx="250" ry="34" fill="#0f172a" opacity="0.08"/>
+      <path d="M190 250 L520 200 L620 260 L290 310 Z" fill="${colour}" opacity="0.55"/>
+      <path d="M290 310 L620 260 L620 610 L290 660 Z" fill="${colour}" opacity="0.7"/>
+      <path d="M190 250 L290 310 L290 660 L190 600 Z" fill="url(#b)"/>
+      <rect x="205" y="330" width="70" height="8" rx="4" fill="#fff" opacity="0.6"/>
+      <g transform="translate(455 455) skewY(-8.6)" font-family="Arial, Helvetica, sans-serif" fill="#fff" text-anchor="middle">
+        <text y="-40" font-size="46" font-weight="700">${esc(line1)}</text>
+        <text y="16" font-size="46" font-weight="700">${esc(line2)}</text>
+        <text y="80" font-size="28" opacity="0.9">${esc(sub)}</text>
+      </g>
+      ${cold ? '<circle cx="660" cy="150" r="54" fill="#0ea5e9"/><text x="660" y="168" font-size="52" text-anchor="middle" fill="#fff">❄</text>' : ''}
+    </svg>`;
+    return sharp(Buffer.from(svg)).png().toBuffer();
+  }
+  const looks: Array<[P, string, string, string, boolean?]> = [
+    [p.panadol, 'Panadol Extra', '24 tablets', '#e11d48'],
+    [p.augmentin, 'Augmentin 1 g', '14 tablets', '#2563eb'],
+    [p.cataflam, 'Cataflam 50', '20 tablets', '#ea580c'],
+    [p.voltaren, 'Voltaren Emulgel', '50 g', '#0d9488'],
+    [p.congestal, 'Congestal', '20 tablets', '#7c3aed'],
+    [p.antinal, 'Antinal 200', '12 capsules', '#16a34a'],
+    [p.vitc, 'Vitamin C 1000', 'Effervescent', '#f59e0b'],
+    [p.coughSyrup, 'Eva Cough Syrup', '120 ml', '#0891b2'],
+    [p.insulin, 'Mixtard 30', 'Penfill', '#1d4ed8', true],
+    [p.sensibio, 'Sensibio H2O', '250 ml', '#db2777'],
+    [p.cerave, 'CeraVe Cream', '340 g', '#0369a1'],
+    [p.evaHair, 'Eva Hair Cream', '150 ml', '#9333ea'],
+  ];
+  for (const [pr, title, sub, colour, cold] of looks) await keeper.upload(`/products/${pr.id}/image`, await packImage(title, sub, colour, cold));
 
   // Suppliers and goods received
   const pharcoSup = (await keeper.post('/suppliers', { name: 'Pharco Distribution', contactPerson: 'Mr. Adel Ramzy', phone: '0223456789' })).id;

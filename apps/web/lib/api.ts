@@ -33,9 +33,10 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
       headers: {
         'Accept-Language': currentLocale(),
         ...extraHeaders,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        // A file upload sets its own Content-Type, with the boundary
+        ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, 'SERVER_ERROR', currentLocale() === 'en' ? 'No connection. Please try again.' : 'لا يوجد اتصال. حاول مرة أخرى.');
@@ -53,6 +54,12 @@ export const post = <T>(path: string, body?: unknown, headers?: Record<string, s
 export const patch = <T>(path: string, body: unknown) => api<T>('PATCH', path, body);
 export const put = <T>(path: string, body: unknown) => api<T>('PUT', path, body);
 export const del = <T>(path: string) => api<T>('DELETE', path);
+// Sends one file as a form upload, for example a product photo
+export function upload<T>(path: string, field: string, file: File) {
+  const form = new FormData();
+  form.append(field, file);
+  return api<T>('PUT', path, form);
+}
 
 // Types of the answers used by the screens
 export type OpenStatus =

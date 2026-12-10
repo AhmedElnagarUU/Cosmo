@@ -47,6 +47,8 @@ export interface Product extends Named {
   trackBatches?: boolean;
   isActive?: boolean;
   keepCold: boolean;
+  imageUrl: string | null;
+  thumbUrl: string | null;
   medicine: null | {
     activeIngredient: string;
     strength: string;

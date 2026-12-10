@@ -46,6 +46,7 @@ flowchart LR
 | 10. Product import and export | **Built.** Waiting for the project owner to try it and approve |
 | 11. Order from a shortage list | Planned. Step 1 without the LLM, step 2 with it (A-33) |
 | 12. Fill a receipt from the supplier's invoice | Planned. Needs the AI settings from phase 11, step 2 |
+| 13. Product images (Cloudflare R2) | **Built.** Waiting for the project owner to try it and approve |
 
 ```mermaid
 flowchart TD
@@ -76,6 +77,8 @@ flowchart TD
     F4 --> F11
     F3 --> F12
     F11 --> F12
+    F13[Phase 13<br/>Product images]
+    F2 --> F13
 ```
 
 An arrow means "must be finished first".
@@ -94,6 +97,7 @@ An arrow means "must be finished first".
 | 10 | [Product import and export](sub-plans/10-data-import-and-export.md) | The owner or stock manager imports products from a sheet and exports them |
 | 11 | [Order from a shortage list](sub-plans/11-order-from-shortage-list.md) | A pharmacy uploads its shortage list and gets a cart to review |
 | 12 | [Receipt from supplier invoice](sub-plans/12-receipt-from-supplier-invoice.md) | The stock manager photographs an invoice and gets a receipt draft |
+| 13 | [Product images](sub-plans/13-product-images.md) | The owner or stock manager adds a photo to a product, and pharmacies see it in the catalog |
 
 After phase 7, the full main journey works from start to finish: goods in, order, acceptance, preparation, delivery, invoice, payment.
 
