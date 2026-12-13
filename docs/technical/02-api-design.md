@@ -407,15 +407,15 @@ These are used by us, the platform team, not by wholesalers. In the first versio
 
 ---
 
-## Planned: AI assistance (phases 11 and 12)
+## AI assistance (phases 11 and 12)
 
-Not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Phase 11 step 1 (no LLM) is built: `/shortage-lists/match` and `/shortage-lists/confirm`. A sales employee (or the owner) sends `customerId`; a customer never does. The rest is planned. See [AI assistance](../workflows/11-ai-assistance.md) and the [sub-plan](../sub-plans/11-order-from-shortage-list.md).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /shortage-lists/match | C, S | Takes the rows (text) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/match | C, S | Built. Takes the rows (text, at most 200) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
 | POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
-| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17 |
+| POST | /shortage-lists/confirm | C, S | Built. Remembers the names the person confirmed, for that customer (C-97) | CUS-17, SAL-06 |
 | POST | /receipts/{id}/read-invoice | O, K | Reads a photo or PDF and fills the draft receipt. Nothing is confirmed (C-94) | STK-20 |
 | GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
 
@@ -455,8 +455,9 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Returns and refunds | 7 |
 | Dashboard, reports, notifications | 10 |
 | Platform administration | 2 |
+| Shortage list | 2 |
 
-About **120 requests**. Each one belongs to one build phase, so they are built a few at a time.
+About **122 requests**. Each one belongs to one build phase, so they are built a few at a time.
 
 ## What comes after this
 

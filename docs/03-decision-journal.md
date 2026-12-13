@@ -34,6 +34,7 @@ timeline
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
     2026-12-08 : AI assistance planned
+    2026-12-13 : Shortage list step 1 built
 ```
 
 ---
@@ -247,6 +248,15 @@ timeline
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
+
+### J-27 · Shortage list step 1: careful matching, names remembered at "Add to cart"
+*2026-12-13 · C-93, C-96, C-97, A-33*
+
+- **Context:** Step 1 matches a shortage list without the LLM. Two details were not in the plan: when a catalog search is sure enough to say "found", and when a confirmed name is remembered. The workflow drew it after the order is placed.
+- **Decision:** The search says **found** only when one product has exactly the row's name, or one product holds every word of it. Anything else is **choose one**, with the 3 closest. Names are remembered when the person presses **Add to cart**, for the rows they chose, fixed, or accepted from a name search.
+- **Why:** A wrong "found" is worse than one more tap, because the person may not read every green row. The cart lives on the phone and the order request carries only product ids, so the names are no longer known when the order is placed. At "Add to cart" the person has already checked every row.
+- **Alternatives:** Remember at order time, by keeping the names in the cart. Rejected: more moving parts for the same confirmation.
+- **Trade-off:** A name is remembered even if the order is never placed. Confirming the name again for another product replaces it.
 
 ## How to add an entry
 

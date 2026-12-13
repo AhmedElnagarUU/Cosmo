@@ -1,5 +1,7 @@
 # Sub-plan 11 — Order from a shortage list
 
+**Status: STEP 1 BUILT and tested (no LLM). Waiting for the project owner to try it. Step 2 waits for the measurement on real sheets.**
+
 ## Goal
 
 A pharmacy turns its list of products that ran out (النواقص) into a cart in a minute, instead of searching for each product.
@@ -58,6 +60,26 @@ CUS-17, SAL-06, OWN-16
 ## Depends on
 
 Phases 2 and 4 (catalog search and the cart). Phase 10 already reads Excel and CSV sheets on the device and matches column names; this phase reuses that reader. Step 2 also needs an Anthropic API account and key on the server.
+
+## Step 1 technical design (built)
+
+| Part | What | Where |
+|---|---|---|
+| Table | `product_aliases`: a customer's name for a product, made comparable, unique per customer and name. `owner_type` is `customer` now; `supplier` waits for phase 12. Row level security like every table | `apps/api/migrations/0009_shortage_list.sql` |
+| Shared rules | Columns barcode, name, quantity found by Arabic or English header; quantity reader ("١٠ علب" → 10); name key (C-97); at most 200 rows | `packages/shared/src/shortage-list.ts` |
+| `POST /shortage-lists/match` | Takes the rows' text and returns each row as found, choose one, not found, or out of stock. Stores nothing, adds nothing to a cart | `apps/api/src/modules/shortage/` |
+| `POST /shortage-lists/confirm` | Remembers the names the person confirmed, for this customer. Confirming a name again for another product moves it | same |
+| Permissions | The customer for themselves, or sales (and the owner) with a `customerId`, like `POST /orders` (C-32). Rate limit: 60 lists per 10 minutes per person | same |
+| Screen | `/app/cart/from-list`: template, file, columns, review, "add to cart". Linked from the cart and the catalog | `apps/web/app/[locale]/app/cart/from-list/page.tsx` |
+
+How one row is matched, cheapest and most certain first:
+
+1. **Barcode** equal to an active product's barcode → found.
+2. **Remembered name** of this customer → found.
+3. **Catalog search**: the name with Arabic spellings made the same (أ إ آ → ا, ة → ه, ى → ي, no tashkeel or tatweel, Arabic digits → Latin, punctuation removed). Products holding any word are ranked by how many words they hold, then by trigram word similarity. **Found** only when one product has exactly this name, or one product holds every word. Otherwise the 3 closest are offered as **choose one**; none → **not found**.
+4. A found product without free stock is **out of stock** and is not added (C-56). Customers see only "in stock", never quantities, cost, or price.
+
+The template is made in the browser, like phase 10's, so the file never reaches the server (C-96). Names are remembered when the person presses "Add to cart" (see the decision journal, J-27).
 
 ## Decisions to confirm before this phase
 
