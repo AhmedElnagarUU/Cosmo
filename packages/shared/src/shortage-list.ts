@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { normalizeSearch } from './search';
 import { normalizeHeader, readWholeNumber, type Bilingual } from './product-import';
+import type { AiBlockReason } from './ai';
 
 // Order from a shortage list, step 1 without the LLM (docs/sub-plans/11-order-from-shortage-list.md).
 // The browser reads the sheet (C-96) and sends only the text of the rows.
@@ -70,7 +71,8 @@ export const shortageConfirmSchema = z.object({
 });
 
 export type ShortageRowStatus = 'found' | 'choose' | 'not_found' | 'out_of_stock';
-export type ShortageMatchedBy = 'barcode' | 'remembered' | 'name' | 'search';
+// 'ai': step 2, the LLM chose among the catalog candidates and the code checked it
+export type ShortageMatchedBy = 'barcode' | 'remembered' | 'name' | 'search' | 'ai';
 
 // What a customer may see of a product: no quantities (C-56), no cost
 export interface ShortageProduct {
@@ -97,4 +99,7 @@ export interface ShortageRowResult {
 export interface ShortageMatchResult {
   rows: ShortageRowResult[];
   counts: Record<ShortageRowStatus, number>;
+  // Step 2: whether the LLM helped with the rows search could not settle, and if it could not, why.
+  // reason is null when AI was used or no row needed it.
+  ai?: { used: boolean; reason: AiBlockReason | null };
 }

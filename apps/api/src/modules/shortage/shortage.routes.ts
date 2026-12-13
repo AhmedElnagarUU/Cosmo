@@ -8,7 +8,8 @@ import { withTenant } from '../../core/db';
 import { config } from '../../core/config';
 import { AppError } from '../../core/errors';
 import { customerFor } from '../orders/orders.service';
-import { matchShortageList, rememberNames } from './shortage.service';
+import { matchShortageListWithPools, rememberNames } from './shortage.service';
+import { improveWithLlm } from './shortage.ai';
 
 // Order from a shortage list, step 1 (docs/sub-plans/11-order-from-shortage-list.md).
 // The sheet is read on the device; only the rows' text arrives here, and it is not stored (C-96).
@@ -41,14 +42,16 @@ export function shortageRoutes(): Router {
   });
 
   // Each row as found, choose one, not found, or out of stock. Adds nothing to any cart.
+  // Step 2: after the transaction, the LLM chooses among the search's candidates for the rows
+  // still "choose one" or "not found", only when AI is allowed (shortage.ai.ts).
   r.post('/shortage-lists/match', requirePlacer, limit, async (req, res) => {
     const ctx = auth(req);
     const input = validate(shortageMatchSchema, req.body);
-    const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+    const { result, pools } = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const customer = await customerFor(trx, ctx, input.customerId);
-      return matchShortageList(trx, customer.id, input.rows);
+      return matchShortageListWithPools(trx, customer.id, input.rows);
     });
-    res.json(result);
+    res.json(await improveWithLlm(result, pools, { db: res.locals.db, wholesalerId: ctx.wholesalerId, userId: ctx.userId }));
   });
 
   // Remembers the names the person confirmed, for this customer (C-97)

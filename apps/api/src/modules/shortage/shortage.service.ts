@@ -60,9 +60,10 @@ const likeEscape = (t: string) => t.replace(/[%_\\]/g, (m) => '\\' + m);
 
 // The closest products for one name. "found" only when the name is certain:
 // the product's whole name, or the only product that holds every word of the row.
-async function searchName(trx: Trx, key: string): Promise<{ product: ProductRow | null; candidates: ProductRow[] }> {
+// pool: the up to 10 products the search found, for the LLM to choose among (step 2)
+async function searchName(trx: Trx, key: string): Promise<{ product: ProductRow | null; candidates: ProductRow[]; pool: ProductRow[] }> {
   const tokens = tokensOf(key);
-  if (!tokens.length) return { product: null, candidates: [] };
+  if (!tokens.length) return { product: null, candidates: [], pool: [] };
   const patterns = tokens.map((t) => `%${likeEscape(t)}%`);
   const rows = (await productsQuery(trx)
     .select(sql<number>`word_similarity(${key}, p.search_text)`.as('score'))
@@ -82,13 +83,26 @@ async function searchName(trx: Trx, key: string): Promise<{ product: ProductRow 
     .sort((a, b) => Number(b.all) - Number(a.all) || b.share - a.share || b.score - a.score);
 
   const exact = scored.filter((x) => shortageNameKey(x.p.name_ar) === key || shortageNameKey(x.p.name_en) === key);
-  if (exact.length === 1) return { product: exact[0]!.p, candidates: [] };
+  if (exact.length === 1) return { product: exact[0]!.p, candidates: [], pool: [] };
   const holdsAll = scored.filter((x) => x.all);
-  if (holdsAll.length === 1) return { product: holdsAll[0]!.p, candidates: [] };
-  return { product: null, candidates: scored.slice(0, CANDIDATES_SHOWN).map((x) => x.p) };
+  if (holdsAll.length === 1) return { product: holdsAll[0]!.p, candidates: [], pool: [] };
+  // The pool keeps every product found, best first, including those too weak to show:
+  // the LLM can recognize a product that shares only part of a misspelled name
+  const pool = [...scored.map((x) => x.p), ...rows.filter((p) => !scored.some((x) => x.p.id === p.id))];
+  return { product: null, candidates: scored.slice(0, CANDIDATES_SHOWN).map((x) => x.p), pool };
 }
 
 export async function matchShortageList(trx: Trx, customerId: string, rows: MatchRow[]): Promise<ShortageMatchResult> {
+  return (await matchShortageListWithPools(trx, customerId, rows)).result;
+}
+
+// Like matchShortageList, and also gives, per row still "choose" or "not found", the catalog
+// candidates the search found. Step 2 (shortage.ai.ts) lets the LLM choose among them.
+export async function matchShortageListWithPools(
+  trx: Trx,
+  customerId: string,
+  rows: MatchRow[],
+): Promise<{ result: ShortageMatchResult; pools: ShortageProduct[][] }> {
   // 1. Barcodes, all at once
   const barcodes = [...new Set(rows.map((r) => shortageBarcode(r.barcode)).filter(Boolean))];
   const byBarcode = new Map<string, ProductRow>();
@@ -113,11 +127,13 @@ export async function matchShortageList(trx: Trx, customerId: string, rows: Matc
   // 3. Catalog search for the rest. The same name in two rows is searched once.
   const searched = new Map<string, Awaited<ReturnType<typeof searchName>>>();
   const results: ShortageRowResult[] = [];
+  const pools: ShortageProduct[][] = [];
   for (const r of rows) {
     const key = shortageNameKey(r.name);
     let product: ProductRow | null = null;
     let matchedBy: ShortageMatchedBy | null = null;
     let candidates: ProductRow[] = [];
+    let pool: ProductRow[] = [];
 
     const code = shortageBarcode(r.barcode);
     if (code && byBarcode.has(code)) [product, matchedBy] = [byBarcode.get(code)!, 'barcode'];
@@ -128,7 +144,7 @@ export async function matchShortageList(trx: Trx, customerId: string, rows: Matc
       if (s.product) {
         product = s.product;
         matchedBy = shortageNameKey(s.product.name_ar) === key || shortageNameKey(s.product.name_en) === key ? 'name' : 'search';
-      } else candidates = s.candidates;
+      } else [candidates, pool] = [s.candidates, s.pool];
     }
 
     let status: ShortageRowStatus;
@@ -145,11 +161,16 @@ export async function matchShortageList(trx: Trx, customerId: string, rows: Matc
       product: product ? out(product) : null,
       candidates: candidates.map(out),
     });
+    pools.push(pool.map(out));
   }
 
+  return { result: { rows: results, counts: countRows(results) }, pools };
+}
+
+export function countRows(rows: ShortageRowResult[]): Record<ShortageRowStatus, number> {
   const counts: Record<ShortageRowStatus, number> = { found: 0, choose: 0, not_found: 0, out_of_stock: 0 };
-  for (const r of results) counts[r.status] += 1;
-  return { rows: results, counts };
+  for (const r of rows) counts[r.status] += 1;
+  return counts;
 }
 
 // Remembers the names the person confirmed for this customer (C-97). A name confirmed again
