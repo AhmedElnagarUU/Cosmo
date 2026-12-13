@@ -9,3 +9,4 @@ export * from './search';
 export * from './suppliers';
 export * from './orders';
 export * from './product-import';
+export * from './shortage-list';

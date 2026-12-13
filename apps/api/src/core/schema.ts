@@ -573,6 +573,16 @@ export interface RefundsTable {
   recorded_by: string | null;
   created_at: Generated<Date>;
 }
+export interface ProductAliasesTable {
+  id: Uuid;
+  wholesaler_id: string;
+  owner_type: 'customer' | 'supplier';
+  owner_id: string;
+  alias_text: string;
+  product_id: string;
+  confirmed_by: string | null;
+  confirmed_at: Generated<Date>;
+}
 export interface Database {
   wholesalers: WholesalersTable;
   settings: SettingsTable;
@@ -620,4 +630,5 @@ export interface Database {
   invoices: InvoicesTable;
   invoice_lines: InvoiceLinesTable;
   refunds: RefundsTable;
+  product_aliases: ProductAliasesTable;
 }
