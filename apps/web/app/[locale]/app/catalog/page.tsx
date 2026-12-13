@@ -26,6 +26,7 @@ interface Row extends Named {
 // CUS-03, CUS-04: customers see "in stock" or "out of stock", never quantities (C-56)
 export default function CatalogPage() {
   const t = useTranslations('catalog');
+  const tList = useTranslations('shortage');
   const tP = useTranslations('products');
   const name = useName();
   const { me } = useMe();
@@ -43,11 +44,16 @@ export default function CatalogPage() {
     <div className="space-y-4">
       <PageTitle
         action={
-          cart.lines.length > 0 && (
-            <Link href="/app/cart" className="btn btn-primary">
-              🛒 {cart.lines.length}
+          <div className="flex flex-wrap gap-2">
+            <Link href="/app/cart/from-list" className="btn btn-secondary">
+              {tList('link')}
             </Link>
-          )
+            {cart.lines.length > 0 && (
+              <Link href="/app/cart" className="btn btn-primary">
+                🛒 {cart.lines.length}
+              </Link>
+            )}
+          </div>
         }
       >
         {t('title')}

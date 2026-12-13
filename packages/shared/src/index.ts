@@ -10,3 +10,4 @@ export * from './suppliers';
 export * from './orders';
 export * from './product-import';
 export * from './ai';
+export * from './shortage-list';

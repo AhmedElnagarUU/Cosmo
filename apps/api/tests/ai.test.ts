@@ -282,9 +282,9 @@ describe('POST /shortage-lists/read (CUS-17, SAL-06)', () => {
     expect(r.body).toEqual({
       truncated: false,
       rows: [
-        { rowNumber: 1, name: 'بنادول اكسترا', quantity: 3, barcode: null },
-        { rowNumber: 2, name: 'Congestal', quantity: null, barcode: '6221000000017' },
-        { rowNumber: 3, name: 'Augmentin 1g', quantity: null, barcode: null },
+        { row: 1, name: 'بنادول اكسترا', quantity: 3, barcode: '' },
+        { row: 2, name: 'Congestal', quantity: null, barcode: '6221000000017' },
+        { row: 3, name: 'Augmentin 1g', quantity: null, barcode: '' },
       ],
     });
     const log = await usageRows(w);

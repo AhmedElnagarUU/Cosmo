@@ -44,7 +44,7 @@ flowchart LR
 | 8. Returns | **Built.** Waiting for the project owner to try it and approve |
 | 9. Dashboard and reports | **Built.** Waiting for the project owner to try it and approve |
 | 10. Product import and export | **Built.** Waiting for the project owner to try it and approve |
-| 11. Order from a shortage list | Planned. Step 1 without the LLM, step 2 with it (A-33) |
+| 11. Order from a shortage list | **Step 1 built.** Waiting for the project owner to try it; step 2 waits for the measurement on real sheets |
 | 12. Fill a receipt from the supplier's invoice | Planned. Needs the AI settings from phase 11, step 2 |
 
 ```mermaid

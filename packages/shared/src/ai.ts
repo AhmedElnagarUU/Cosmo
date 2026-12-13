@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SHORTAGE_MAX_ROWS } from './shortage-list';
 
 // AI assistance (docs/workflows/11-ai-assistance.md, C-95).
 // The switch, the monthly limit, and the usage log are shared by every AI feature:
@@ -59,18 +60,17 @@ export type AiOutcome = (typeof AI_OUTCOMES)[number];
 // ---------------------------------------------------------------------------
 // Shortage list, step 2 (sub-plan 11)
 
-export const SHORTAGE_MAX_ROWS = 200; // C-93
 export const SHORTAGE_MAX_TEXT = 20_000; // characters of pasted text
 export const SHORTAGE_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const SHORTAGE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-// One row of a shortage list, as the sheet upload of step 1 produces it:
-// the row number in the list, the barcode if written, the name as written, and the quantity.
-// quantity is null when the list does not say how many.
+// One row of a shortage list, in the shape the sheet upload of step 1 sends to
+// POST /shortage-lists/match: the row number in the list, the name as written, the barcode
+// ('' when none is written), and the quantity (null when the list does not say how many).
 export interface ShortageListRow {
-  rowNumber: number;
-  barcode: string | null;
+  row: number;
   name: string;
+  barcode: string;
   quantity: number | null;
 }
 
@@ -95,6 +95,6 @@ export type ReadShortageListInput = z.infer<typeof readShortageListSchema>;
 
 export interface ReadShortageListResult {
   rows: ShortageListRow[];
-  // More than SHORTAGE_MAX_ROWS rows were found; only the first ones are returned
+  // More than SHORTAGE_MAX_ROWS (200, C-93) rows were found; only the first ones are returned
   truncated: boolean;
 }

@@ -44,14 +44,14 @@ export default function ReadShortageListPage() {
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
                   {result.rows.map((r) => (
-                    <tr key={r.rowNumber}>
-                      <td className="py-1">{r.rowNumber}</td>
+                    <tr key={r.row}>
+                      <td className="py-1">{r.row}</td>
                       <td className="py-1" dir="auto">
                         {r.name}
                       </td>
                       <td className="py-1">{r.quantity ?? t('noQuantity')}</td>
                       <td className="py-1" dir="ltr">
-                        {r.barcode ?? ''}
+                        {r.barcode}
                       </td>
                     </tr>
                   ))}

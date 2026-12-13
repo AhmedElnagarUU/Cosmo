@@ -33,7 +33,7 @@ function cellToText(v: unknown): string {
   return String(v).trim();
 }
 
-function toRows(raw: Raw): SheetRows {
+function toRows(raw: Raw, maxRows: number): SheetRows {
   if (!raw.length) throw new SheetError('empty');
   const width = Math.max(...raw.map((r) => r.length));
   const headers = Array.from({ length: width }, (_, i) => cellToText(raw[0]?.[i]));
@@ -45,13 +45,16 @@ function toRows(raw: Raw): SheetRows {
     if (cells.some((c) => c !== '')) rows.push({ row: i + 2, cells });
   });
   if (!headers.length || !rows.length) throw new SheetError('empty');
-  if (rows.length > IMPORT_MAX_ROWS) throw new SheetError('too_many_rows', IMPORT_MAX_ROWS);
+  if (rows.length > maxRows) throw new SheetError('too_many_rows', maxRows);
   return { headers, rows };
 }
 
 // Opens an .xlsx or .csv file. For .csv there is one sheet.
-export async function readSheet(file: File): Promise<OpenedSheet> {
-  if (file.size > IMPORT_MAX_FILE_BYTES) throw new SheetError('too_big', IMPORT_MAX_FILE_BYTES);
+// The limits are the product import's unless given (the shortage list has its own).
+export async function readSheet(file: File, limits: { maxRows?: number; maxBytes?: number } = {}): Promise<OpenedSheet> {
+  const maxRows = limits.maxRows ?? IMPORT_MAX_ROWS;
+  const maxBytes = limits.maxBytes ?? IMPORT_MAX_FILE_BYTES;
+  if (file.size > maxBytes) throw new SheetError('too_big', maxBytes);
   const isCsv = /\.(csv|txt)$/i.test(file.name) || file.type === 'text/csv';
   try {
     if (isCsv) {
@@ -60,14 +63,14 @@ export async function readSheet(file: File): Promise<OpenedSheet> {
       if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
       const result = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
       const raw = result.data as Raw;
-      return { sheets: [file.name], read: () => toRows(raw) };
+      return { sheets: [file.name], read: () => toRows(raw, maxRows) };
     }
     const { default: readXlsxFile } = await import('read-excel-file/browser');
     const all = await readXlsxFile(file);
     if (!all.length) throw new SheetError('empty');
     return {
       sheets: all.map((s) => s.sheet),
-      read: (name) => toRows((all.find((s) => s.sheet === name) ?? all[0]!).data as Raw),
+      read: (name) => toRows((all.find((s) => s.sheet === name) ?? all[0]!).data as Raw, maxRows),
     };
   } catch (e) {
     if (e instanceof SheetError) throw e;
@@ -96,7 +99,7 @@ function saveBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
+export async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = table[0] ?? [];
   const data = table.map((r, i) => r.map((v) => (i === 0 ? { value: v, fontWeight: 'bold' as const } : v)));

@@ -123,6 +123,7 @@ Each business area is one **module**. Each module is built in the phase shown.
 | billing | Invoices, payments, statements | 7 |
 | returns | Customer returns and refunds | 8 |
 | reports | Dashboard, activity screen, reports | 9 |
+| shortage | Order from a shortage list: matching rows, remembered names | 11 |
 | platform | Creating wholesaler workspaces | 1 |
 
 ### Inside one module

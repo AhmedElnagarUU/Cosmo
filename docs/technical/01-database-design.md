@@ -1066,7 +1066,7 @@ These came up while designing the tables. The project owner confirmed all three 
 
 ## Planned for AI assistance (phases 11 and 12)
 
-Two new tables, not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Two new tables. `product_aliases` is built (migration 0009, phase 11 step 1); `ai_requests` and the settings columns wait for step 2. See [AI assistance](../workflows/11-ai-assistance.md).
 
 ```mermaid
 erDiagram

@@ -19,6 +19,7 @@ import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { SHORTAGE_BODY_LIMIT, SHORTAGE_PATHS, shortageRoutes } from './modules/shortage/shortage.routes';
 import { AI_READ_BODY_LIMIT, AI_READ_PATHS, aiRoutes } from './modules/ai/ai.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
@@ -28,13 +29,20 @@ export function createApp(db: Db) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
-  // Small bodies everywhere, except a product import, which carries up to 2,000 rows
+  // Small bodies everywhere, except a product import (up to 2,000 rows) and a shortage list (up to 200 rows)
   const smallJson = express.json({ limit: '100kb' });
   const importJson = express.json({ limit: IMPORT_BODY_LIMIT });
+  const shortageJson = express.json({ limit: SHORTAGE_BODY_LIMIT });
   // ...and reading a photo of a shortage list, sent as base64
   const aiReadJson = express.json({ limit: AI_READ_BODY_LIMIT });
   app.use((req, res, next) =>
-    (IMPORT_PATHS.includes(req.path) ? importJson : AI_READ_PATHS.includes(req.path) ? aiReadJson : smallJson)(req, res, next),
+    (IMPORT_PATHS.includes(req.path)
+      ? importJson
+      : SHORTAGE_PATHS.includes(req.path)
+        ? shortageJson
+        : AI_READ_PATHS.includes(req.path)
+          ? aiReadJson
+          : smallJson)(req, res, next),
   );
   app.use(cookieParser());
   app.use((_req, res, next) => {
@@ -60,6 +68,7 @@ export function createApp(db: Db) {
   api.use(stockRoutes());
   api.use(supplierRoutes());
   api.use(orderRoutes());
+  api.use(shortageRoutes());
   api.use(preparationRoutes());
   api.use(deliveryRoutes());
   api.use(billingRoutes());

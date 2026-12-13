@@ -70,9 +70,9 @@ export function cleanRows(read: ReadRows['rows']): ReadShortageListResult {
     if (name === '') continue;
     const barcode = r.barcode.replace(/\s/g, '');
     rows.push({
-      rowNumber: rows.length + 1,
+      row: rows.length + 1,
       name,
-      barcode: /^\d{8,14}$/.test(barcode) ? barcode : null,
+      barcode: /^\d{8,14}$/.test(barcode) ? barcode : '',
       quantity: r.quantity >= 1 && r.quantity <= 100_000 ? r.quantity : null,
     });
   }

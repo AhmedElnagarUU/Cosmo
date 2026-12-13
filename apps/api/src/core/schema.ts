@@ -595,6 +595,16 @@ export interface AiUsageTable {
   created_at: Generated<Date>;
 }
 
+export interface ProductAliasesTable {
+  id: Uuid;
+  wholesaler_id: string;
+  owner_type: 'customer' | 'supplier';
+  owner_id: string;
+  alias_text: string;
+  product_id: string;
+  confirmed_by: string | null;
+  confirmed_at: Generated<Date>;
+}
 export interface Database {
   wholesalers: WholesalersTable;
   settings: SettingsTable;
@@ -644,4 +654,5 @@ export interface Database {
   refunds: RefundsTable;
   ai_settings: AiSettingsTable;
   ai_usage: AiUsageTable;
+  product_aliases: ProductAliasesTable;
 }
