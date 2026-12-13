@@ -29,7 +29,14 @@ async function photoToJpeg(file: File): Promise<string> {
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
 
-export function ShortageListReader({ onRows }: { onRows: (result: ReadShortageListResult) => void }) {
+// hideWhenUnavailable: show nothing when AI is off or at its limit, for pages that offer a sheet anyway
+export function ShortageListReader({
+  onRows,
+  hideWhenUnavailable = false,
+}: {
+  onRows: (result: ReadShortageListResult) => void | Promise<void>;
+  hideWhenUnavailable?: boolean;
+}) {
   const t = useTranslations('ai');
   const status = useLoad(() => get<{ available: boolean; reason: AiBlockReason | null }>('/ai/status'));
   const [mode, setMode] = useState<'photo' | 'paste'>('photo');
@@ -40,9 +47,10 @@ export function ShortageListReader({ onRows }: { onRows: (result: ReadShortageLi
   const [localError, setLocalError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
-  if (status.loading && !status.data) return <Loading />;
-  if (status.error) return <ErrorBox error={status.error} />;
+  if (status.loading && !status.data) return hideWhenUnavailable ? null : <Loading />;
+  if (status.error) return hideWhenUnavailable ? null : <ErrorBox error={status.error} />;
   if (status.data && !status.data.available) {
+    if (hideWhenUnavailable) return null;
     return (
       <p role="note" className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
         {t(`unavailable.${status.data.reason ?? 'off'}`)}
@@ -68,7 +76,8 @@ export function ShortageListReader({ onRows }: { onRows: (result: ReadShortageLi
     }
     setBusy(true);
     try {
-      onRows(await post<ReadShortageListResult>('/shortage-lists/read', body));
+      const read = await post<ReadShortageListResult>('/shortage-lists/read', body);
+      await onRows(read);
       setPhoto(null);
       setText('');
       if (fileInput.current) fileInput.current.value = '';

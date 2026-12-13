@@ -875,7 +875,8 @@
       "barcode": "by barcode",
       "remembered": "remembered from before",
       "name": "same name",
-      "search": "closest match"
+      "search": "closest match",
+      "ai": "suggested by AI"
     },
     "row": "Row",
     "chooseOne": "Which one did you mean?",
@@ -891,7 +892,12 @@
     "readyCount": "{count} rows are ready for the cart.",
     "nothingOrdered": "Nothing is ordered yet. You check the cart and place the order yourself.",
     "another": "Another list",
-    "addToCart": "Add {count} to the cart"
+    "addToCart": "Add {count} to the cart",
+    "orPhotoOrText": "Or a photo or pasted text",
+    "errNothingRead": "No products could be read from this list. Try a clearer photo, or upload a sheet.",
+    "truncated": "Only the first {max} rows were kept.",
+    "aiUsed": "AI suggested matches for rows the search could not settle. Check them before adding.",
+    "aiLimit": "AI reached this month's limit, so some rows were not checked by AI."
   },
   "ai": {
     "title": "AI assistance",
@@ -926,7 +932,6 @@
       "failed": "Not reached"
     },
     "readTitle": "Photo or pasted list",
-    "readIntro": "Take a photo of a written list, or paste the list from WhatsApp. You check every row before anything goes to the cart.",
     "photo": "Photo",
     "paste": "Paste text",
     "choosePhoto": "Take or choose a photo",
@@ -941,14 +946,6 @@
       "not_configured": "AI assistance is not set up yet. Upload a sheet instead."
     },
     "errImage": "This photo could not be opened. Try another photo.",
-    "errTooLong": "The text is too long. Paste at most {max} characters.",
-    "rowsRead": "{count, plural, =0 {No rows were read} one {# row read} other {# rows read}}",
-    "truncated": "Only the first {max} rows are kept.",
-    "row": "#",
-    "name": "Name as written",
-    "quantity": "Quantity",
-    "barcode": "Barcode",
-    "noQuantity": "—",
-    "readAnother": "Read another list"
+    "errTooLong": "The text is too long. Paste at most {max} characters."
   }
 }

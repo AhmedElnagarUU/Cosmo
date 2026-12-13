@@ -81,7 +81,7 @@ export default function AiSettingsPage() {
               {tApp('save')}
             </button>
             {settings.data.enabled && (
-              <Link href="/app/ai/read-list" className="btn btn-secondary">
+              <Link href="/app/cart/from-list" className="btn btn-secondary">
                 {t('readTitle')}
               </Link>
             )}

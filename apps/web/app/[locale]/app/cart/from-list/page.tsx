@@ -11,6 +11,7 @@ import {
   type ShortageMatchResult,
   type ShortageProduct,
   type ShortageRowResult,
+  type ReadShortageListResult,
 } from '@cosmo/shared';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
@@ -22,6 +23,7 @@ import { SheetError, type OpenedSheet, type SheetRows } from '@/lib/product-shee
 import { downloadShortageTemplate, readShortageSheet } from '@/lib/shortage-sheet';
 import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
 import { ProductPicker } from '@/components/product-picker';
+import { ShortageListReader } from '@/components/shortage-list-reader';
 
 // One row on the review screen. The sheet itself is only in memory and is never kept (C-96).
 interface ReviewRow {
@@ -63,6 +65,8 @@ export default function ShortageListPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [fileError, setFileError] = useState('');
+  const [truncated, setTruncated] = useState(false);
+  const [aiInfo, setAiInfo] = useState<ShortageMatchResult['ai'] | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const label = (k: ShortageFieldKey) => {
@@ -135,10 +139,26 @@ export default function ShortageListPage() {
       setFileError(t('errEmpty'));
       return;
     }
+    await sendRows(sent);
+  }
+
+  // Step 2: rows read from a photo or pasted text go to the same matching request as a sheet
+  async function readRows(read: ReadShortageListResult) {
+    setFileError('');
+    setTruncated(read.truncated);
+    if (!read.rows.length) {
+      setFileError(t('errNothingRead'));
+      return;
+    }
+    await sendRows(read.rows);
+  }
+
+  async function sendRows(sent: Array<{ row: number; name: string; barcode: string; quantity: number | null }>) {
     setBusy(true);
     setError(null);
     try {
       const result = await post<ShortageMatchResult>('/shortage-lists/match', { ...(isCustomer ? {} : { customerId: chosenCustomer }), rows: sent });
+      setAiInfo(result.ai ?? null);
       setRows(result.rows.map((r) => ({ r, product: r.product, quantity: r.quantity ?? 1, mustHave: false, skip: false, picked: false, fixing: false })));
       setStep('review');
     } catch (e) {
@@ -159,7 +179,7 @@ export default function ShortageListPage() {
       // Remember the names the person confirmed for this customer (C-97). A barcode or a name
       // already remembered needs nothing new.
       const choices = ready
-        .filter((x) => x.r.name && (x.picked || x.r.matchedBy === 'name' || x.r.matchedBy === 'search'))
+        .filter((x) => x.r.name && (x.picked || x.r.matchedBy === 'name' || x.r.matchedBy === 'search' || x.r.matchedBy === 'ai'))
         .map((x) => ({ name: x.r.name, productId: x.product!.id }));
       if (choices.length) await post('/shortage-lists/confirm', { ...(isCustomer ? {} : { customerId: chosenCustomer }), choices });
 
@@ -186,6 +206,7 @@ export default function ShortageListPage() {
     setRows([]);
     setError(null);
     setFileError('');
+    setTruncated(false);
   }
 
   if (!allowed) return <p className="muted py-6 text-center">{t('notAllowed')}</p>;
@@ -252,6 +273,13 @@ export default function ShortageListPage() {
             <p className="muted mt-1 text-sm">{t('templateHelp')}</p>
           </div>
           <p className="muted text-sm">{t('privacy')}</p>
+        </Card>
+      )}
+
+      {step === 'file' && chosenCustomer && (
+        <Card className="space-y-3">
+          <h2 className="font-bold">{t('orPhotoOrText')}</h2>
+          <ShortageListReader hideWhenUnavailable onRows={(read) => void readRows(read)} />
         </Card>
       )}
 
@@ -355,6 +383,9 @@ export default function ShortageListPage() {
               ))}
             </div>
             <p className="muted text-sm">{t('reviewHelp')}</p>
+            {truncated && <p className="text-sm text-amber-800">{t('truncated', { max: SHORTAGE_MAX_ROWS })}</p>}
+            {aiInfo?.used && <p className="text-sm">{t('aiUsed')}</p>}
+            {aiInfo?.reason === 'limit_reached' && <p className="muted text-sm">{t('aiLimit')}</p>}
           </Card>
 
           <div className="space-y-2">
