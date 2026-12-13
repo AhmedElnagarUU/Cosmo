@@ -30,6 +30,7 @@ function newKey() {
 // CUS-05 to CUS-07, SAL-02. Only choices are sent; the backend calculates every number.
 export default function CartPage() {
   const t = useTranslations('cart');
+  const tList = useTranslations('shortage');
   const name = useName();
   const router = useRouter();
   const { me } = useMe();
@@ -87,7 +88,15 @@ export default function CartPage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle>{t('title')}</PageTitle>
+      <PageTitle
+        action={
+          <Link href="/app/cart/from-list" className="btn btn-secondary">
+            {tList('link')}
+          </Link>
+        }
+      >
+        {t('title')}
+      </PageTitle>
       {!isCustomer && (
         <Card className="space-y-3">
           <label className="block space-y-1">
