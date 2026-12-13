@@ -409,17 +409,20 @@ These are used by us, the platform team, not by wholesalers. In the first versio
 
 ## AI assistance (phases 11 and 12)
 
-Phase 11 step 1 (no LLM) is built: `/shortage-lists/match` and `/shortage-lists/confirm`. A sales employee (or the owner) sends `customerId`; a customer never does. The rest is planned. See [AI assistance](../workflows/11-ai-assistance.md) and the [sub-plan](../sub-plans/11-order-from-shortage-list.md).
+Phase 11 is built, both steps: `/shortage-lists/match`, `/shortage-lists/confirm`, `/shortage-lists/read`, and the `/ai/...` requests. A sales employee (or the owner) sends `customerId`; a customer never does. Reading invoices waits for phase 12. See [AI assistance](../workflows/11-ai-assistance.md) and the [sub-plan](../sub-plans/11-order-from-shortage-list.md).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /shortage-lists/match | C, S | Built. Takes the rows (text, at most 200) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
-| POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
+| POST | /shortage-lists/match | C, S | Built. Takes the rows (text, at most 200) of a sheet and returns each row as found, choose one, not found, or out of stock. When AI is allowed, the LLM chooses among the search's candidates for the rows still open; `ai` says whether it did, and why not. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/read | C, S | Built. A photo (`image`: JPEG, PNG, or WebP as base64, at most 5 MB) or pasted text (`text`) becomes rows in the same shape a sheet sends to `/match`. The photo is not kept (C-96). 409 with `reason` when AI is off, at its limit, or not set up | CUS-17, SAL-06 |
 | POST | /shortage-lists/confirm | C, S | Built. Remembers the names the person confirmed, for that customer (C-97) | CUS-17, SAL-06 |
 | POST | /receipts/{id}/read-invoice | O, K | Reads a photo or PDF and fills the draft receipt. Nothing is confirmed (C-94) | STK-20 |
-| GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
+| GET | /ai/settings | O | Built. The AI switch (off by default), the monthly limit in US dollars, and whether the server has a key | OWN-16 |
+| PATCH | /ai/settings | O | Built. Changes the switch or the limit. Written to the activity log | OWN-16 |
+| GET | /ai/usage | O | Built. This month's AI cost per feature, and the latest 50 requests | OWN-16 |
+| GET | /ai/status | C, S | Built. Whether the photo and paste options can be offered, and if not, why | CUS-17 |
 
-The AI switch and monthly limit are two new fields in `PATCH /settings`.
+The AI switch and the limit have their own table and requests (`/ai/settings`) instead of fields in `PATCH /settings`, so phase 12 uses them unchanged.
 
 ## Background jobs
 

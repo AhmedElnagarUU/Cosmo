@@ -123,7 +123,8 @@ Each business area is one **module**. Each module is built in the phase shown.
 | billing | Invoices, payments, statements | 7 |
 | returns | Customer returns and refunds | 8 |
 | reports | Dashboard, activity screen, reports | 9 |
-| shortage | Order from a shortage list: matching rows, remembered names | 11 |
+| shortage | Order from a shortage list: matching rows, remembered names, asking the LLM about the rows left | 11 |
+| ai | The AI switch, monthly limit, usage log, the only LLM client, and the LLM matcher and list reader | 11 |
 | platform | Creating wholesaler workspaces | 1 |
 
 ### Inside one module

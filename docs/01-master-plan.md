@@ -44,8 +44,8 @@ flowchart LR
 | 8. Returns | **Built.** Waiting for the project owner to try it and approve |
 | 9. Dashboard and reports | **Built.** Waiting for the project owner to try it and approve |
 | 10. Product import and export | **Built.** Waiting for the project owner to try it and approve |
-| 11. Order from a shortage list | **Step 1 built.** Waiting for the project owner to try it; step 2 waits for the measurement on real sheets |
-| 12. Fill a receipt from the supplier's invoice | Planned. Needs the AI settings from phase 11, step 2 |
+| 11. Order from a shortage list | **Steps 1 and 2 built.** Step 2 is off until the owner switches AI on. Waiting for the project owner to try it, and for real sheets and photos to choose the model (A-32, O-12) |
+| 12. Fill a receipt from the supplier's invoice | Planned. The AI settings, limit, and usage log it needs are built (phase 11, step 2) |
 
 ```mermaid
 flowchart TD

@@ -1066,7 +1066,7 @@ These came up while designing the tables. The project owner confirmed all three 
 
 ## Planned for AI assistance (phases 11 and 12)
 
-Two new tables. `product_aliases` is built (migration 0009, phase 11 step 1); `ai_requests` and the settings columns wait for step 2. See [AI assistance](../workflows/11-ai-assistance.md).
+Three new tables, all built: `product_aliases` (migration 0009, phase 11 step 1), and `ai_settings` and `ai_usage` (migration 0010, phase 11 step 2). Phase 12 uses them unchanged. See [AI assistance](../workflows/11-ai-assistance.md).
 
 ```mermaid
 erDiagram
@@ -1080,23 +1080,31 @@ erDiagram
         uuid confirmed_by FK
         timestamptz confirmed_at
     }
-    AI_REQUESTS {
+    AI_SETTINGS {
+        uuid wholesaler_id PK
+        boolean enabled "off by default"
+        numeric monthly_limit_usd
+        uuid updated_by FK
+        timestamptz updated_at
+    }
+    AI_USAGE {
         uuid id PK
         uuid wholesaler_id FK
-        enum feature "shortage_list or supplier_invoice"
+        uuid user_id FK
+        text feature "shortage_match, shortage_read, or invoice_read"
         text model
         int input_tokens
         int output_tokens
         numeric cost_usd
-        enum result "ok, failed, over_limit"
-        uuid requested_by FK
+        text outcome "ok, refused, invalid, or failed"
+        int items "rows sent or read"
         timestamptz created_at
     }
 ```
 
 - **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
-- **ai_requests** — One row per LLM request, for the monthly cost limit and the owner's usage screen (C-95). It never stores file contents or the rows sent.
-- **settings** gains two columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd`.
+- **ai_settings** — The owner's AI switch and monthly limit in US dollars (the provider bills in dollars; O-11 sets the amount). No row means AI is off (C-95).
+- **ai_usage** — One row per LLM request, for the monthly limit and the owner's usage screen (C-95). Only added to and read. It never stores file contents or the rows sent.
 
 ## What comes after this
 

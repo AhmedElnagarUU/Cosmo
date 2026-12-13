@@ -1,6 +1,6 @@
 # Sub-plan 11 — Order from a shortage list
 
-**Status: STEP 1 BUILT and tested (no LLM). Waiting for the project owner to try it. Step 2 waits for the measurement on real sheets.**
+**Status: STEPS 1 AND 2 BUILT and tested (the LLM part with the SDK replaced by a fake). Step 2 is off until the owner switches AI on and the server has a key. Waiting for the project owner to try it, and for real sheets and photos (O-12) to choose the model (A-32) and measure accuracy.**
 
 ## Goal
 
@@ -80,6 +80,27 @@ How one row is matched, cheapest and most certain first:
 4. A found product without free stock is **out of stock** and is not added (C-56). Customers see only "in stock", never quantities, cost, or price.
 
 The template is made in the browser, like phase 10's, so the file never reaches the server (C-96). Names are remembered when the person presses "Add to cart" (see the decision journal, J-27).
+
+## Step 2 technical design (built)
+
+| Part | What | Where |
+|---|---|---|
+| Tables | `ai_settings`: the switch (off by default) and the monthly limit in US dollars, one row per wholesaler. `ai_usage`: one row per LLM request (who, feature, model, tokens, cost, result, rows), never content. Shared with phase 12 (feature `invoice_read` is already allowed) | `apps/api/migrations/0010_ai.sql` |
+| Guard | `checkAi` / `assertAiAllowed(scope, feature)`: refuses when AI is off, this month's cost (in the wholesaler's time zone) has reached the limit, or the server has no key. `recordAiUsage` logs each request. A request already running may go a little over the limit; the next one is refused | `apps/api/src/modules/ai/ai.service.ts` |
+| LLM client | `askLlmForJson`: the only place that calls the LLM. Guard, one request whose answer must follow a JSON schema (structured outputs), usage log. A refusal, an answer that does not fit, or an outage is returned, never thrown, so the feature carries on without AI. Model, effort, and timeout come from `AI_MODEL`, `AI_EFFORT`, `AI_TIMEOUT_MS`; the key from `ANTHROPIC_API_KEY` | `apps/api/src/modules/ai/llm.ts`, `ai.config.ts` |
+| Matcher | `matchRowsWithLlm(rows, candidatesPerRow, scope)`: 25 rows per request, each with its numbered candidates (names and pack only, no ids, no prices). The LLM answers a number or 0, and sure or unsure. Code keeps an answer only if it is one of that row's candidates | `apps/api/src/modules/ai/shortage-matcher.ts` |
+| Reader | `POST /shortage-lists/read`: a photo (made smaller in the browser, checked to be a real JPEG, PNG, or WebP, at most 5 MB) or pasted text becomes rows `{ row, name, barcode, quantity }`, the same shape a sheet sends to `/match`. At most 200 rows. The photo is not stored or logged (C-96) | `apps/api/src/modules/ai/shortage-reader.ts` |
+| Settings | `GET/PATCH /ai/settings`, `GET /ai/usage` (owner), `GET /ai/status` (customers and sales) | `apps/api/src/modules/ai/ai.routes.ts` |
+| Screens | Settings > AI assistance (owner): switch, limit, this month's cost per feature, latest requests. On `/app/cart/from-list`, "Or a photo or pasted text" next to the sheet, shown only while AI is available | `apps/web/app/[locale]/app/settings/ai/page.tsx`, `apps/web/components/shortage-list-reader.tsx` |
+
+### Where the LLM joins step 1's matching
+
+In `POST /shortage-lists/match` (`apps/api/src/modules/shortage/shortage.routes.ts`):
+
+1. Step 1 runs in its transaction, as before: barcode, remembered names, catalog search (`matchShortageListWithPools`). For each row still **choose one** or **not found**, it also keeps the up to 10 products the search found.
+2. After the transaction is closed, `improveWithLlm` (`shortage.ai.ts`) sends only those rows, with their products, to `matchRowsWithLlm`. Rows that are already found, out of stock, or have no candidates are never sent. When AI is off, at its limit, or not set up, nothing is sent and the step 1 result is returned as it was.
+3. A **sure** answer makes the row found (or out of stock), marked "suggested by AI". An **unsure** answer keeps the row as choose one, with the LLM's pick first. Any other answer changes nothing.
+4. The answer has `ai: { used, reason }`. The person still reviews every row; a confirmed AI match is remembered like any other (C-97), so the next list matches it without the LLM.
 
 ## Decisions to confirm before this phase
 
