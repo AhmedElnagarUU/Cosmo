@@ -573,6 +573,28 @@ export interface RefundsTable {
   recorded_by: string | null;
   created_at: Generated<Date>;
 }
+export interface AiSettingsTable {
+  wholesaler_id: string;
+  enabled: Generated<boolean>;
+  monthly_limit_usd: Generated<string>;
+  updated_by: string | null;
+  updated_at: Generated<Date>;
+}
+
+export interface AiUsageTable {
+  id: Uuid;
+  wholesaler_id: string;
+  user_id: string | null;
+  feature: 'shortage_match' | 'shortage_read' | 'invoice_read';
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: string;
+  outcome: 'ok' | 'refused' | 'invalid' | 'failed';
+  items: number;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   wholesalers: WholesalersTable;
   settings: SettingsTable;
@@ -620,4 +642,6 @@ export interface Database {
   invoices: InvoicesTable;
   invoice_lines: InvoiceLinesTable;
   refunds: RefundsTable;
+  ai_settings: AiSettingsTable;
+  ai_usage: AiUsageTable;
 }

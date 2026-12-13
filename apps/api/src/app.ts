@@ -19,6 +19,7 @@ import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { AI_READ_BODY_LIMIT, AI_READ_PATHS, aiRoutes } from './modules/ai/ai.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
@@ -30,7 +31,11 @@ export function createApp(db: Db) {
   // Small bodies everywhere, except a product import, which carries up to 2,000 rows
   const smallJson = express.json({ limit: '100kb' });
   const importJson = express.json({ limit: IMPORT_BODY_LIMIT });
-  app.use((req, res, next) => (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next));
+  // ...and reading a photo of a shortage list, sent as base64
+  const aiReadJson = express.json({ limit: AI_READ_BODY_LIMIT });
+  app.use((req, res, next) =>
+    (IMPORT_PATHS.includes(req.path) ? importJson : AI_READ_PATHS.includes(req.path) ? aiReadJson : smallJson)(req, res, next),
+  );
   app.use(cookieParser());
   app.use((_req, res, next) => {
     res.locals.db = db;
@@ -60,6 +65,7 @@ export function createApp(db: Db) {
   api.use(billingRoutes());
   api.use(returnRoutes());
   api.use(reportRoutes());
+  api.use(aiRoutes());
   api.use(notFoundHandler);
 
   app.use('/api/v1', api);
