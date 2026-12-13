@@ -832,5 +832,63 @@
     "doneUpdated": "Updated",
     "doneSkipped": "Skipped",
     "importAnother": "Import another file"
+  },
+  "ai": {
+    "title": "AI assistance",
+    "intro": "AI reads photos and pasted shortage lists, and helps match products that search could not find. It only suggests: a person checks every row, and no price, balance, or customer name is sent.",
+    "settingsLink": "AI assistance: switch and monthly limit",
+    "enabled": "Use AI assistance",
+    "offHint": "When off, every feature still works without AI.",
+    "monthlyLimit": "Monthly limit (US dollars)",
+    "limitHint": "When this month's cost reaches the limit, features work without AI until next month.",
+    "notConfigured": "The server has no AI key yet, so AI cannot run even when switched on.",
+    "usageTitle": "This month ({month})",
+    "spent": "Spent {spent} of {limit} US dollars",
+    "noUsage": "No AI use this month.",
+    "feature": "Feature",
+    "calls": "Requests",
+    "tokens": "Tokens (in / out)",
+    "cost": "Cost (USD)",
+    "recent": "Latest requests",
+    "when": "When",
+    "who": "Who",
+    "result": "Result",
+    "items": "Rows",
+    "features": {
+      "shortage_match": "Shortage list: matching",
+      "shortage_read": "Shortage list: reading photos and text",
+      "invoice_read": "Supplier invoice: reading"
+    },
+    "outcomes": {
+      "ok": "Done",
+      "refused": "Refused",
+      "invalid": "Unclear answer",
+      "failed": "Not reached"
+    },
+    "readTitle": "Photo or pasted list",
+    "readIntro": "Take a photo of a written list, or paste the list from WhatsApp. You check every row before anything goes to the cart.",
+    "photo": "Photo",
+    "paste": "Paste text",
+    "choosePhoto": "Take or choose a photo",
+    "pasteLabel": "The list",
+    "pastePlaceholder": "بنادول اكسترا ٣ علب\nكونجستال ٥",
+    "read": "Read the list",
+    "reading": "Reading…",
+    "photoNotKept": "The photo is read and not kept.",
+    "unavailable": {
+      "off": "AI assistance is switched off by the wholesaler. Upload a sheet instead.",
+      "limit_reached": "AI assistance has reached this month's limit. Upload a sheet instead.",
+      "not_configured": "AI assistance is not set up yet. Upload a sheet instead."
+    },
+    "errImage": "This photo could not be opened. Try another photo.",
+    "errTooLong": "The text is too long. Paste at most {max} characters.",
+    "rowsRead": "{count, plural, =0 {No rows were read} one {# row read} other {# rows read}}",
+    "truncated": "Only the first {max} rows are kept.",
+    "row": "#",
+    "name": "Name as written",
+    "quantity": "Quantity",
+    "barcode": "Barcode",
+    "noQuantity": "—",
+    "readAnother": "Read another list"
   }
 }

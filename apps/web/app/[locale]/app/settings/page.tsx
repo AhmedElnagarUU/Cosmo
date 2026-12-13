@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { INVOICE_TIMINGS } from '@cosmo/shared';
+import { Link } from '@/i18n/navigation';
 import { del, get, patch, post, put } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
@@ -39,6 +40,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 // OWN-02: the few owner settings (C-40), working hours and closed days (C-37)
 export default function SettingsPage() {
   const t = useTranslations('settings');
+  const tAi = useTranslations('ai');
   const tApp = useTranslations('app');
   const tDays = useTranslations('days');
   const { me, reloadMe } = useMe();
@@ -92,6 +94,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
+
+      <Link href="/app/settings/ai" className="card block p-4 font-medium hover:bg-black/5">
+        {tAi('settingsLink')}
+      </Link>
 
       <Section title={t('general')}>
         <form
