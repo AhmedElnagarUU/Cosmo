@@ -120,8 +120,11 @@ sequenceDiagram
     L-->>B: Invoice number, date, total, and lines: name, quantity, unit cost, batch, expiry
     B->>B: Match each line to a product (same steps as the shortage list)
     B->>B: Check: numbers are numbers, dates are dates, line totals add up
-    B-->>A: A receipt DRAFT, with every unclear value marked
+    B-->>A: The values to fill the form, with every unclear value marked. Nothing is saved
     K->>K: Compare with the boxes and the paper invoice
+    opt The invoice has more pages
+        K->>A: Read another page, its lines are added
+    end
     K->>A: Fix what is wrong, then confirm
     A->>B: Normal receipt confirmation (C-43)
     B->>B: Stock goes up, cost prices update, supplier balance goes up
@@ -132,11 +135,21 @@ sequenceDiagram
 
 | Check | If it fails |
 |---|---|
-| Each line matches a product in the catalog | The line is marked "choose a product" |
+| Each line matches a product in the catalog | The line is marked "choose a product", with up to 3 likely products and a search. The receipt cannot be confirmed until it has a product or is skipped |
+| The LLM chose the product, not the barcode or a remembered name | The product is marked "please check" |
 | Quantity is a whole number above zero, cost is money | The field is marked |
 | Expiry date is a real date in the future (C-55) | The field is marked |
 | A batch-tracked product has a batch number and expiry (C-13) | The field is marked |
-| Line totals add up to the invoice total | A warning at the top: "the total does not match, check the lines" |
+| The batch is already in stock with another expiry date | The field is marked with the date in stock |
+| Quantity × unit cost is the printed line total | The cost is marked with both numbers |
+| Free (bonus) units | They are added to the quantity, the cost is spread over all units, and both are marked (C-102) |
+| A discount on the line | The cost is marked. A price before the discount is never taken as the cost |
+| The unit cost is not clear, but the line total is | The cost is the line total divided by the quantity, and it is marked |
+| Line totals add up to the invoice total | A warning at the top with both numbers. It is counted again after every change. Less than one pound that comes only from rounding is shown as a note |
+
+Two notes on reading: an expiry printed as month and year means the last day of that month. Tax and a discount on the whole invoice are shown next to the totals, but never spread over the lines.
+
+The marks are in two levels, always in words: **Fix** (missing or wrong, the receipt cannot be confirmed) and **Please check** (filled in, but look at it). A mark goes away when the person edits the field, or presses "I checked this line".
 
 ### Rules
 
@@ -146,6 +159,10 @@ sequenceDiagram
 | A product that is not in the catalog is never created automatically. The stock manager creates it first, or skips the line | C-94 |
 | The supplier's names for products are remembered per supplier, so the next invoice matches better | C-97 |
 | The invoice file is not stored after it is read | C-96 |
+| One photo or PDF for each read, up to 6 MB. Photos are made smaller on the device first. Another page adds its lines | C-103 |
+| The filled form stays in the browser tab, so a refresh does not lose it. It is removed after confirming | C-103 |
+| One name used for two products on the same invoice is not remembered | C-97 |
+| When AI is off, over the limit, or fails, the page says why, and typing the receipt works as before | C-95 |
 
 ---
 

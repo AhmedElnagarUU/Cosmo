@@ -35,6 +35,7 @@ timeline
                : First full version ready to test
     2026-12-08 : AI assistance planned
     2026-12-25 : Platform admin panel built
+               : Reading supplier invoices built
 ```
 
 ---
@@ -258,6 +259,16 @@ timeline
 - **Alternatives:** A "platform" role inside the normal login. Rejected: one bug in tenant code could then reach every wholesaler. Codes by SMS. Rejected: it needs an outside service, and SMS can be stolen. Creating admins on a screen. Rejected: a stolen session could make a new admin.
 - **Trade-off:** One more secret to keep on the server (`PLATFORM_KEY`), and a lost phone needs a command on the server. A person who knows the admin's email can lock the login for 15 minutes with wrong tries.
 - **Also changed:** The database now refuses changes to `wholesalers` unless platform code makes them. Before, only a missing permission stopped it. The login message is the same for a locked account, unlike the normal login, so nobody can find out which emails exist.
+
+### J-28 · Reading a supplier's invoice: mark, never guess
+*2026-12-25 · C-102, C-103, C-94 to C-97*
+
+- **Context:** Egyptian supplier invoices often show a public price, a discount, and free units next to the cost. A small mistake there changes the cost price and the amount owed to the supplier.
+- **Decision:** The LLM only copies what is printed. Our code does the calculations and marks every value that is missing, wrong, or changed by a discount or free units. Free units count in the quantity, and the amount paid is spread over all units (C-102). The answer fills the form and saves nothing. Pages are read one at a time and added together (C-103).
+- **Why:** Stock then matches the boxes, and the receipt total stays equal to what is owed. The stock manager sees where to look, instead of trusting a clean-looking form.
+- **Alternatives:** Keeping the printed cost and recording free units on a separate line with a cost of zero. Rejected, because the product's cost price would become zero. Saving the reading as a draft in the database. Rejected, because lines without a product cannot be saved there.
+- **Trade-off:** Many invoices have a discount on every line, so many lines ask for a check. After testing on real invoices, we may mark less. Unit costs have two decimals, so a line with free units can be a few piasters away from the printed total.
+- **Still to decide:** the model (A-32), after testing with real invoices from at least three suppliers (O-12).
 
 ## How to add an entry
 

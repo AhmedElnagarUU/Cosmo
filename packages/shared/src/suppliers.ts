@@ -43,6 +43,10 @@ export const updateReceiptSchema = z.object({
   supplierInvoiceDate: date.optional().nullable().transform((v) => v ?? null),
   lines: z.array(receiptLineSchema).max(500).optional(),
 });
+// C-97: the supplier's own names for products of this receipt, remembered for the next invoice
+export const confirmReceiptSchema = z.object({
+  names: z.array(z.object({ text: text(300), productId: z.string().uuid() })).max(500).default([]),
+});
 
 export const SUPPLIER_RETURN_REASONS = ['expired', 'near_expiry', 'damaged', 'wrong_product', 'other'] as const;
 // C-42, C-65

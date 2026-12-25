@@ -150,6 +150,8 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | C-95 | AI suggests, code checks, a person confirms. AI never sets prices, moves stock, accepts orders, or confirms payments. The owner switches AI on or off (off by default), there is a monthly cost limit per wholesaler, only the needed data is sent, and every feature still works when the LLM is not available |
 | C-96 | Shortage sheets are read on the device and only row text is sent. Photos and invoice files are read and not stored |
 | C-97 | Names a customer or a supplier used for a product are remembered once a person confirms the match, so later uploads match without the LLM |
+| C-102 | Free (bonus) units on a supplier's invoice count in the received quantity. The unit cost is the amount paid for the line divided by all its units, free ones included, the same idea as C-63. Such lines, and lines with a discount, are always marked for the stock manager to check |
+| C-103 | An invoice is read one photo or one PDF at a time. Reading another page adds its lines. The filled form stays in the browser tab until the stock manager confirms the receipt or discards the reading |
 
 ## Assumed — please confirm
 
@@ -198,6 +200,7 @@ Small questions that belong to one phase are listed in that phase's sub-plan.
 | Refunds | Was open (O-09). Now confirmed (C-69) |
 | Phase questions | The small questions from the sub-plans are now confirmed (C-72 to C-85) |
 | AI assistance | Order from a shortage list and reading supplier invoices added to the plan (C-93 to C-97). Model choice and steps assumed (A-32, A-33). Cost limit and samples open (O-11, O-12) |
+| Reading supplier invoices | Free units, discounts, and invoices with several pages decided while building phase 12 (C-102, C-103) |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 
