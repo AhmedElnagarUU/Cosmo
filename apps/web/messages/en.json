@@ -37,7 +37,10 @@
     "password": "Password",
     "submit": "Log in",
     "forgot": "Forgot password?",
-    "noCode": "Open the login link your wholesaler sent you."
+    "noCode": "Open the login link your wholesaler sent you, or type the wholesaler code. It is the last part of the link.",
+    "code": "Wholesaler code or login link",
+    "continue": "Continue",
+    "changeWholesaler": "Log in to another wholesaler"
   },
   "forgot": {
     "title": "Forgot password",

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cosmo</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f6f7f9; --text: #111827; --muted: #6b7280; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0b0f14; --text: #e5e7eb; --muted: #9ca3af; } }
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 0.75rem; padding: 2rem; box-sizing: border-box;
+        text-align: center; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+      h1 { margin: 0; font-size: 1.25rem; }
+      p { margin: 0; color: var(--muted); }
+      a { justify-self: center; margin-top: 1rem; padding: 0.8rem 2rem; border-radius: 0.5rem; background: #0f766e; color: #fff;
+        font-weight: 600; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <h1>تعذر فتح التطبيق</h1>
+    <p>تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.</p>
+    <p lang="en" dir="ltr">The app could not open. Check your connection and try again.</p>
+    <!-- Handled by CosmoShellPlugin, which knows the address of the website -->
+    <a href="cosmo:retry">حاول مرة أخرى · Try again</a>
+    <script>
+      addEventListener('online', () => { location.href = 'cosmo:retry'; });
+    </script>
+  </body>
+</html>

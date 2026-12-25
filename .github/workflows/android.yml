@@ -1,0 +1,52 @@
+# Builds the Android app. Start it by hand: Actions -> Android app -> Run workflow.
+# The APK is attached to the finished run. See apps/mobile/README.md
+name: Android app
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: Address of the website, for example https://cosmo.example
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      COSMO_APP_URL: ${{ inputs.app_url }}
+      COSMO_VERSION_CODE: ${{ github.run_number }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      COSMO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      COSMO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cosmo/mobile run sync
+      - name: Build
+        working-directory: apps/mobile/android
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export COSMO_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+            ./gradlew assembleRelease
+          else
+            echo "::warning::No release key is set. This is a test APK: the next one cannot update it."
+            ./gradlew assembleDebug
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmo-android
+          path: apps/mobile/android/app/build/outputs/apk/*/*.apk
+          if-no-files-found: error

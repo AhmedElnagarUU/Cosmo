@@ -70,6 +70,9 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
             </Link>
             <LanguageSwitch />
           </div>
+          <Link href="/?change" className="block text-center text-sm underline">
+            {t('changeWholesaler')}
+          </Link>
         </form>
       </Card>
     </main>
