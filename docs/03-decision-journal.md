@@ -36,6 +36,7 @@ timeline
     2026-12-08 : AI assistance planned
     2026-12-25 : Platform admin panel built
                : Reading supplier invoices built
+               : Shortage list built
 ```
 
 ---
@@ -269,6 +270,16 @@ timeline
 - **Alternatives:** Keeping the printed cost and recording free units on a separate line with a cost of zero. Rejected, because the product's cost price would become zero. Saving the reading as a draft in the database. Rejected, because lines without a product cannot be saved there.
 - **Trade-off:** Many invoices have a discount on every line, so many lines ask for a check. After testing on real invoices, we may mark less. Unit costs have two decimals, so a line with free units can be a few piasters away from the printed total.
 - **Still to decide:** the model (A-32), after testing with real invoices from at least three suppliers (O-12).
+
+### J-29 · The shortage list: both steps at once, and code before AI
+*2026-12-25 · A-33, C-93 to C-97*
+
+- **Context:** The plan (J-26) was to build the shortage list without the LLM first, try it on real sheets, and add the LLM later (A-33).
+- **Decision:** The project owner asked to build both steps together. While building, we moved work from the LLM to plain code: code finds the columns of a sheet and reads pasted text. The LLM is needed only for photos and unclear names.
+- **Why:** Code is free, quick, and gives the same answer every time. A pharmacy can paste a WhatsApp message even when AI is off.
+- **When something is not clear, we ask:** A quantity that may be a strength stays empty. A match made by AI is marked "please check", and it is remembered only when the person says it is correct. A wrong medicine that is remembered would come back every time without a warning.
+- **Alternatives:** Letting the LLM read sheets and text too. Rejected: it costs money, and it would not work with AI off.
+- **Trade-off:** The person writes some quantities that a human reader could guess. We also do not know yet how many rows of a real list are found; that needs real samples (O-12).
 
 ## How to add an entry
 

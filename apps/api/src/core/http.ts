@@ -36,6 +36,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     res.status(400).json({ error: { code: 'VALIDATION_FAILED', message: req.lang === 'en' ? 'The request is not valid JSON' : 'الطلب غير صالح' } });
     return;
   }
+  if (err && typeof err === 'object' && 'type' in err && (err as { type: string }).type === 'entity.too.large') {
+    res.status(413).json({ error: { code: 'VALIDATION_FAILED', message: req.lang === 'en' ? 'The request is too large' : 'حجم الطلب كبير جداً' } });
+    return;
+  }
   // Unique phone number per wholesaler, raised by the database
   if (err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === '23505') {
     res.status(409).json({

@@ -11,6 +11,8 @@ export interface PickedProduct extends Named {
   barcode: string | null;
   packSize: string;
   productType?: 'medicine' | 'cosmetic';
+  strength?: string | null;
+  inStock?: boolean;
 }
 
 // Search a product by name, barcode, or active ingredient, then pick it

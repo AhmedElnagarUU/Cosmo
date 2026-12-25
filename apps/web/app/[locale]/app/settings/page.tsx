@@ -8,6 +8,7 @@ import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
 import { OpenStatusBadge } from '@/components/open-status';
+import { AiSettings } from '@/components/ai-settings';
 
 interface Settings {
   defaultCreditDays: number;
@@ -222,6 +223,8 @@ export default function SettingsPage() {
           ))}
         </ul>
       </Section>
+
+      <AiSettings />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useName } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, PageTitle, Money } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ProductVisual } from '@/components/product-visual';
+import { ShortageLink } from '@/components/shortage-link';
 import { ProductPicker } from '@/components/product-picker';
 
 interface Preview {
@@ -107,6 +108,7 @@ export default function CartPage() {
           <ProductPicker placeholder={tC('search')} onPick={(p) => add(p)} />
         </Card>
       )}
+      <ShortageLink />
       <ErrorBox error={error} />
       {cart.lines.length === 0 ? (
         <Card className="space-y-3 text-center">

@@ -12,3 +12,4 @@ export * from './orders';
 export * from './product-import';
 export * from './matching';
 export * from './invoice-reading';
+export * from './shortage-list';

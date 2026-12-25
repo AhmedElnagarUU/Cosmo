@@ -1104,7 +1104,7 @@ An **index** is like the index at the back of a book. It lets the database find 
 | 9. Activity and notifications | activity_log, notifications, notification_deliveries |
 | 10. Platform administration | platform_admins, platform_sessions, platform_activity |
 
-In total there are **50 tables**. Refunds are shown in areas 7 and 8 because they belong to both, but it is one table.
+In total there are **52 tables**. Refunds are shown in areas 7 and 8 because they belong to both, but it is one table.
 
 ## Points to confirm
 
@@ -1116,9 +1116,9 @@ These came up while designing the tables. The project owner confirmed all three 
 | C-87 | Password reset (CUS-02) without SMS or email (C-46): how does the customer get a new password? | The customer taps "forgot password". The request appears to the owner and sales. They set a temporary password and send it by WhatsApp, the same way as the first login (C-73) |
 | C-88 | When a payment is cancelled or an invoice is cancelled, the stored summaries must be updated. | Done in the same transaction, as with stock (idea 5). A nightly check compares summaries with the documents and alerts the developer if they differ |
 
-## Planned for AI assistance (phases 11 and 12)
+## AI assistance (phases 11 and 12)
 
-Two new tables, not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Two tables, built in migration `0010_ai_assistance.sql`. See [AI assistance](../workflows/11-ai-assistance.md).
 
 ```mermaid
 erDiagram
@@ -1148,7 +1148,7 @@ erDiagram
 
 - **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
 - **ai_requests** — One row per LLM request, for the monthly cost limit and the owner's usage screen (C-95). It never stores file contents or the rows sent.
-- **settings** gains two columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd`.
+- **settings** has two more columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd` (5 at the start, from 1 to 100).
 
 ## What comes after this
 

@@ -423,18 +423,27 @@ The commands `platform:create-wholesaler` and `platform:reset-owner-password` st
 
 ---
 
-## Planned: AI assistance (phases 11 and 12)
+## 14. Shortage lists and AI
 
-Not built yet. See [AI assistance](../workflows/11-ai-assistance.md). Reading a supplier's invoice is built: see [Suppliers](#6-suppliers).
+Built in phase 11. See [AI assistance](../workflows/11-ai-assistance.md).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /shortage-lists/match | C, S | Takes the rows (text) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
-| POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
-| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17 |
-| GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
+| POST | /shortage-lists/match | C, S | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-image | C, S | The same for a photo. When AI is off, not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
+| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
+| GET | /ai/status | C, S, K | Whether AI can help now, and why not. No cost | CUS-17 |
+| GET | /ai/usage | O | This month's number of requests and cost per feature, the limit, and whether the server has a key | OWN-16 |
 
-The AI switch and monthly limit are two new fields in `PATCH /settings`.
+- S must send `customerId`. For C it always comes from the session.
+- No answer has a price or a stock number. None of these requests creates an order.
+- Pasted text is read on the device and sent to `/shortage-lists/match` as rows.
+- When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `off`, `not_configured`, `over_limit`, or `failed`. The rows still come back.
+- The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the role check.
+- Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos in 10 minutes.
+- The AI switch and monthly limit are `aiEnabled` and `aiMonthlyLimitUsd` in `PATCH /settings`.
+
+Reading a supplier's invoice (`/receipts/{id}/read-invoice`) is with the other receipt requests: see [Suppliers](#6-suppliers).
 
 ## Background jobs
 
@@ -469,9 +478,10 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Invoices and payments | 9 |
 | Returns and refunds | 7 |
 | Dashboard, reports, notifications | 10 |
+| Shortage lists and AI | 5 |
 | Platform administration | 11 |
 
-About **130 requests**. Each one belongs to one build phase, so they are built a few at a time.
+About **135 requests**. Each one belongs to one build phase, so they are built a few at a time.
 
 ## What comes after this
 

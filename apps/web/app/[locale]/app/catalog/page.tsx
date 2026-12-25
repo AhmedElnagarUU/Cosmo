@@ -7,6 +7,7 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useCart } from '@/lib/cart';
+import { ShortageLink } from '@/components/shortage-link';
 import { ErrorBox, Loading, PageTitle } from '@/components/ui';
 import { ProductCard, type CatalogRow } from '@/components/product-card';
 
@@ -37,6 +38,7 @@ export default function CatalogPage() {
       <PageTitle>{t('title')}</PageTitle>
       {!me.openStatus.open && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">{t('closedNote')}</p>}
       <input className="field !rounded-full" type="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <ShortageLink />
       <div className="chips">
         {TYPES.map((v) => (
           <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>

@@ -18,6 +18,9 @@ export interface Cart {
   lines: CartLine[];
 }
 
+// The same limit as the backend (cartSchema)
+export const CART_MAX_LINES = 200;
+
 const EMPTY: Cart = { paymentChoice: 'on_arrival', lines: [] };
 const key = (userId: string) => `cosmo.cart.${userId}`;
 const EVENT = 'cosmo-cart-changed';
@@ -65,5 +68,19 @@ export function useCart(userId: string) {
     save({ ...current, lines });
   };
 
-  return { cart, save, add, clear: () => save({ ...EMPTY, customerId: undefined }) };
+  // Many products at once, for example from a shortage list. A product already in the cart gets the sum.
+  // empty starts a new cart. Returns false, and changes nothing, when the cart would be too long.
+  const addMany = (lines: CartLine[], options: { customerId?: string; empty?: boolean } = {}): boolean => {
+    const current = options.empty ? EMPTY : read(userId);
+    const merged = new Map(current.lines.map((l) => [l.productId, l]));
+    for (const l of lines) {
+      const old = merged.get(l.productId);
+      merged.set(l.productId, old ? { ...old, quantity: Math.min(100_000, old.quantity + l.quantity), mustHave: old.mustHave || l.mustHave } : l);
+    }
+    if (merged.size > CART_MAX_LINES) return false;
+    save({ ...current, ...(options.customerId && { customerId: options.customerId }), lines: [...merged.values()] });
+    return true;
+  };
+
+  return { cart, save, add, addMany, clear: () => save({ ...EMPTY, customerId: undefined }) };
 }
