@@ -20,6 +20,7 @@ A platform for small and medium wholesalers in Egypt who sell pharmaceutical and
 | 9 | [API design](docs/technical/02-api-design.md) | Which requests does the app send to the backend? |
 | 10 | [Project structure](docs/technical/03-project-structure.md) | How is the code organized, and with which tools? |
 | 11 | [Security](docs/technical/04-security.md) | How are logins, permissions, and data protected? |
+| 12 | [Testing](docs/technical/05-testing.md) | How do we know that a change did not break anything? |
 
 ## Diagrams
 
@@ -58,7 +59,9 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | Runs all tests. The backend tests need the database from `docker compose` |
+| `pnpm check` | Runs every check: types, tests, build, and the app in a real browser. Use it after a change. See [Testing](docs/technical/05-testing.md) |
+| `pnpm test` | Runs the quick tests. The backend tests need the database from `docker compose` |
+| `pnpm e2e` | Builds the app and clicks through it in a real browser |
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |

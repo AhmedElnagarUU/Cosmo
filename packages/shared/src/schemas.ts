@@ -68,7 +68,7 @@ export const updateCustomerSchema = z.object({
   phone: phoneSchema.optional(),
   address: z.string().trim().min(1).max(500).optional(),
   area: optionalText,
-});
+}).refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing_to_change');
 
 // C-26: only the owner changes these
 export const customerCreditSchema = z.object({

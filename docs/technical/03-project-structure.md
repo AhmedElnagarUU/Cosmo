@@ -65,14 +65,16 @@ cosmo/
 │   │   ├── lib/api/             The only place that sends requests to the backend
 │   │   └── messages/            Arabic and English texts
 │   │
-│   └── api/                     Express backend
-│       ├── src/
-│       │   ├── core/            Things every module uses
-│       │   ├── modules/         One folder per business module
-│       │   ├── jobs/            Background jobs
-│       │   └── server.ts        Starts the app
-│       ├── migrations/          Numbered SQL files that create and change tables
-│       └── tests/               API tests against a real database
+│   ├── api/                     Express backend
+│   │   ├── src/
+│   │   │   ├── core/            Things every module uses
+│   │   │   ├── modules/         One folder per business module
+│   │   │   ├── jobs/            Background jobs
+│   │   │   └── server.ts        Starts the app
+│   │   ├── migrations/          Numbered SQL files that create and change tables
+│   │   └── tests/               API tests against a real database
+│   │
+│   └── e2e/                     Browser tests of the whole app, see 05-testing.md
 │
 ├── packages/
 │   └── shared/

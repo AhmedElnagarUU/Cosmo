@@ -243,8 +243,8 @@ Built in phase 4.
 |---|---|---|---|---|
 | POST | /orders/preview | C, S | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything | CUS-05 |
 | POST | /orders | C, S | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
-| GET | /orders | Employees, C | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
-| GET | /orders/{id} | Employees, C | One order, with its lines, quantity changes, and status history | CUS-09 |
+| GET | /orders | O, S, K, M, A, C | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
+| GET | /orders/{id} | O, S, K, M, A, C | One order, with its lines, quantity changes, and status history | CUS-09 |
 | POST | /orders/{id}/accept | O, K | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39) | STK-04, STK-18 |
 | POST | /orders/{id}/reject | O, K | Rejects with a reason the customer sees (C-24) | STK-05 |
 | POST | /orders/{id}/answer | C | The customer answers a change: `accept_change` or `cancel` (C-39) | CUS-15 |
@@ -373,10 +373,10 @@ Built in phase 8.
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | POST | /returns | O, S, K | Starts a return from an order, with lines and a reason (C-62) | SAL-05 |
-| GET | /returns | Employees, C | Lists returns. A customer sees only their own | CUS-13 |
-| GET | /returns/{id} | Employees, C | One return with its lines and credit | CUS-13 |
+| GET | /returns | O, S, K, A, C | Lists returns. A customer sees only their own | CUS-13 |
+| GET | /returns/{id} | O, S, K, A, C | One return with its lines and credit | CUS-13 |
 | POST | /returns/{id}/check | O, K | Sets each line as sellable or damaged and completes the return. Stock and credit are applied (C-60) | STK-13 |
-| POST | /returns/{id}/cancel | O, K | Cancels a return whose goods never arrived | |
+| POST | /returns/{id}/cancel | O, S, K | Cancels a return whose goods never arrived | |
 | POST | /returns/{id}/left-over | O, A | For a paid invoice, chooses money back or keep as credit (C-69) | ACC-13 |
 | POST | /returns/{id}/refund | O, A | Records the money paid back. Alerts the owner | ACC-13 |
 

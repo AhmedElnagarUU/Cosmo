@@ -1,13 +1,45 @@
 name: Checks
 
+# Runs after every push and on every pull request. How to run the same checks yourself: docs/technical/05-testing.md
+
 on:
   push:
   pull_request:
 
+# A newer push to the same branch stops the old run
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TEST_DATABASE_URL: postgres://cosmo_app:cosmo_app@localhost:5432/cosmo_test
+  TEST_MIGRATION_DATABASE_URL: postgres://cosmo_owner:cosmo_owner@localhost:5432/cosmo_test
+
 jobs:
-  checks:
+  code:
+    name: Types, unit tests, build
     runs-on: ubuntu-latest
-    services:
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm --filter @cosmo/shared --filter @cosmo/web test
+      - run: pnpm build
+
+  api:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: &postgres
       postgres:
         image: postgres:16
         env:
@@ -20,9 +52,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      TEST_DATABASE_URL: postgres://cosmo_app:cosmo_app@localhost:5432/cosmo_test
-      TEST_MIGRATION_DATABASE_URL: postgres://cosmo_owner:cosmo_owner@localhost:5432/cosmo_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -31,7 +60,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Create database roles
+      - &database
+        name: Create the test database
         env:
           PGPASSWORD: postgres
         run: |
@@ -39,6 +69,28 @@ jobs:
           psql -h localhost -U postgres -c "CREATE ROLE cosmo_app LOGIN PASSWORD 'cosmo_app'"
           psql -h localhost -U postgres -c "CREATE DATABASE cosmo_test OWNER cosmo_owner"
           psql -h localhost -U postgres -d cosmo_test -c "ALTER SCHEMA public OWNER TO cosmo_owner"
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm --filter @cosmo/api test
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - *database
+      - run: pnpm --filter @cosmo/e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      # Pictures and a recording of each test that failed
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-report
+          path: apps/e2e/playwright-report
+          retention-days: 7

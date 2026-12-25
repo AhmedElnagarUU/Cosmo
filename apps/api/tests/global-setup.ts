@@ -5,6 +5,9 @@ import { migrate } from '../src/scripts/migrate';
 export default async function setup() {
   const url =
     process.env.TEST_MIGRATION_DATABASE_URL ?? 'postgres://cosmo_owner:cosmo_owner@localhost:5432/cosmo_test';
+  // Everything in this database is deleted, so it must never be the real one
+  const name = new URL(url).pathname.slice(1);
+  if (!name.includes('test')) throw new Error(`Refusing to empty the database "${name}": its name must contain "test"`);
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   await client.query('drop schema public cascade');

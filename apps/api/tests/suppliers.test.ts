@@ -69,6 +69,9 @@ describe('receiving goods with the invoice in one step (C-04, C-43, C-75)', () =
     });
     expect(filled.status).toBe(200);
     expect(filled.body.totalAmount).toBe('1750.00');
+    // A field that is not sent stays as it is
+    const sameLines = await keeper.patch(`/api/v1/receipts/${draft.id}`, { supplierInvoiceNumber: 'INV-778' }).expect(200);
+    expect(sameLines.body).toMatchObject({ supplierInvoiceNumber: 'INV-778', supplierInvoiceDate: '2026-11-01', totalAmount: '1750.00' });
 
     const confirmed = await keeper.post(`/api/v1/receipts/${draft.id}/confirm`).expect(200);
     expect(confirmed.body.status).toBe('confirmed');

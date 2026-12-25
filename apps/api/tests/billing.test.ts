@@ -124,6 +124,12 @@ describe('credit, office payments, overdue (C-26, C-33, C-36, ACC-04 to ACC-08, 
     expect(Date.parse(inv.dueDate) - Date.parse(inv.invoiceDate)).toBe(15 * 86_400_000);
     expect(inv.paymentChoice).toBe('credit');
 
+    // C-80: the invoice exists, but the goods did not arrive yet
+    await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '15.00', method: 'bank_transfer', paidOn: '2026-11-20' }).expect(409);
+    const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: driverId, orderIds: [o.id] }).expect(201)).body;
+    const stop = (await driver.post(`/api/v1/trips/${trip.id}/start`)).body.stops[0];
+    await driver.post(`/api/v1/trip-stops/${stop.id}/deliver`, {}).expect(200);
+
     await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '50.00', method: 'bank_transfer', paidOn: '2026-11-20' }).expect(409);
     const p1 = (await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '15.00', method: 'bank_transfer', paidOn: '2026-11-20', reference: 'T1' }).expect(201)).body;
     expect((await invoiceFor(o.id)).status).toBe('partially_paid');

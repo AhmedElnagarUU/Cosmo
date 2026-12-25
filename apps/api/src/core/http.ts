@@ -24,6 +24,9 @@ export function notFoundHandler(_req: Request, _res: Response, next: NextFunctio
 }
 
 // One error shape for every error (docs/technical/02-api-design.md)
+// PostgreSQL: wrong text for a type, wrong date, date or number out of range, wrong character
+const UNREADABLE_VALUE = new Set(['22P02', '22007', '22008', '22003', '22021']);
+
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
     res.status(err.status).json({
@@ -48,6 +51,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
         message: req.lang === 'en' ? 'This value is already used' : 'هذه القيمة مستخدمة بالفعل',
       },
     });
+    return;
+  }
+  // A value the database cannot read, such as the date 2026-99-99 in the address
+  if (err && typeof err === 'object' && 'code' in err && UNREADABLE_VALUE.has((err as { code: string }).code)) {
+    if (!config.isTest) console.error(err);
+    res.status(400).json({ error: { code: 'VALIDATION_FAILED', message: req.lang === 'en' ? 'A value in the request is not valid' : 'توجد قيمة غير صالحة في الطلب' } });
     return;
   }
   if (!config.isTest) console.error(err);
