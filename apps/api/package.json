@@ -15,6 +15,7 @@
     "platform:reset-owner-password": "tsx --env-file-if-exists=.env src/scripts/reset-owner-password.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@cosmo/shared": "workspace:*",
     "@node-rs/argon2": "^2.0.2",
     "cookie-parser": "^1.4.7",

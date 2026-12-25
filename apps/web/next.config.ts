@@ -10,6 +10,8 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const config: NextConfig = {
   transpilePackages: ['@cosmo/shared'],
   poweredByHeader: false,
+  // Reading a photo or an invoice with the LLM can take more than the normal 30 seconds
+  experimental: { proxyTimeout: 120_000 },
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }];
   },

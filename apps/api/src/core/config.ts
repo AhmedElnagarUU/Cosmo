@@ -9,6 +9,9 @@ export const config = {
   webOrigin: required('WEB_ORIGIN'),
   port: Number(process.env.PORT ?? 4000),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
+  // AI assistance (C-95). Without a key every feature still works, only without the LLM.
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY || null,
+  aiModel: process.env.AI_MODEL || 'claude-opus-5-5',
   isTest: process.env.NODE_ENV === 'test',
 };
 

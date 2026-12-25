@@ -1,6 +1,7 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { createApp } from '../src/app';
+import type { AiAnswer, AiClient, AiQuestion } from '../src/core/ai';
 import { createDb, type Db } from '../src/core/db';
 import { createWholesaler } from '../src/modules/platform/platform.service';
 
@@ -12,10 +13,10 @@ export function uniquePhone(): string {
   return '010' + String(Date.now() % 100000).padStart(5, '0').slice(0, 5) + String(counter).padStart(3, '0');
 }
 
-export function setup() {
+export function setup(ai: AiClient | null = null) {
   const db: Db = createDb(process.env.DATABASE_URL!);
   const ownerDb: Db = createDb(process.env.MIGRATION_DATABASE_URL!);
-  const app: Express = createApp(db);
+  const app: Express = createApp(db, ai);
   return { db, ownerDb, app };
 }
 
@@ -54,4 +55,18 @@ export async function newWholesaler(ownerDb: Db, app: Express) {
   const w = await createWholesaler(ownerDb, { name: 'Test ' + loginCode, loginCode, ownerName: 'Owner', ownerPhone });
   const owner = await firstLogin(app, loginCode, ownerPhone, w.temporaryPassword);
   return { ...w, owner };
+}
+
+// Stands in for the LLM. `reply` gets each question and returns the output, null for an unusable answer, or throws.
+export function fakeAi(reply: (q: AiQuestion<unknown>) => unknown, costUsd = 0.01) {
+  const asked: Array<AiQuestion<unknown>> = [];
+  const ai: AiClient = {
+    model: 'fake-model',
+    async ask<T>(q: AiQuestion<T>): Promise<AiAnswer<T>> {
+      asked.push(q);
+      const output = reply(q);
+      return { model: 'fake-model', inputTokens: 100, outputTokens: 50, costUsd, output: output === null ? null : q.schema.parse(output) };
+    },
+  };
+  return { ai, asked };
 }

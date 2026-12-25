@@ -90,6 +90,12 @@ export const updateSettingsSchema = z
       .string()
       .regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money')
       .nullable(),
+    // OWN-16: AI is off until the owner switches it on. The limit is US dollars a month
+    aiEnabled: z.boolean(),
+    aiMonthlyLimitUsd: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, 'invalid_money')
+      .refine((v) => Number(v) >= 1 && Number(v) <= 100, 'invalid_ai_limit'),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'nothing_to_change');

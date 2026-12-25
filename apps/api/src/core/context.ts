@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import type { Role } from '@cosmo/shared';
+import type { AiClient } from './ai';
 import type { Db } from './db';
 import { errors } from './errors';
 
@@ -24,6 +25,7 @@ declare global {
     }
     interface Locals {
       db: Db;
+      ai: AiClient | null;
     }
   }
 }

@@ -23,6 +23,8 @@ export interface SettingsTable {
   supplier_return_approval: Generated<boolean>;
   minimum_order_value: string | null;
   max_extra_fields: Generated<number>;
+  ai_enabled: Generated<boolean>;
+  ai_monthly_limit_usd: Generated<string>;
   updated_at: Generated<Date>;
 }
 
@@ -573,7 +575,33 @@ export interface RefundsTable {
   recorded_by: string | null;
   created_at: Generated<Date>;
 }
+export interface ProductAliasesTable {
+  id: Uuid;
+  wholesaler_id: string;
+  owner_type: 'customer' | 'supplier';
+  owner_id: string;
+  alias_text: string;
+  product_id: string;
+  confirmed_by: string | null;
+  confirmed_at: Generated<Date>;
+}
+
+export interface AiRequestsTable {
+  id: Uuid;
+  wholesaler_id: string;
+  feature: 'shortage_list' | 'supplier_invoice';
+  model: string;
+  input_tokens: Generated<number>;
+  output_tokens: Generated<number>;
+  cost_usd: Generated<string>;
+  result: 'ok' | 'failed' | 'over_limit';
+  requested_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
+  product_aliases: ProductAliasesTable;
+  ai_requests: AiRequestsTable;
   wholesalers: WholesalersTable;
   settings: SettingsTable;
   working_hours: WorkingHoursTable;
