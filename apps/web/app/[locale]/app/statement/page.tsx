@@ -3,7 +3,6 @@
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { get } from '@/lib/api';
-import { printPage } from '@/lib/native';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
@@ -30,7 +29,7 @@ export default function StatementPage() {
   const label = { invoice: t('rowInvoice'), payment: t('rowPayment'), return: t('rowReturn'), refund: t('rowRefund') };
   return (
     <div className="space-y-4">
-      <PageTitle action={<button type="button" className="btn btn-secondary no-print" onClick={printPage}>🖨 {t('print')}</button>}>
+      <PageTitle action={<button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}>🖨 {t('print')}</button>}>
         {t('statement')}
         {data.customer && ` · ${data.customer.businessName}`}
       </PageTitle>

@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { CUSTOMER_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
-import { printPage } from '@/lib/native';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
@@ -165,7 +164,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
       </Card>
 
-      <button type="button" className="btn btn-secondary no-print" onClick={printPage}>
+      <button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}>
         🖨 {t('print')}
       </button>
       <div className="no-print space-y-4">

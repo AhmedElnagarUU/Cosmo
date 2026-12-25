@@ -1,5 +1,4 @@
 import { IMPORT_FIELDS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, numberCellText, safeSheetText, sheetHeader, type ProductExport } from '@cosmo/shared';
-import { saveBlob } from './native';
 
 // Reads and writes product sheets in the browser (docs/sub-plans/10-data-import-and-export.md).
 // The spreadsheet libraries load only when one of these functions runs.
@@ -86,6 +85,17 @@ function headerRow(extraFields: SheetExtraField[]): string[] {
   return [...IMPORT_FIELDS.map((f) => sheetHeader(f.label)), ...extraFields.map((e) => `${e.nameEn} / ${e.nameAr}`)];
 }
 
+function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = table[0] ?? [];
@@ -94,7 +104,7 @@ async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
     columns: header.map((h) => ({ width: Math.min(40, Math.max(14, h.length + 2)) })),
     rightToLeft: rtl,
   }).toBlob();
-  await saveBlob(blob, fileName);
+  saveBlob(blob, fileName);
 }
 
 const EXAMPLES: Array<Record<string, string>> = [
@@ -156,5 +166,5 @@ export async function downloadExport(data: ProductExport, format: 'xlsx' | 'csv'
   }
   const Papa = (await import('papaparse')).default;
   const csv = Papa.unparse(table, { newline: '\r\n' });
-  await saveBlob(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }), `cosmo-products-${day}.csv`);
+  saveBlob(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }), `cosmo-products-${day}.csv`);
 }

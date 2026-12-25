@@ -63,13 +63,24 @@ Other commands:
 | `pnpm build` | Builds the backend and the website |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
 
+## Installing Cosmo on a phone
+
+Cosmo is a PWA (Progressive Web App): a phone can install it from the browser, without an app store.
+The website must be online with HTTPS first. On the server, set `WEB_ORIGIN` to its address and `COOKIE_SECURE=true`.
+
+| Phone | Steps |
+|---|---|
+| iPhone | Open the website in Safari, tap Share, then **Add to Home Screen** |
+| Android | Open the website in Chrome, tap the menu (⋮), then **Install app** or **Add to Home screen** |
+
+The name, colors, and icons are in `apps/web/app/manifest.ts`, `apps/web/public`, and `apps/web/app/apple-icon.png`.
+
 ## Code layout
 
 | Folder | What is inside |
 |---|---|
 | `apps/api` | Express backend: `src/core` (login, permissions, errors, activity), `src/modules` (one folder per business area), `migrations` (SQL) |
 | `apps/web` | Next.js website: `app/[locale]` (pages in Arabic and English), `components`, `lib/api.ts`, `messages` |
-| `apps/mobile` | Android app: a Capacitor shell that opens the website. See [Cosmo on phones](apps/mobile/README.md) |
 | `packages/shared` | Input rules, roles, error codes, phone and working-hours helpers used by both sides |
 
 See [Project structure](docs/technical/03-project-structure.md) for the reasons behind this layout.
