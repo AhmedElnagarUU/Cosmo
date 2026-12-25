@@ -34,6 +34,7 @@ timeline
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
     2026-12-08 : AI assistance planned
+    2026-12-25 : Reading supplier invoices built
 ```
 
 ---
@@ -247,6 +248,16 @@ timeline
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
+
+### J-27 · Reading a supplier's invoice: mark, never guess
+*2026-12-25 · C-102, C-103, C-94 to C-97*
+
+- **Context:** Egyptian supplier invoices often show a public price, a discount, and free units next to the cost. A small mistake there changes the cost price and the amount owed to the supplier.
+- **Decision:** The LLM only copies what is printed. Our code does the calculations and marks every value that is missing, wrong, or changed by a discount or free units. Free units count in the quantity, and the amount paid is spread over all units (C-102). The answer fills the form and saves nothing. Pages are read one at a time and added together (C-103).
+- **Why:** Stock then matches the boxes, and the receipt total stays equal to what is owed. The stock manager sees where to look, instead of trusting a clean-looking form.
+- **Alternatives:** Keeping the printed cost and recording free units on a separate line with a cost of zero. Rejected, because the product's cost price would become zero. Saving the reading as a draft in the database. Rejected, because lines without a product cannot be saved there.
+- **Trade-off:** Many invoices have a discount on every line, so many lines ask for a check. After testing on real invoices, we may mark less. Unit costs have two decimals, so a line with free units can be a few piasters away from the printed total.
+- **Still to decide:** the model (A-32), after testing with real invoices from at least three suppliers (O-12).
 
 ## How to add an entry
 

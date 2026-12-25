@@ -223,7 +223,8 @@ Built in phase 3.
 | GET, PATCH | /suppliers/{id} | O, K | Reads or edits a supplier, with their balance | ACC-10 |
 | POST | /receipts | O, K | Starts a receipt as a draft | STK-01 |
 | PATCH | /receipts/{id} | O, K | Edits a draft: lines, batches, expiry dates, supplier invoice number and total (C-43) | STK-01, STK-02 |
-| POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75) | STK-01 |
+| POST | /receipts/{id}/read-invoice | O, K | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
+| POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
 | GET | /receipts | O, K, A | Lists receipts | |
 | POST | /supplier-returns | O, K | Records a supplier return with its lines and reason. If approval is on, the stock is held and the owner is asked. If it is off, it is confirmed at once and the owner gets an alert (C-65) | STK-19 |
 | POST | /supplier-returns/{id}/approve | O | Approves and confirms it | OWN-14 |
@@ -409,14 +410,13 @@ These are used by us, the platform team, not by wholesalers. In the first versio
 
 ## Planned: AI assistance (phases 11 and 12)
 
-Not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Not built yet. See [AI assistance](../workflows/11-ai-assistance.md). Reading a supplier's invoice is built: see [Suppliers](#6-suppliers).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | POST | /shortage-lists/match | C, S | Takes the rows (text) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
 | POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
 | POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17 |
-| POST | /receipts/{id}/read-invoice | O, K | Reads a photo or PDF and fills the draft receipt. Nothing is confirmed (C-94) | STK-20 |
 | GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
 
 The AI switch and monthly limit are two new fields in `PATCH /settings`.

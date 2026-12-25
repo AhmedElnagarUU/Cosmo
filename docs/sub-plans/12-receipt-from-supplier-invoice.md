@@ -1,5 +1,15 @@
 # Sub-plan 12 — Fill a receipt from the supplier's invoice
 
+## Status
+
+**Built**, with automatic tests and a check in a phone-sized browser. The LLM was replaced by a stand-in there, so **how well it reads a real invoice is not known yet**.
+
+Still open:
+
+- Real invoices from at least three suppliers to test with (O-12)
+- Which model to use, chosen by testing on those invoices (A-32)
+- The project owner's approval
+
 ## Goal
 
 The stock manager photographs the supplier's invoice and gets a filled receipt draft, instead of typing every line, batch, and expiry date.
@@ -8,6 +18,7 @@ The stock manager photographs the supplier's invoice and gets a filled receipt d
 
 - On a new receipt, the stock manager takes a photo or chooses a PDF of the supplier's invoice.
 - The draft is filled: invoice number, date, total, and each line with product, quantity, unit cost, batch, and expiry.
+- An invoice with several pages is read page by page. Each page adds its lines (C-103).
 - Unclear values are marked. A warning shows when the lines do not add up to the invoice total.
 - The stock manager checks against the boxes, fixes, and confirms the receipt as usual.
 
@@ -16,7 +27,7 @@ The stock manager photographs the supplier's invoice and gets a filled receipt d
 - Photo or PDF upload on the receipt page
 - Reading the invoice with the LLM (C-94)
 - Matching lines to products: remembered supplier names, catalog search, then the LLM among candidates (C-97)
-- Checks: whole numbers, money, future expiry dates, batch details for batch-tracked products, totals (C-13, C-55)
+- Checks: whole numbers, money, future expiry dates, batch details for batch-tracked products, totals (C-13, C-55), free units and discounts (C-102)
 - Remembering the supplier's names for products
 - Uses the AI switch, monthly limit, and usage log from sub-plan 11 (C-95)
 
@@ -48,7 +59,7 @@ flowchart LR
 
 Phase 3 (receipts) and the AI settings from sub-plan 11, step 2.
 
-## Decisions to confirm before this phase
+## Decisions still to confirm
 
 | ID | Question |
 |---|---|

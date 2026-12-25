@@ -34,7 +34,7 @@ export function ProductPicker({ placeholder, onPick }: { placeholder: string; on
 
   return (
     <div className="relative">
-      <input className="field" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="field" type="search" aria-label={placeholder} placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
       {items.length > 0 && (
         <ul className="card absolute inset-x-0 z-10 mt-1 max-h-72 overflow-y-auto shadow-lg">
           {items.map((p) => (

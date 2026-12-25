@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
 import {
+  confirmReceiptSchema,
   createReceiptSchema,
   reasonSchema,
   supplierPaymentSchema,
@@ -14,6 +15,7 @@ import { requireOwner, requireRoles } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
+import { aiFileBody, aiFileSchema, aiRateLimit, checkAiFile } from '../../core/ai-file';
 import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import {
@@ -26,6 +28,7 @@ import {
   supplierBalances,
   updateReceipt,
 } from './suppliers.service';
+import { readInvoice } from './invoice-reading.service';
 
 export function supplierRoutes(): Router {
   const r = Router();
@@ -182,11 +185,20 @@ export function supplierRoutes(): Router {
     res.json(out);
   });
 
+  // STK-20: fills the form from the supplier's invoice. Nothing is saved, and the file is not kept (C-94, C-96)
+  r.post('/receipts/:id/read-invoice', writers, aiRateLimit(), aiFileBody, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const file = checkAiFile(validate(aiFileSchema, req.body), true);
+    res.json(await readInvoice(res.locals.db, res.locals.ai, actorOf(ctx), id, file));
+  });
+
   r.post('/receipts/:id/confirm', writers, async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
+    const input = validate(confirmReceiptSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await confirmReceipt(trx, actorOf(ctx), id);
+      await confirmReceipt(trx, actorOf(ctx), id, input.names);
       return loadReceipt(trx, id);
     });
     res.json(out);
