@@ -130,6 +130,15 @@ This is the single list of business decisions. Every other document refers to th
 | C-91 | Customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
 | C-92 | Password reset by SMS code is planned for a future version, not the first one. The design keeps room for it: a new notification channel (C-46), a `login_codes` table, and two requests. Until then, C-87 applies |
 
+### Platform admin panel
+
+See [Platform admin panel](sub-plans/13-platform-admin-panel.md).
+
+| ID | Decision |
+|---|---|
+| C-98 | The person who runs the platform has a private panel with its own login: email, password, and a code from an authenticator app. It shares no table, cookie, or session with wholesalers. Admins are created and reset only by a command on the server |
+| C-99 | The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows owners' names and phone numbers, for a password reset |
+
 ### AI assistance
 
 See [AI assistance](workflows/11-ai-assistance.md).

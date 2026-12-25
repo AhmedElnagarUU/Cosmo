@@ -398,12 +398,27 @@ Built in phase 9. Notifications are used from phase 1.
 
 ## 13. Platform administration
 
-These are used by us, the platform team, not by wholesalers. In the first version they are command-line scripts on the server, so only people with server access can run them: `platform:create-wholesaler` and `platform:reset-owner-password`. A web screen with its own login can replace them later.
+Built in phase 13. These are used by the person who runs the platform, not by wholesalers. See the [Platform admin panel](../sub-plans/13-platform-admin-panel.md).
+
+They have their own login and their own cookie. The session of a wholesaler's owner, employee, or customer is refused here with 401, and a platform session is refused everywhere else. Without `PLATFORM_KEY` on the server, every path here answers 404.
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | /platform/wholesalers | Creates a wholesaler workspace, its settings with defaults, and its owner account |
-| POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler from using the platform |
+| POST | /platform/login | Email, password, and 6-digit code. One message for every failure |
+| POST | /platform/logout | Ends the session |
+| GET | /platform/me | Name, email, and whether the password must be changed |
+| POST | /platform/change-password | Sets a new password and ends the other sessions |
+| GET | /platform/wholesalers | List with counts. Filters: `q` (name or login code), `status` (`all`, `active`, `stopped`) |
+| POST | /platform/wholesalers | Creates a wholesaler, its settings with defaults, and its owner account, all or nothing. Returns the temporary password once |
+| GET | /platform/wholesalers/{id} | One wholesaler with its counts, and its owners' names and phone numbers |
+| POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler: everyone is logged out and nobody can log in. Data is kept |
+| POST | /platform/wholesalers/{id}/activate | Turns it on again |
+| POST | /platform/wholesalers/{id}/reset-owner-password | Sets a temporary password for the owner in `ownerId`. Returns it once (C-87) |
+| GET | /platform/activity | What platform admins did, newest first |
+
+No answer ever holds prices, money, customers, products, orders, or invoices (C-99).
+
+The commands `platform:create-wholesaler` and `platform:reset-owner-password` still work on the server. Admins are made only there, with `platform:create-admin` and `platform:reset-admin` (C-98).
 
 ---
 
@@ -454,9 +469,9 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Invoices and payments | 9 |
 | Returns and refunds | 7 |
 | Dashboard, reports, notifications | 10 |
-| Platform administration | 2 |
+| Platform administration | 11 |
 
-About **120 requests**. Each one belongs to one build phase, so they are built a few at a time.
+About **130 requests**. Each one belongs to one build phase, so they are built a few at a time.
 
 ## What comes after this
 

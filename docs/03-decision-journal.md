@@ -34,6 +34,7 @@ timeline
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
     2026-12-08 : AI assistance planned
+    2026-12-25 : Platform admin panel built
 ```
 
 ---
@@ -247,6 +248,16 @@ timeline
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
+
+### J-27 · A private panel for the person who runs the platform
+*2026-12-25 · C-98, C-99, builds on C-87 and C-91*
+
+- **Context:** Adding a wholesaler or resetting an owner's password needed a command on the server. The project owner approved a private page for this.
+- **Decision:** A separate panel at `/platform` with its own login: email, password, and a 6-digit code. It can add, stop, turn on, and reset, and it shows counts only.
+- **Why:** This account can stop every business on the platform, so a password alone is not enough. Counts are enough to see if a wholesaler is using Cosmo. Their prices and customers are their own business, and we promised to keep them private.
+- **Alternatives:** A "platform" role inside the normal login. Rejected: one bug in tenant code could then reach every wholesaler. Codes by SMS. Rejected: it needs an outside service, and SMS can be stolen. Creating admins on a screen. Rejected: a stolen session could make a new admin.
+- **Trade-off:** One more secret to keep on the server (`PLATFORM_KEY`), and a lost phone needs a command on the server. A person who knows the admin's email can lock the login for 15 minutes with wrong tries.
+- **Also changed:** The database now refuses changes to `wholesalers` unless platform code makes them. Before, only a missing permission stopped it. The login message is the same for a locked account, unlike the normal login, so nobody can find out which emails exist.
 
 ## How to add an entry
 

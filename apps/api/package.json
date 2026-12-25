@@ -12,7 +12,9 @@
     "test": "vitest run",
     "db:migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
     "platform:create-wholesaler": "tsx --env-file-if-exists=.env src/scripts/create-wholesaler.ts",
-    "platform:reset-owner-password": "tsx --env-file-if-exists=.env src/scripts/reset-owner-password.ts"
+    "platform:reset-owner-password": "tsx --env-file-if-exists=.env src/scripts/reset-owner-password.ts",
+    "platform:create-admin": "tsx --env-file-if-exists=.env src/scripts/create-platform-admin.ts",
+    "platform:reset-admin": "tsx --env-file-if-exists=.env src/scripts/reset-platform-admin.ts"
   },
   "dependencies": {
     "@cosmo/shared": "workspace:*",
@@ -23,6 +25,7 @@
     "helmet": "^8.1.0",
     "kysely": "^0.28.5",
     "pg": "^8.16.3",
+    "qrcode-terminal": "0.12.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -30,6 +33,7 @@
     "@types/express": "^5.0.3",
     "@types/node": "^22.18.0",
     "@types/pg": "^8.15.5",
+    "@types/qrcode-terminal": "^0.12.2",
     "@types/supertest": "^6.0.3",
     "supertest": "^7.1.4",
     "tsup": "^8.5.0",
