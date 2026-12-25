@@ -37,8 +37,9 @@ export function FirstLoginCard({ details, wholesalerName }: { details: FirstLogi
           type="button"
           className="btn btn-secondary"
           onClick={async () => {
-            await navigator.clipboard?.writeText(message).catch(() => {});
-            setCopied(true);
+            // Says "copied" only when it really was: this password is not shown again
+            const ok = await navigator.clipboard?.writeText(message).then(() => true, () => false);
+            setCopied(ok === true);
           }}
         >
           {copied ? tApp('copied') : tApp('copy')}

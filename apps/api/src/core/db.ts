@@ -24,7 +24,22 @@ export async function withTenant<T>(
   fn: (trx: Trx) => Promise<T>,
 ): Promise<T> {
   return db.transaction().execute(async (trx) => {
-    await sql`select set_config('app.wholesaler_id', ${wholesalerId}, true)`.execute(trx);
+    await setTenant(trx, wholesalerId);
+    return fn(trx);
+  });
+}
+
+// For the rest of this transaction, only rows of this wholesaler are visible
+export async function setTenant(trx: Trx, wholesalerId: string): Promise<void> {
+  await sql`select set_config('app.wholesaler_id', ${wholesalerId}, true)`.execute(trx);
+}
+
+// Runs fn in one transaction that may use the platform tables and write to wholesalers.
+// Only the platform module and its scripts use it (C-98). It does not open any wholesaler's own data:
+// that still needs setTenant, one wholesaler at a time.
+export async function withPlatform<T>(db: Db, fn: (trx: Trx) => Promise<T>): Promise<T> {
+  return db.transaction().execute(async (trx) => {
+    await sql`select set_config('app.platform', 'on', true)`.execute(trx);
     return fn(trx);
   });
 }

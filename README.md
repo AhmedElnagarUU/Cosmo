@@ -2,7 +2,7 @@
 
 A platform for small and medium wholesalers in Egypt who sell pharmaceutical and cosmetics products to pharmacies and retail stores.
 
-**Current stage: all nine build phases are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
+**Current stage: phases 1 to 10 and the platform admin panel (phase 13) are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
 
 ## Where to start reading
 
@@ -62,6 +62,19 @@ Other commands:
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
+
+## The platform admin panel
+
+A private page for the person who runs the whole platform: add, stop, and help wholesalers. It is off until you set it up:
+
+```bash
+openssl rand -base64 32                   # put the result in apps/api/.env as PLATFORM_KEY, then restart the API
+pnpm --filter @cosmo/api platform:create-admin --email you@example.com --name "Your name"
+```
+
+Scan the QR code with an authenticator app, then open `http://localhost:3000/ar/platform/login`.
+Lost phone or password: `pnpm --filter @cosmo/api platform:reset-admin --email you@example.com`.
+More in [Platform admin panel](docs/sub-plans/13-platform-admin-panel.md).
 
 ## Installing Cosmo on a phone
 

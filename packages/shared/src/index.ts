@@ -2,6 +2,7 @@ export * from './roles';
 export * from './errors';
 export * from './phone';
 export * from './schemas';
+export * from './platform';
 export * from './working-hours';
 export * from './catalog';
 export * from './money';

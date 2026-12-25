@@ -137,7 +137,7 @@ describe('with the LLM (C-95)', () => {
     const them = { wholesalerId: other.wholesalerId, userId: (await other.owner.get('/api/v1/me')).body.userId };
     await other.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '2' }).expect(200);
     const q = { system: 's', text: 't', schema: z4.object({}), effort: 'low' as const };
-    await ownerDb.insertInto('ai_requests').values({ wholesaler_id: them.wholesalerId, feature: 'shortage_list', model: 'm', cost_usd: '50', result: 'ok', requested_by: null, created_at: new Date(Date.now() - 40 * 86_400_000) }).execute();
+    await withTenant(db, them.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: them.wholesalerId, feature: 'shortage_list', model: 'm', cost_usd: '50', result: 'ok', requested_by: null, created_at: new Date(Date.now() - 40 * 86_400_000) }).execute());
     // The fake model has no price, so each request keeps the highest price aside: 0.80
     const { ai, asked } = fakeAi(() => ({}), 0.8);
     const parallel = await Promise.all([1, 2, 3, 4].map(() => askAi(db, ai, them, 'shortage_list', q)));

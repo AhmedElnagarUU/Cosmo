@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import type { AiClient } from './core/ai';
 import type { Db } from './core/db';
 import { AI_FILE_PATH } from './core/ai-file';
+import { config } from './core/config';
 import { loadSession } from './core/auth';
 import { errorHandler, language, notFoundHandler, sameOrigin } from './core/http';
 import { authRoutes } from './modules/auth/auth.routes';
@@ -21,11 +22,12 @@ import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { platformRoutes } from './modules/platform/platform.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
 // ai is null when the server has no key: everything then works without the LLM (C-95)
-export function createApp(db: Db, ai: AiClient | null = null) {
+export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -52,6 +54,8 @@ export function createApp(db: Db, ai: AiClient | null = null) {
 
   const api = express.Router();
   api.use(sameOrigin);
+  // Before loadSession: a wholesaler's session means nothing here. Without a key the panel does not exist.
+  api.use('/platform', platformKey ? platformRoutes(platformKey) : notFoundHandler);
   api.use(loadSession(db));
   api.use(authRoutes());
   api.use(settingsRoutes());
