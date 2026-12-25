@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { post } from '@/lib/api';
 import { Card, ErrorBox, Field, fieldError } from '@/components/ui';
+import { AuthShell } from '@/components/auth-shell';
 import { LanguageSwitch } from '@/components/language-switch';
 
 // Each wholesaler has its own login link, for example /ar/login/ahmed-pharma (C-86)
@@ -35,7 +36,7 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
+    <AuthShell>
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <h1 className="text-xl font-bold">{t('title')}</h1>
@@ -75,6 +76,6 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
           </Link>
         </form>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

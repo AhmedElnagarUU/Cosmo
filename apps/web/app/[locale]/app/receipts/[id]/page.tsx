@@ -8,7 +8,7 @@ import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 import { ProductPicker } from '@/components/product-picker';
 
 interface Line {
@@ -163,7 +163,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                 <Field label={t('cost')} dir="ltr" inputMode="decimal" disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
               </div>
               <div className="muted text-end text-sm">
-                {t('lineTotal')}: <span dir="ltr">{fromPiasters(lineTotal(l))}</span>
+                {t('lineTotal')}: <span><Money v={fromPiasters(lineTotal(l))} /></span>
               </div>
             </div>
           ))}

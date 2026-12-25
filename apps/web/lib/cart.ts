@@ -8,6 +8,7 @@ export interface CartLine {
   productId: string;
   nameAr: string;
   nameEn: string;
+  productType?: 'medicine' | 'cosmetic';
   quantity: number;
   mustHave: boolean;
 }
@@ -55,12 +56,12 @@ export function useCart(userId: string) {
     [userId],
   );
 
-  const add = (p: { id: string; nameAr: string; nameEn: string }, quantity = 1) => {
+  const add = (p: { id: string; nameAr: string; nameEn: string; productType?: 'medicine' | 'cosmetic' }, quantity = 1) => {
     const current = read(userId);
     const existing = current.lines.find((l) => l.productId === p.id);
     const lines = existing
       ? current.lines.map((l) => (l.productId === p.id ? { ...l, quantity: l.quantity + quantity } : l))
-      : [...current.lines, { productId: p.id, nameAr: p.nameAr, nameEn: p.nameEn, quantity, mustHave: false }];
+      : [...current.lines, { productId: p.id, nameAr: p.nameAr, nameEn: p.nameEn, productType: p.productType, quantity, mustHave: false }];
     save({ ...current, lines });
   };
 

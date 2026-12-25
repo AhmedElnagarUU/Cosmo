@@ -105,7 +105,7 @@ export default function ExtraFieldsPage() {
               <div className="flex flex-wrap gap-1 text-sm">
                 <Badge>{t(f.fieldType)}</Badge>
                 {f.appliesTo !== 'both' && <Badge>{tP(f.appliesTo)}</Badge>}
-                {f.isRequired && <Badge tone="teal">{t('required')}</Badge>}
+                {f.isRequired && <Badge tone="accent">{t('required')}</Badge>}
                 {f.shownToCustomers && <Badge tone="green">{t('shown')}</Badge>}
                 {!f.isActive && <Badge tone="red">{t('off')}</Badge>}
               </div>

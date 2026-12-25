@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { post } from '@/lib/api';
 import { Card, ErrorBox, Field, fieldError } from '@/components/ui';
+import { AuthShell } from '@/components/auth-shell';
 
 // C-87: the request goes to the wholesaler, who sends a temporary password by WhatsApp
 export default function ForgotPage({ params }: { params: Promise<{ loginCode: string }> }) {
@@ -32,7 +33,7 @@ export default function ForgotPage({ params }: { params: Promise<{ loginCode: st
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
+    <AuthShell>
       <Card className="space-y-4">
         <h1 className="text-xl font-bold">{t('title')}</h1>
         {done ? (
@@ -60,6 +61,6 @@ export default function ForgotPage({ params }: { params: Promise<{ loginCode: st
           {t('backToLogin')}
         </Link>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

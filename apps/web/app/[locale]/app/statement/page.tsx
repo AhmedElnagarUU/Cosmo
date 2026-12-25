@@ -6,7 +6,8 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Statement {
   customer?: { businessName: string };
@@ -29,20 +30,20 @@ export default function StatementPage() {
   const label = { invoice: t('rowInvoice'), payment: t('rowPayment'), return: t('rowReturn'), refund: t('rowRefund') };
   return (
     <div className="space-y-4">
-      <PageTitle action={<button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}>🖨 {t('print')}</button>}>
+      <PageTitle keep={!!data.customer} action={<button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}><Icon name="print" size={18} /> {t('print')}</button>}>
         {t('statement')}
         {data.customer && ` · ${data.customer.businessName}`}
       </PageTitle>
       <div className="grid grid-cols-2 gap-2">
         <Card className="text-center">
-          <div className="text-xl font-bold" dir="ltr">
-            {data.balance}
+          <div className="text-xl font-bold">
+            <Money v={data.balance} />
           </div>
           <div className="muted text-sm">{t('balance')}</div>
         </Card>
         <Card className="text-center">
-          <div className={`text-xl font-bold ${data.overdue !== '0.00' ? 'text-red-700' : ''}`} dir="ltr">
-            {data.overdue}
+          <div className={`text-xl font-bold ${data.overdue !== '0.00' ? 'text-red-700' : ''}`}>
+            <Money v={data.overdue} />
           </div>
           <div className="muted text-sm">{t('overdueAmount')}</div>
         </Card>
@@ -58,8 +59,8 @@ export default function StatementPage() {
                     {r.kind === 'payment' || r.kind === 'refund' ? tM(r.reference) : r.reference}
                   </div>
                 </td>
-                <td className="py-2">{fmt(r.date)}</td>
-                <td className={`py-2 text-end ${r.amount.startsWith('-') ? 'text-green-700' : ''}`} dir="ltr">
+                <td className="whitespace-nowrap px-2 py-2">{fmt(r.date)}</td>
+                <td className={`py-2 pe-3 text-end ${r.amount.startsWith('-') ? 'text-green-700' : ''}`} dir="ltr">
                   {r.amount}
                 </td>
                 <td className="py-2 text-end font-semibold" dir="ltr">

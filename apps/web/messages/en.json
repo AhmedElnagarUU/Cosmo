@@ -90,7 +90,15 @@
     "statement": "My statement",
     "returns": "Returns",
     "activity": "Activity",
-    "reports": "Reports"
+    "reports": "Reports",
+    "groupSell": "Sales and delivery",
+    "groupStock": "Stock",
+    "groupMoney": "Money",
+    "groupManage": "Management",
+    "more": "More",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "back": "Back"
   },
   "open": {
     "openNow": "Open now",
@@ -103,7 +111,12 @@
     "hello": "Hello, {name}",
     "staffIntro": "Your roles: {roles}",
     "customerIntro": "Browse the catalog and place an order. You can order at any time.",
-    "comingSoon": "More screens are added in the next phases."
+    "comingSoon": "More screens are added in the next phases.",
+    "salesToday": "Sales today",
+    "latestOrders": "Latest orders",
+    "viewAll": "View all",
+    "nothingToDo": "Nothing needs action right now",
+    "orderNow": "Order now"
   },
   "employees": {
     "title": "Employees",
@@ -451,7 +464,8 @@
     "remove": "Remove",
     "customer": "Customer",
     "chooseCustomer": "Choose the customer first",
-    "placed": "Order {number} received. It is waiting for acceptance."
+    "placed": "Order {number} received. It is waiting for acceptance.",
+    "addMore": "Add products"
   },
   "orders": {
     "title": "Orders",
@@ -485,7 +499,7 @@
     "newQty": "New quantity",
     "mustHave": "Must have",
     "keepCold": "Keep cold",
-    "lines": "{n} products",
+    "lines": "{n, plural, one {# product} other {# products}}",
     "free": "+{n} free",
     "customer": "Customer"
   },

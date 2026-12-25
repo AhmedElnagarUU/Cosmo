@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { Badge } from './ui';
 
-const tones: Record<string, 'gray' | 'green' | 'red' | 'teal'> = {
-  placed: 'teal',
-  waiting_for_customer: 'teal',
+const tones: Record<string, 'gray' | 'green' | 'red' | 'accent'> = {
+  placed: 'accent',
+  waiting_for_customer: 'accent',
   accepted: 'green',
   preparing: 'green',
   ready: 'green',

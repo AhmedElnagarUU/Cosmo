@@ -70,12 +70,12 @@ export default function CustomersPage() {
         <div className="space-y-2">
           {data?.items.map((c) => {
             const body = (
-              <Card className={`space-y-1 ${canOpen ? 'hover:border-teal-500' : ''}`}>
+              <Card className={`space-y-1 ${canOpen ? 'hover:border-brand' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{c.businessName}</span>
                   <span className="flex gap-1">
                     {c.creditAllowed !== undefined && (
-                      <Badge tone={c.creditAllowed ? 'teal' : 'gray'}>
+                      <Badge tone={c.creditAllowed ? 'accent' : 'gray'}>
                         {c.creditAllowed ? `${t('credit')}: ${c.creditDays}` : t('noCredit')}
                       </Badge>
                     )}

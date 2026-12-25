@@ -18,7 +18,7 @@ export function OpenStatusBadge({ status }: { status: OpenStatus }) {
   }
   const next = status.nextOpening;
   const date = next
-    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(
         new Date(next.date + 'T12:00:00'),
       )
     : '';

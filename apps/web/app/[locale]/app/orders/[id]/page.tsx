@@ -9,7 +9,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 import { OrderStatusBadge } from '@/components/order-status';
 
 interface Line {
@@ -97,7 +97,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
       {/* C-39: the customer answers a change to a must-have product */}
       {!staff && o.status === 'waiting_for_customer' && (
-        <Card className="space-y-3 border-teal-500">
+        <Card className="space-y-3 border-brand">
           <h2 className="font-bold">{t('answerTitle')}</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('answer', { answer: 'accept_change' })}>
@@ -136,8 +136,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <div key={l.id} className={`space-y-1 border-b border-[var(--line)] pb-3 last:border-0 ${l.currentQty === 0 ? 'opacity-60' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <span className="font-semibold">{name(l.product)}</span>
-                <span className="font-bold" dir="ltr">
-                  {l.lineTotal}
+                <span className="font-bold">
+                  <Money v={l.lineTotal} />
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -153,8 +153,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                   {l.discountPercent && ` (−${Number(l.discountPercent)}%)`}
                 </span>
                 {l.bonusQty > 0 && <Badge tone="green">{t('free', { n: l.bonusQty })}</Badge>}
-                {l.mustHave && <Badge tone="teal">{t('mustHave')}</Badge>}
-                {l.keepCold && <Badge tone="teal">❄ {t('keepCold')}</Badge>}
+                {l.mustHave && <Badge tone="accent">{t('mustHave')}</Badge>}
+                {l.keepCold && <Badge tone="accent">❄ {t('keepCold')}</Badge>}
               </div>
               {l.changes.map((c, i) => (
                 <div key={i} className="text-xs text-amber-800 dark:text-amber-200">
@@ -196,12 +196,12 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           {o.discountTotal !== '0.00' && (
             <div className="flex justify-between text-sm text-green-700">
               <span>{tCart('discount')}</span>
-              <span dir="ltr">−{o.discountTotal}</span>
+              <span><Money minus v={o.discountTotal} /></span>
             </div>
           )}
           <div className="flex justify-between text-lg font-bold">
             <span>{tCart('total')}</span>
-            <span dir="ltr">{o.total}</span>
+            <span><Money v={o.total} /></span>
           </div>
         </div>
       </Card>

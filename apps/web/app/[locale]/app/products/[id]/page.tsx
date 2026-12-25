@@ -7,7 +7,7 @@ import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
 
@@ -95,7 +95,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
       <PageTitle>{name(p)}</PageTitle>
       <div className="flex flex-wrap gap-1">
         <Badge>{t(p.productType)}</Badge>
-        {p.keepCold && <Badge tone="teal">❄ {t('keepCold')}</Badge>}
+        {p.keepCold && <Badge tone="accent">❄ {t('keepCold')}</Badge>}
         <OfferBadge offer={p.offer} />
         {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
       </div>
@@ -151,7 +151,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             {p.medicine && (
               <>
                 <Row label={t('activeIngredient')}>{p.medicine.activeIngredient}</Row>
-                <Row label={t('strength')}>{p.medicine.strength}</Row>
+                <Row label={t('strength')}><bdi>{p.medicine.strength}</bdi></Row>
                 <Row label={t('dosageForm')}>{name(p.medicine.dosageForm)}</Row>
                 <Row label={t('storage')}>{t(p.medicine.storage)}</Row>
                 <Row label={t('publicPrice')}>{p.medicine.publicPrice}</Row>
@@ -199,15 +199,15 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
           <div className="flex flex-wrap items-center gap-4">
             <div>
               <div className="muted text-sm">{t('sellingPrice')}</div>
-              <div className="text-lg font-bold" dir="ltr">
-                {p.sellingPrice}
+              <div className="text-lg font-bold">
+                <Money v={p.sellingPrice} />
               </div>
             </div>
             {p.costPrice && (
               <div>
                 <div className="muted text-sm">{t('costPrice')}</div>
-                <div className="text-lg" dir="ltr">
-                  {p.costPrice}
+                <div className="text-lg">
+                  <Money v={p.costPrice} />
                 </div>
               </div>
             )}

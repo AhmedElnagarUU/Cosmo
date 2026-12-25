@@ -6,7 +6,7 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -18,7 +18,7 @@ interface Row {
   at: string;
 }
 
-const statusTone = { waiting_for_owner: 'teal', confirmed: 'green', rejected: 'red' } as const;
+const statusTone = { waiting_for_owner: 'accent', confirmed: 'green', rejected: 'red' } as const;
 
 export default function SupplierReturnsPage() {
   const t = useTranslations('supplierReturns');
@@ -48,7 +48,7 @@ export default function SupplierReturnsPage() {
         <div className="space-y-2">
           {data.items.map((r) => (
             <Link key={r.id} href={`/app/supplier-returns/${r.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-brand">
                 <div>
                   <div className="font-semibold">{r.supplierName}</div>
                   <div className="muted text-sm">
@@ -57,8 +57,8 @@ export default function SupplierReturnsPage() {
                 </div>
                 <div className="text-end">
                   <Badge tone={statusTone[r.status]}>{t(r.status)}</Badge>
-                  <div className="font-bold" dir="ltr">
-                    {r.total}
+                  <div className="font-bold">
+                    <Money v={r.total} />
                   </div>
                 </div>
               </Card>

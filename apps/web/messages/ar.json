@@ -90,7 +90,15 @@
     "statement": "كشف حسابي",
     "returns": "المرتجعات",
     "activity": "النشاط",
-    "reports": "التقارير"
+    "reports": "التقارير",
+    "groupSell": "البيع والتوصيل",
+    "groupStock": "المخزون",
+    "groupMoney": "الحسابات",
+    "groupManage": "الإدارة",
+    "more": "المزيد",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "back": "رجوع"
   },
   "open": {
     "openNow": "مفتوح الآن",
@@ -103,7 +111,12 @@
     "hello": "مرحباً، {name}",
     "staffIntro": "أدوارك: {roles}",
     "customerIntro": "تصفح الكتالوج واطلب. يمكنك الطلب في أي وقت.",
-    "comingSoon": "شاشات أخرى تضاف في المراحل القادمة."
+    "comingSoon": "شاشات أخرى تضاف في المراحل القادمة.",
+    "salesToday": "مبيعات اليوم",
+    "latestOrders": "أحدث الطلبات",
+    "viewAll": "عرض الكل",
+    "nothingToDo": "لا يوجد شيء يحتاج إجراء الآن",
+    "orderNow": "اطلب الآن"
   },
   "employees": {
     "title": "الموظفون",
@@ -451,7 +464,8 @@
     "remove": "حذف",
     "customer": "العميل",
     "chooseCustomer": "اختر العميل أولاً",
-    "placed": "تم استلام الطلب {number}. في انتظار القبول."
+    "placed": "تم استلام الطلب {number}. في انتظار القبول.",
+    "addMore": "أضف منتجات"
   },
   "orders": {
     "title": "الطلبات",
@@ -485,7 +499,7 @@
     "newQty": "الكمية الجديدة",
     "mustHave": "ضروري",
     "keepCold": "يحفظ بارداً",
-    "lines": "{n} منتجات",
+    "lines": "{n, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
     "free": "+{n} مجاناً",
     "customer": "العميل"
   },

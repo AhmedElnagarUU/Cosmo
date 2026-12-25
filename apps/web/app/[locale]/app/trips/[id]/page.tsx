@@ -8,7 +8,7 @@ import { del, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Stop {
   id: string;
@@ -81,7 +81,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
 
   return (
     <div className="space-y-4">
-      <PageTitle action={<Badge tone={data.status === 'in_progress' ? 'teal' : 'gray'}>{t(data.status)}</Badge>}>
+      <PageTitle action={<Badge tone={data.status === 'in_progress' ? 'accent' : 'gray'}>{t(data.status)}</Badge>}>
         <span dir="ltr">{data.tripNumber}</span> · {data.deliveryPerson}
       </PageTitle>
       <ErrorBox error={actionError} />
@@ -165,7 +165,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               {s.paymentChoice === 'credit' ? (
                 <Badge>{t('nothingToCollect')}</Badge>
               ) : (
-                <Badge tone="teal">
+                <Badge tone="accent">
                   {t('toCollect')}: {s.toCollect}
                 </Badge>
               )}
@@ -180,7 +180,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
             </div>
             {s.payments.map((p) => (
               <div key={p.id} className="text-sm">
-                <span dir="ltr">{p.amount}</span> · {tM(p.method)} {p.status === 'waiting' && <span className="muted">· {t('waitingConfirm')}</span>}
+                <span><Money v={p.amount} /></span> · {tM(p.method)} {p.status === 'waiting' && <span className="muted">· {t('waitingConfirm')}</span>}
               </div>
             ))}
 

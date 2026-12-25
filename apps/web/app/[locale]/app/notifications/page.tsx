@@ -40,7 +40,7 @@ export default function NotificationsPage() {
       ) : (
         <div className="space-y-2">
           {data?.items.map((n) => (
-            <Card key={n.id} className={n.readAt ? 'opacity-70' : 'border-teal-500'}>
+            <Card key={n.id} className={n.readAt ? 'opacity-70' : 'border-brand'}>
               <button
                 type="button"
                 className="w-full text-start"
@@ -48,7 +48,7 @@ export default function NotificationsPage() {
               >
                 <div className="font-semibold">{n.title}</div>
                 {n.body && <div className="text-sm">{n.body}</div>}
-                <div className="muted text-xs">{new Date(n.createdAt).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB')}</div>
+                <div className="muted text-xs">{new Date(n.createdAt).toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}</div>
               </button>
             </Card>
           ))}

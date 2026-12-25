@@ -105,8 +105,8 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
               </div>
             </div>
             <div className="flex flex-wrap gap-1">
-              {l.mustHave && <Badge tone="teal">{tO('mustHave')}</Badge>}
-              {l.keepCold && <Badge tone="teal">❄ {tO('keepCold')}</Badge>}
+              {l.mustHave && <Badge tone="accent">{tO('mustHave')}</Badge>}
+              {l.keepCold && <Badge tone="accent">❄ {tO('keepCold')}</Badge>}
               <Badge tone={l.picked === l.need ? 'green' : 'gray'}>{t('picked', { n: l.picked, need: l.need })}</Badge>
             </div>
             {l.batches.length === 0 ? (

@@ -24,7 +24,7 @@ export default function MyTripsPage() {
       ) : (
         data.items.map((tr) => (
           <Link key={tr.id} href={`/app/trips/${tr.id}`} className="block">
-            <Card className="flex items-center justify-between gap-2 hover:border-teal-500">
+            <Card className="flex items-center justify-between gap-2 hover:border-brand">
               <span>
                 <span className="text-lg font-bold" dir="ltr">
                   {tr.tripNumber}
@@ -33,7 +33,7 @@ export default function MyTripsPage() {
                   {tr.stops} · {fmt(tr.createdAt, true)}
                 </span>
               </span>
-              <Badge tone={tr.status === 'in_progress' ? 'teal' : 'gray'}>{t(tr.status as 'planned')}</Badge>
+              <Badge tone={tr.status === 'in_progress' ? 'accent' : 'gray'}>{t(tr.status as 'planned')}</Badge>
             </Card>
           </Link>
         ))

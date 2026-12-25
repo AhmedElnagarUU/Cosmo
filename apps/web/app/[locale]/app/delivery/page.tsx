@@ -6,7 +6,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, PageTitle, Money } from '@/components/ui';
 
 interface Ready {
   id: string;
@@ -51,8 +51,8 @@ export default function DeliveryPage() {
                 <span dir="ltr">{o.orderNumber}</span> · {fmt(o.readySince, true)}
               </span>
             </span>
-            <span className="font-bold" dir="ltr">
-              {o.total}
+            <span className="font-bold">
+              <Money v={o.total} />
             </span>
           </label>
         ))}
@@ -127,7 +127,7 @@ export default function DeliveryPage() {
             </span>
             <span className="flex items-center gap-2 text-sm">
               {t('stops', { done: tr.done, n: tr.stops })}
-              <Badge tone={tr.status === 'in_progress' ? 'teal' : tr.status === 'planned' ? 'gray' : 'green'}>{t(tr.status as 'planned')}</Badge>
+              <Badge tone={tr.status === 'in_progress' ? 'accent' : tr.status === 'planned' ? 'gray' : 'green'}>{t(tr.status as 'planned')}</Badge>
             </span>
           </Link>
         ))}
