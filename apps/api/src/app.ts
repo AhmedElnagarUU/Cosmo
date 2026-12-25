@@ -21,6 +21,8 @@ import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { aiRoutes } from './modules/ai/ai.routes';
+import { SHORTAGE_PATHS, shortageListRoutes } from './modules/shortage-lists/shortage-lists.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
@@ -36,6 +38,8 @@ export function createApp(db: Db, ai: AiClient | null = null) {
   app.use((req, res, next) => {
     // Photos and invoices are read by their own route, after the login check (core/ai-file.ts)
     if (AI_FILE_PATH.test(req.path)) return next();
+    // 200 rows of a shortage list, also read by their own route
+    if (SHORTAGE_PATHS.test(req.path)) return next();
     return (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next);
   });
   app.use(cookieParser());
@@ -68,6 +72,8 @@ export function createApp(db: Db, ai: AiClient | null = null) {
   api.use(billingRoutes());
   api.use(returnRoutes());
   api.use(reportRoutes());
+  api.use(aiRoutes());
+  api.use(shortageListRoutes());
   api.use(notFoundHandler);
 
   app.use('/api/v1', api);

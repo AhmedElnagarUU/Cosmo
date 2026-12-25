@@ -34,6 +34,7 @@ timeline
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
     2026-12-08 : AI assistance planned
+    2026-12-25 : Shortage list built
 ```
 
 ---
@@ -247,6 +248,16 @@ timeline
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
+
+### J-27 · The shortage list: both steps at once, and code before AI
+*2026-12-25 · A-33, C-93 to C-97*
+
+- **Context:** The plan (J-26) was to build the shortage list without the LLM first, try it on real sheets, and add the LLM later (A-33).
+- **Decision:** The project owner asked to build both steps together. While building, we moved work from the LLM to plain code: code finds the columns of a sheet and reads pasted text. The LLM is needed only for photos and unclear names.
+- **Why:** Code is free, quick, and gives the same answer every time. A pharmacy can paste a WhatsApp message even when AI is off.
+- **When something is not clear, we ask:** A quantity that may be a strength stays empty. A match made by AI is marked "please check", and it is remembered only when the person says it is correct. A wrong medicine that is remembered would come back every time without a warning.
+- **Alternatives:** Letting the LLM read sheets and text too. Rejected: it costs money, and it would not work with AI off.
+- **Trade-off:** The person writes some quantities that a human reader could guess. We also do not know yet how many rows of a real list are found; that needs real samples (O-12).
 
 ## How to add an entry
 

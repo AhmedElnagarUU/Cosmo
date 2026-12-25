@@ -31,6 +31,7 @@ const GROUPS = [
 // Hidden menu items are only for comfort. The backend checks every request again.
 export default function AppLayout({ children }: { children: ReactNode }) {
   const t = useTranslations('nav');
+  const tShortage = useTranslations('shortageList');
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
@@ -89,6 +90,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     { href: '/app', icon: 'home', group: '', label: t('home'), show: true },
     { href: '/app/catalog', icon: 'grid', group: '', label: t('catalog'), show: me.userType === 'customer' },
     { href: '/app/cart', icon: 'bag', group: 'sell', label: t('cart'), show: me.userType === 'customer' || hasAnyRole(me, 'sales') },
+    { href: '/app/shortage-list', icon: 'paste', group: 'sell', label: tShortage('title'), show: me.userType === 'customer' || hasAnyRole(me, 'sales') },
     { href: '/app/orders', icon: 'list', group: 'sell', label: me.userType === 'customer' ? t('myOrders') : t('orders'), show: me.userType === 'customer' || hasAnyRole(me, 'sales', 'stock_manager', 'delivery_manager', 'accountant') },
     { href: '/app/delivery', icon: 'truck', group: 'sell', label: t('delivery'), show: me.userType === 'employee' && hasAnyRole(me, 'delivery_manager') },
     { href: '/app/my-trips', icon: 'truck', group: 'sell', label: t('myTrips'), show: me.userType === 'employee' && me.roles.includes('delivery') },

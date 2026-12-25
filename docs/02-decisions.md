@@ -147,13 +147,13 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | ID | Area | Assumed default | Why this default |
 |---|---|---|---|
 | A-32 | AI model | Test Claude Haiku 5.5 and Claude Opus 5.5 on real samples, then choose by measured accuracy and cost | Haiku is far cheaper and may be enough for matching; Opus is stronger for messy photos. Only real samples can show it |
-| A-33 | Shortage list steps | Build matching without the LLM first (barcode, remembered names, search). Add the LLM for the rows that are left once real sheets show how many fail | Free and simple first; the LLM is added where it is proven to help |
+| A-33 | Shortage list steps | Both steps, without and with the LLM, were built together at the project owner's request. The LLM still only gets the rows that are left. Measure on real sheets how many rows need it | The first plan was to add the LLM only after real sheets showed how many rows fail. That measurement is still needed to choose the model (A-32) and the limit (O-11) |
 
 ## Open — needs a decision
 
 | ID | Area | Question | Why it matters |
 |---|---|---|---|
-| O-11 | AI cost limit | How much may AI cost each wholesaler per month? | Sets the limit in C-95 |
+| O-11 | AI cost limit | How much may AI cost each wholesaler per month? 5 US dollars is only the starting value | Sets the limit in C-95 |
 | O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
 
 Small questions that belong to one phase are listed in that phase's sub-plan.
@@ -189,6 +189,7 @@ Small questions that belong to one phase are listed in that phase's sub-plan.
 | Refunds | Was open (O-09). Now confirmed (C-69) |
 | Phase questions | The small questions from the sub-plans are now confirmed (C-72 to C-85) |
 | AI assistance | Order from a shortage list and reading supplier invoices added to the plan (C-93 to C-97). Model choice and steps assumed (A-32, A-33). Cost limit and samples open (O-11, O-12) |
+| Shortage list built | Both steps were built together (A-33). Pasted text is read by code, so it works without AI |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 
