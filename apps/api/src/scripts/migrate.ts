@@ -13,9 +13,11 @@ export async function migrate(connectionString: string, log = console.log): Prom
   const client = new pg.Client({ connectionString });
   await client.connect();
   try {
-    const role = await client.query(`select 1 from pg_roles where rolname = 'cosmo_app'`);
-    if (role.rowCount === 0) {
-      throw new Error('The database role cosmo_app does not exist. Create it first (see apps/api/db-init/01-roles.sql)');
+    for (const name of ['cosmo_app', 'cosmo_platform']) {
+      const role = await client.query('select 1 from pg_roles where rolname = $1', [name]);
+      if (role.rowCount === 0) {
+        throw new Error(`The database role ${name} does not exist. Create it first (see apps/api/db-init/01-roles.sql)`);
+      }
     }
     await client.query(`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`);
     const done = new Set((await client.query<{ name: string }>('select name from schema_migrations')).rows.map((r) => r.name));

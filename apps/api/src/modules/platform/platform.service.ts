@@ -1,28 +1,28 @@
 import { normalizePhone, type Role } from '@cosmo/shared';
+import { sql } from 'kysely';
 import { withTenant, type Db } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { hashPassword, temporaryPassword } from '../../core/passwords';
 import { deleteSessionsOf } from '../../core/auth';
 
 // Platform administration (docs/technical/02-api-design.md, area 13).
-// In the first version these run as command-line scripts on the server,
-// so only people with server access can use them. A web screen comes later.
+// Used by the admin panel and by the command-line scripts on the server.
 
 export async function createWholesaler(
   db: Db,
-  input: { name: string; loginCode: string; ownerName: string; ownerPhone: string },
+  input: { name: string; loginCode: string; ownerName: string; ownerPhone: string; phone?: string | null; address?: string | null },
 ) {
   const phone = normalizePhone(input.ownerPhone);
   if (!phone) throw new Error('The owner phone number is not a valid Egyptian mobile number');
   const loginCode = input.loginCode.trim().toLowerCase();
 
-  const wholesaler = await db
-    .insertInto('wholesalers')
-    .values({ name: input.name.trim(), login_code: loginCode })
-    .returning('id')
-    .executeTakeFirstOrThrow();
-
-  return withTenant(db, wholesaler.id, async (trx) => {
+  return db.transaction().execute(async (trx) => {
+    const wholesaler = await trx
+      .insertInto('wholesalers')
+      .values({ name: input.name.trim(), login_code: loginCode, phone: input.phone || null, address: input.address || null })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await sql`select set_config('app.wholesaler_id', ${wholesaler.id}, true)`.execute(trx);
     await trx.insertInto('settings').values({ wholesaler_id: wholesaler.id }).execute();
     const password = temporaryPassword();
     const user = await trx

@@ -15,8 +15,9 @@ export function uniquePhone(): string {
 export function setup() {
   const db: Db = createDb(process.env.DATABASE_URL!);
   const ownerDb: Db = createDb(process.env.MIGRATION_DATABASE_URL!);
-  const app: Express = createApp(db);
-  return { db, ownerDb, app };
+  const platformDb: Db = createDb(process.env.PLATFORM_DATABASE_URL!);
+  const app: Express = createApp(db, platformDb);
+  return { db, ownerDb, platformDb, app };
 }
 
 // A logged-in browser: keeps its cookie and always sends our Origin header

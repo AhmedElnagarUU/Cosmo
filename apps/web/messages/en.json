@@ -1,4 +1,135 @@
 {
+  "admin": {
+    "warehouse": "Warehouse",
+    "allWarehouses": "All warehouses",
+    "login": {
+      "title": "Platform admin login",
+      "email": "Email",
+      "password": "Password",
+      "code": "Verification code",
+      "codeHint": "6 digits from the authenticator app, or a backup code",
+      "submit": "Log in"
+    },
+    "nav": {
+      "title": "Cosmo admin",
+      "menu": "Menu",
+      "dashboard": "Dashboard",
+      "warehouses": "Warehouses",
+      "pharmacies": "Pharmacies",
+      "products": "Products",
+      "suggestions": "Suggestions",
+      "activity": "Activity",
+      "logout": "Log out"
+    },
+    "pager": {
+      "total": "Total",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "warehouses": "All warehouses",
+      "activeWarehouses": "Active warehouses",
+      "stoppedWarehouses": "Stopped warehouses",
+      "accounts": "Pharmacy accounts",
+      "realPharmacies": "Real pharmacies",
+      "realPharmaciesNote": "The same phone number at several warehouses counts once",
+      "products": "Products",
+      "suggestions": "Suggestions",
+      "withoutImage": "Suggestions without an image"
+    },
+    "warehouses": {
+      "title": "Warehouses",
+      "add": "Add warehouse",
+      "search": "Search by name or login code",
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "stopped": "Stopped",
+      "none": "No warehouses",
+      "pharmacies": "Pharmacies",
+      "products": "Products",
+      "name": "Warehouse name",
+      "loginCode": "Login code",
+      "loginCodeHint": "Small English letters, numbers, and -, at least 3. It cannot be changed later.",
+      "ownerName": "Owner name",
+      "ownerPhone": "Owner mobile number",
+      "phone": "Warehouse phone",
+      "address": "Address",
+      "create": "Create warehouse",
+      "created": "The warehouse was created",
+      "shownOnce": "The temporary password is shown only once. Send or copy it before you leave this page.",
+      "open": "Open warehouse page",
+      "createdAt": "Added on",
+      "lastLogin": "Last employee login",
+      "never": "Never",
+      "stop": "Stop warehouse",
+      "start": "Start warehouse",
+      "stopConfirm": "Stop {name}? Its employees and pharmacies will not be able to log in. Nothing is deleted.",
+      "startConfirm": "Start {name} again? Its employees and pharmacies will be able to log in.",
+      "owners": "Owners",
+      "ownerInactive": "Deactivated",
+      "resetPassword": "Reset password",
+      "resetConfirm": "Call {name} on {phone} first and make sure it is really them. Reset the password now?"
+    },
+    "pharmacies": {
+      "title": "Pharmacies",
+      "search": "Search by name, contact, or phone",
+      "none": "No pharmacies",
+      "inactive": "Deactivated",
+      "added": "Added on"
+    },
+    "products": {
+      "title": "Products",
+      "search": "Search by product name",
+      "none": "No products",
+      "inactive": "Deactivated",
+      "fromSuggestion": "Showing products created from one suggestion.",
+      "showAll": "Show all products"
+    },
+    "suggestions": {
+      "title": "Product suggestions",
+      "add": "Add suggestion",
+      "about": "Suggestions share only the name and the image with warehouses. Changing an image here does not change products already created.",
+      "search": "Search by name",
+      "withoutImage": "Without image only",
+      "none": "No suggestions",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "imageFailed": "The suggestion was saved, but the image was not. Open it with Edit and choose the image again.",
+      "hidden": "Hidden",
+      "hide": "Hide",
+      "show": "Show",
+      "removeImage": "Remove image",
+      "removeImageConfirm": "Remove the image from this suggestion?",
+      "usedBy": "{count, plural, =0 {Not used by any warehouse} one {Used by # warehouse} other {Used by # warehouses}}"
+    },
+    "activity": {
+      "title": "Activity",
+      "none": "No activity yet",
+      "server": "server",
+      "backupCode": "with a backup code",
+      "actions": {
+        "login": "Logged in",
+        "login_locked": "Login locked after wrong attempts",
+        "wholesaler_created": "Added a warehouse",
+        "wholesaler_changed": "Changed warehouse details",
+        "wholesaler_stopped": "Stopped a warehouse",
+        "wholesaler_started": "Started a warehouse",
+        "owner_password_reset": "Reset an owner's password",
+        "suggestion_created": "Added a suggestion",
+        "suggestion_changed": "Changed a suggestion",
+        "suggestion_image_changed": "Changed a suggestion image",
+        "suggestion_image_removed": "Removed a suggestion image",
+        "admin_created": "Created an administrator",
+        "admin_reset": "Reset an administrator's access"
+      }
+    }
+  },
+  "images": {
+    "label": "Image",
+    "hint": "JPG, PNG, or WebP, up to 10 MB"
+  },
   "app": {
     "name": "Cosmo",
     "loading": "Loading…",
@@ -284,7 +415,20 @@
     "import": "Import",
     "download": "Download",
     "downloadExcel": "Excel",
-    "downloadCsv": "CSV"
+    "downloadCsv": "CSV",
+    "image": "Product image",
+    "ownImage": "Your own image (optional)",
+    "saveImage": "Save image",
+    "clearImage": "Cancel the chosen image",
+    "removeImage": "Remove image",
+    "imageBusy": "Saving the image…",
+    "imageNotSaved": "The product was saved, but the image was not. Choose the image again.",
+    "suggestTitle": "Start from a suggestion (optional)",
+    "suggestPlaceholder": "Type at least 2 letters of the name",
+    "suggestNone": "No suggestions",
+    "suggestNoImage": "This suggestion has no image. The product will have none until you add your own.",
+    "suggestClear": "Clear suggestion",
+    "suggestHint": "A suggestion gives only the name and image. Barcode, price and everything else are your warehouse's own. A suggestion without an image creates a product without one until you add your own."
   },
   "movement": {
     "opening": "Opening",

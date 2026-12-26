@@ -7,6 +7,7 @@ export default defineConfig({
     'scripts/migrate': 'src/scripts/migrate.ts',
     'scripts/create-wholesaler': 'src/scripts/create-wholesaler.ts',
     'scripts/reset-owner-password': 'src/scripts/reset-owner-password.ts',
+    'scripts/platform-admin': 'src/scripts/platform-admin.ts',
   },
   format: ['esm'],
   target: 'node22',

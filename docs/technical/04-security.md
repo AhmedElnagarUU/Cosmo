@@ -103,6 +103,12 @@ flowchart TD
 - A row of another wholesaler always answers **404 Not found**, never 403. So nobody can learn that the row exists.
 - Automatic tests try to read and change data of a second wholesaler on every request, and must always fail.
 
+### The platform admin panel (C-98)
+
+The panel must read across wholesalers, so it uses its own database user, `cosmo_platform`, and its own connection (`PLATFORM_DATABASE_URL`). That user can read only chosen columns: names, contacts, and selling prices. Cost prices, stock, orders, balances, and password hashes are refused by the database itself. The wholesaler side keeps using `cosmo_app`, which cannot read any panel table. Without `PLATFORM_DATABASE_URL` the panel does not exist on that server.
+
+Logging in needs the email, the password, and a code from an authenticator app. A code works once, 5 wrong tries lock the account for 15 minutes, and the session ends after 1 hour without use. Administrators are created and reset only from the server's command line (`platform:admin`), which also prints 8 backup codes. Everything done in the panel is written to `platform_activity`, which the panel can add to but not change.
+
 ## 3. Roles and permissions (C-64)
 
 Two checks run on every request:
@@ -126,7 +132,7 @@ Two checks run on every request:
 | Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header blocks scripts from other sites |
 | Forged requests from another website (CSRF) | SameSite cookies, and every request that changes something must come from our own website address |
 | Too many requests | Limits per user and per internet address, stricter on login |
-| Large uploads | Only product images are uploaded. Maximum 2 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file |
+| Large uploads | Only product images are uploaded. Maximum 10 MB, only JPEG, PNG, or WebP. The backend re-saves every image as two WebP files (1000 px and 300 px), which makes it small and removes anything hidden in the file, such as the GPS place |
 
 ## 5. Protecting stored data
 

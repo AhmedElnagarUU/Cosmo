@@ -49,10 +49,21 @@ pnpm db:migrate                           # creates the tables
 pnpm --filter @cosmo/api platform:create-wholesaler \
   --name "Demo Pharma" --login-code demo-pharma --owner-name "Ahmed" --owner-phone 01012345678
 
+# Create your own login for the admin panel. Password, authenticator key, and backup codes are printed once.
+pnpm --filter @cosmo/api platform:admin --email you@example.com --name "Your Name"
+
 pnpm dev                                  # backend on port 4000, website on port 3000
 ```
 
 Then open `http://localhost:3000/ar/login/demo-pharma` and log in with the owner phone and the temporary password.
+
+The admin panel for the platform owner is at `http://localhost:3000/ar/admin`.
+
+If your local database was made before the admin panel existed, add its database user once, then run `pnpm db:migrate` again, and copy `PLATFORM_DATABASE_URL` from `.env.example` to `.env`:
+
+```bash
+docker compose exec db psql -U cosmo_owner -d cosmo -c "CREATE ROLE cosmo_platform LOGIN PASSWORD 'cosmo_platform'"
+```
 
 Other commands:
 
@@ -62,6 +73,7 @@ Other commands:
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
+| `pnpm --filter @cosmo/api platform:admin --email you@example.com` | Gives an administrator who lost the password or phone new ones |
 
 ## Code layout
 

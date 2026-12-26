@@ -31,8 +31,14 @@ export interface ExtraField extends Named {
   shownToCustomers: boolean;
   isActive: boolean;
 }
+// Ready-made paths for <img src>
+export interface ImageUrls {
+  large: string;
+  small: string;
+}
 export interface Product extends Named {
   id: string;
+  image: ImageUrls | null;
   productType: 'medicine' | 'cosmetic';
   barcode: string | null;
   brandId: string;

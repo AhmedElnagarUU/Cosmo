@@ -7,12 +7,14 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useCart } from '@/lib/cart';
-import { useName, type Named, type Offer } from '@/lib/catalog';
+import { useName, type ImageUrls, type Named, type Offer } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
+import { ProductImage } from '@/components/product-image';
 
 interface Row extends Named {
   id: string;
+  image: ImageUrls | null;
   brand: Named;
   packSize: string;
   strength: string | null;
@@ -63,6 +65,9 @@ export default function CatalogPage() {
         <div className="space-y-2">
           {data?.items.map((p) => (
             <Card key={p.id} className="flex items-center justify-between gap-3">
+              <div className="shrink-0 self-start">
+                <ProductImage image={p.image} alt={name(p)} size="small" />
+              </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="font-semibold">{name(p)}</div>
                 <div className="muted text-sm">

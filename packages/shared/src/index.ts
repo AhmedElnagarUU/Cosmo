@@ -4,6 +4,7 @@ export * from './phone';
 export * from './schemas';
 export * from './working-hours';
 export * from './catalog';
+export * from './platform';
 export * from './money';
 export * from './search';
 export * from './suppliers';

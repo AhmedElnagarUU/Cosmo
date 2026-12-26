@@ -398,12 +398,25 @@ Built in phase 9. Notifications are used from phase 1.
 
 ## 13. Platform administration
 
-These are used by us, the platform team, not by wholesalers. In the first version they are command-line scripts on the server, so only people with server access can run them: `platform:create-wholesaler` and `platform:reset-owner-password`. A web screen with its own login can replace them later.
+These are used by us, the platform team, not by wholesalers (C-98). They have their own login and cookie. See [Security](04-security.md). `platform:create-wholesaler`, `platform:reset-owner-password`, and `platform:admin` also exist as command-line scripts on the server.
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | /platform/wholesalers | Creates a wholesaler workspace, its settings with defaults, and its owner account |
-| POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler from using the platform |
+| POST | /platform/login, /platform/logout | Email, password, and a code from the authenticator app |
+| GET | /platform/me | Who is logged in |
+| GET | /platform/dashboard | Numbers of wholesalers, pharmacies, products, and suggestions |
+| GET, POST | /platform/wholesalers | Lists wholesalers. Creates one with its settings and owner account |
+| GET, PATCH | /platform/wholesalers/{id} | Details with counts and owners. Changes the name and contacts |
+| POST | /platform/wholesalers/{id}/stop, /start | Stops or starts a wholesaler, with all its employees and pharmacies |
+| POST | /platform/wholesalers/{id}/owners/{userId}/reset-password | A new temporary password (C-87) |
+| GET | /platform/pharmacies, /platform/products | Of every wholesaler, or of one with `wholesalerId`. Read only |
+| GET, POST | /platform/suggestions | Lists and adds suggestions (C-99) |
+| PATCH | /platform/suggestions/{id} | Changes the names, hides, or shows |
+| PUT, DELETE | /platform/suggestions/{id}/image | Uploads or removes the image. The body is the file itself |
+| GET | /platform/images/{id}/{size} | `large` or `small` |
+| GET | /platform/activity | What was done in the panel |
+
+For wholesalers: `GET /product-suggestions` searches the suggestions, `POST /products` accepts `suggestionId`, `PUT` and `DELETE /products/{id}/image` manage the wholesaler's own picture, and `GET /images/{id}/{size}` returns one.
 
 ---
 

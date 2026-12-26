@@ -9,7 +9,7 @@ export default async function setup() {
   await client.connect();
   await client.query('drop schema public cascade');
   await client.query('create schema public');
-  await client.query('grant usage on schema public to cosmo_app');
+  await client.query('grant usage on schema public to cosmo_app, cosmo_platform');
   await client.end();
   await migrate(url, () => {});
 }

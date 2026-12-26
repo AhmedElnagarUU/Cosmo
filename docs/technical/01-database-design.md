@@ -993,6 +993,17 @@ erDiagram
 
 ---
 
+## Area 10 — Platform administration
+
+| Table | What it holds |
+|---|---|
+| `product_suggestions` | Names and an image the platform owner offers (C-99). `products.suggestion_id` remembers where a product came from |
+| `images` | WebP pictures in two sizes. `wholesaler_id` is empty for the pictures of suggestions. A row never changes: a new picture is a new row, so `products.image_id` keeps pointing to the picture the product was given. `products.image_url` is not used |
+| `platform_admins`, `platform_backup_codes`, `platform_sessions` | Logins of the admin panel |
+| `platform_activity` | What was done in the panel. Rows are only added |
+
+Images are in the database, so one backup covers everything. If they grow large, they can move to file storage without changing the screens.
+
 ## Example: what one action writes
 
 **The stock manager accepts an order and reduces a must-have product from 10 to 6.**

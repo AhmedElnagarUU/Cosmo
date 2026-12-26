@@ -26,6 +26,8 @@ export const errors = {
       en: 'The phone number or password is wrong',
       ar: 'رقم الهاتف أو كلمة المرور غير صحيحة',
     }),
+  wholesalerStopped: () =>
+    new AppError(403, 'NOT_ALLOWED', { en: 'This warehouse is not available now', ar: 'هذا المخزن غير متاح حالياً' }),
   passwordChangeRequired: () =>
     new AppError(401, 'PASSWORD_CHANGE_REQUIRED', {
       en: 'Please choose a new password first',
