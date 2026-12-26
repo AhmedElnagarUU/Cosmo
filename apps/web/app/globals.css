@@ -1,25 +1,41 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-brand: #0f766e;
-  --color-brand-dark: #115e59;
+  --color-brand: #243a63;
+  --color-brand-dark: #1a2c4d;
+  --color-brand-light: #4d6a97;
+  --color-accent: #f8c49b;
+  --color-ink: #1b2a47;
+  --radius-lg: 1rem;
   --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 :root {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
+  --bg: #f7f3ee;
+  --card: #fffdfa;
+  --text: #1b2a47;
+  --muted: #626b7e;
+  --line: #e6dfd5;
+  --brand-text: #243a63;
+  --soft-blue: #dfe6f1;
+  --soft-peach: #fbe0ca;
+  --soft-red: #f8d9d6;
+  --shadow: 0 4px 14px rgb(27 42 71 / 0.09);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0f14;
-    --card: #131a22;
-    --text: #e5e7eb;
-    --muted: #9ca3af;
-    --line: #243040;
+    --color-brand: #3f5f98;
+    --color-brand-dark: #34507f;
+    --bg: #0e1523;
+    --card: #182235;
+    --text: #eae7e1;
+    --muted: #a3acbd;
+    --line: #2b3750;
+    --brand-text: #b9cbee;
+    --soft-blue: #263756;
+    --soft-peach: #573d2a;
+    --soft-red: #552a29;
+    --shadow: 0 4px 14px rgb(0 0 0 / 0.35);
   }
 }
 
@@ -28,55 +44,126 @@ body {
   color: var(--text);
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-}
-.muted {
-  color: var(--muted);
-}
-.field {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--text);
-  border-radius: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  font-size: 1rem;
-}
-.field:focus {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 0;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.5rem;
-  padding: 0.6rem 1rem;
-  font-weight: 600;
-  min-height: 2.75rem;
-}
-.btn-primary {
-  background: var(--color-brand);
-  color: white;
-}
-.btn-primary:hover {
-  background: var(--color-brand-dark);
-}
-.btn-secondary {
-  border: 1px solid var(--line);
-  background: var(--card);
-}
-.btn:disabled {
-  opacity: 0.5;
+/* In a layer, so a Tailwind class on the same element (for example border-red-500) wins */
+@layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid transparent;
+    border-radius: 1.375rem;
+    box-shadow: var(--shadow);
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 1rem;
+    padding: 0.65rem 0.9rem;
+    font-size: 1rem;
+  }
+  .field:focus {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 0;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.6rem 1.25rem;
+    font-weight: 600;
+    min-height: 2.75rem;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: white;
+  }
+  .btn-primary:hover {
+    background: var(--color-brand-dark);
+  }
+  .btn-secondary {
+    border: 1px solid color-mix(in srgb, var(--brand-text) 35%, transparent);
+    background: var(--card);
+  }
+  .btn-accent {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-round {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+  }
+  .btn-icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.9rem;
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+  /* One row of filters that scrolls sideways on a narrow phone */
+  .chips {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: -0.25rem -1rem;
+    padding: 0.25rem 1rem 0.75rem;
+  }
+  .chip {
+    flex-shrink: 0;
+    border-radius: 9999px;
+    padding: 0.5rem 1.1rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    font-size: 0.925rem;
+    background: var(--card);
+    box-shadow: 0 2px 8px rgb(27 42 71 / 0.08);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-brand);
+    color: white;
+  }
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.625rem;
+    padding: 1.25rem;
+    color: white;
+    background: linear-gradient(135deg, #243a63, #4d6a97);
+  }
+  .count {
+    position: absolute;
+    top: -0.35rem;
+    inset-inline-end: -0.35rem;
+    min-width: 1.25rem;
+    border-radius: 9999px;
+    padding: 0 0.3rem;
+    background: var(--color-accent);
+    color: var(--color-ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    text-align: center;
+  }
 }
 
 @media print {
   header, aside, nav, .no-print { display: none !important; }
   body { background: white; color: black; }
-  .card { border: none; }
+  .card { border: none; box-shadow: none; }
 }

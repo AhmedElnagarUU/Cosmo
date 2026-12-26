@@ -15,6 +15,39 @@ export interface WholesalersTable {
   created_at: Generated<Date>;
 }
 
+export interface PlatformAdminsTable {
+  id: Uuid;
+  email: string;
+  name: string;
+  password_hash: string;
+  must_change_password: Generated<boolean>;
+  totp_secret: string;
+  totp_last_step: Generated<number>;
+  failed_logins: Generated<number>;
+  locked_until: Timestamp | null;
+  is_active: Generated<boolean>;
+  last_login_at: Timestamp | null;
+  created_at: Generated<Date>;
+}
+
+export interface PlatformSessionsTable {
+  id: Uuid;
+  admin_id: string;
+  token_hash: string;
+  created_at: Generated<Date>;
+  last_used_at: Timestamp;
+  expires_at: Timestamp;
+}
+
+export interface PlatformActivityTable {
+  id: Uuid;
+  admin_id: string | null;
+  action: string;
+  wholesaler_id: string | null;
+  details: ColumnType<Record<string, string>, string | undefined, never>;
+  at: Generated<Date>;
+}
+
 export interface SettingsTable {
   wholesaler_id: string;
   default_credit_days: Generated<number>;
@@ -23,6 +56,8 @@ export interface SettingsTable {
   supplier_return_approval: Generated<boolean>;
   minimum_order_value: string | null;
   max_extra_fields: Generated<number>;
+  ai_enabled: Generated<boolean>;
+  ai_monthly_limit_usd: Generated<string>;
   updated_at: Generated<Date>;
 }
 
@@ -573,8 +608,37 @@ export interface RefundsTable {
   recorded_by: string | null;
   created_at: Generated<Date>;
 }
+export interface ProductAliasesTable {
+  id: Uuid;
+  wholesaler_id: string;
+  owner_type: 'customer' | 'supplier';
+  owner_id: string;
+  alias_text: string;
+  product_id: string;
+  confirmed_by: string | null;
+  confirmed_at: Generated<Date>;
+}
+
+export interface AiRequestsTable {
+  id: Uuid;
+  wholesaler_id: string;
+  feature: 'shortage_list' | 'supplier_invoice';
+  model: string;
+  input_tokens: Generated<number>;
+  output_tokens: Generated<number>;
+  cost_usd: Generated<string>;
+  result: 'ok' | 'failed' | 'over_limit';
+  requested_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
+  product_aliases: ProductAliasesTable;
+  ai_requests: AiRequestsTable;
   wholesalers: WholesalersTable;
+  platform_admins: PlatformAdminsTable;
+  platform_sessions: PlatformSessionsTable;
+  platform_activity: PlatformActivityTable;
   settings: SettingsTable;
   working_hours: WorkingHoursTable;
   closed_days: ClosedDaysTable;

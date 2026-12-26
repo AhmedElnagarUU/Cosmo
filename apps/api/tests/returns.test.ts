@@ -125,3 +125,37 @@ describe('customer returns (C-19, C-60, C-62, C-69, C-83)', () => {
     expect((await stock()).onHand).toBe(before.onHand + 1);
   });
 });
+
+// Both were found by books.test.ts: the credit and the money together were more than the invoice, and the server failed
+describe('a return and a payment at the same time', () => {
+  const giveBack = async (order: { id: string; lines: Array<{ id: string }> }, quantity: number) => {
+    const ret = (await sales.post('/api/v1/returns', { orderId: order.id, reason: 'damaged', lines: [{ orderLineId: order.lines[0]!.id, quantity }] }).expect(201)).body;
+    return (await keeper.post(`/api/v1/returns/${ret.id}/check`, { lines: ret.lines.map((l: { id: string }) => ({ lineId: l.id, condition: 'sellable' })) }).expect(200)).body;
+  };
+  // The newest invoice comes first in the list
+  const invoiceOf = async (order: { id: string }) => {
+    const { id } = (await accountant.get('/api/v1/invoices')).body.items[0];
+    const invoice = (await accountant.get(`/api/v1/invoices/${id}`)).body;
+    expect(invoice.orderId).toBe(order.id);
+    return invoice;
+  };
+
+  it('money that waits for the accountant counts as paid, so the credit is left over', async () => {
+    const { order, stopId } = await delivered(5);
+    await driver.post(`/api/v1/trip-stops/${stopId}/payments`, { method: 'cash', amount: '50.00' }).expect(201);
+    expect(await giveBack(order, 2)).toMatchObject({ appliedToInvoice: '0.00', leftOver: '20.00' });
+    const waiting = (await accountant.get('/api/v1/payments?status=waiting')).body.items[0];
+    await accountant.post(`/api/v1/payments/${waiting.id}/confirm`).expect(200);
+    expect(await invoiceOf(order)).toMatchObject({ status: 'paid', total: '50.00' });
+  });
+
+  it('the delivery person collects only what is left after the return', async () => {
+    const { order, stopId } = await delivered(5);
+    expect(await giveBack(order, 2)).toMatchObject({ appliedToInvoice: '20.00' });
+    await driver.post(`/api/v1/trip-stops/${stopId}/payments`, { method: 'cash', amount: '50.00' }).expect(409);
+    await driver.post(`/api/v1/trip-stops/${stopId}/payments`, { method: 'cash', amount: '30.00' }).expect(201);
+    const waiting = (await accountant.get('/api/v1/payments?status=waiting')).body.items[0];
+    await accountant.post(`/api/v1/payments/${waiting.id}/confirm`).expect(200);
+    expect(await invoiceOf(order)).toMatchObject({ status: 'paid' });
+  });
+});

@@ -130,6 +130,15 @@ This is the single list of business decisions. Every other document refers to th
 | C-91 | Customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
 | C-92 | Password reset by SMS code is planned for a future version, not the first one. The design keeps room for it: a new notification channel (C-46), a `login_codes` table, and two requests. Until then, C-87 applies |
 
+### Platform admin panel
+
+See [Platform admin panel](sub-plans/13-platform-admin-panel.md).
+
+| ID | Decision |
+|---|---|
+| C-98 | The person who runs the platform has a private panel with its own login: email, password, and a code from an authenticator app. It shares no table, cookie, or session with wholesalers. Admins are created and reset only by a command on the server |
+| C-99 | The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows owners' names and phone numbers, for a password reset |
+
 ### AI assistance
 
 See [AI assistance](workflows/11-ai-assistance.md).
@@ -141,19 +150,21 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | C-95 | AI suggests, code checks, a person confirms. AI never sets prices, moves stock, accepts orders, or confirms payments. The owner switches AI on or off (off by default), there is a monthly cost limit per wholesaler, only the needed data is sent, and every feature still works when the LLM is not available |
 | C-96 | Shortage sheets are read on the device and only row text is sent. Photos and invoice files are read and not stored |
 | C-97 | Names a customer or a supplier used for a product are remembered once a person confirms the match, so later uploads match without the LLM |
+| C-102 | Free (bonus) units on a supplier's invoice count in the received quantity. The unit cost is the amount paid for the line divided by all its units, free ones included, the same idea as C-63. Such lines, and lines with a discount, are always marked for the stock manager to check |
+| C-103 | An invoice is read one photo or one PDF at a time. Reading another page adds its lines. The filled form stays in the browser tab until the stock manager confirms the receipt or discards the reading |
 
 ## Assumed — please confirm
 
 | ID | Area | Assumed default | Why this default |
 |---|---|---|---|
 | A-32 | AI model | Test Claude Haiku 5.5 and Claude Opus 5.5 on real samples, then choose by measured accuracy and cost | Haiku is far cheaper and may be enough for matching; Opus is stronger for messy photos. Only real samples can show it |
-| A-33 | Shortage list steps | Build matching without the LLM first (barcode, remembered names, search). Add the LLM for the rows that are left once real sheets show how many fail | Free and simple first; the LLM is added where it is proven to help |
+| A-33 | Shortage list steps | Both steps, without and with the LLM, were built together at the project owner's request. The LLM still only gets the rows that are left. Measure on real sheets how many rows need it | The first plan was to add the LLM only after real sheets showed how many rows fail. That measurement is still needed to choose the model (A-32) and the limit (O-11) |
 
 ## Open — needs a decision
 
 | ID | Area | Question | Why it matters |
 |---|---|---|---|
-| O-11 | AI cost limit | How much may AI cost each wholesaler per month? | Sets the limit in C-95 |
+| O-11 | AI cost limit | How much may AI cost each wholesaler per month? 5 US dollars is only the starting value | Sets the limit in C-95 |
 | O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
 
 Small questions that belong to one phase are listed in that phase's sub-plan.
@@ -189,6 +200,8 @@ Small questions that belong to one phase are listed in that phase's sub-plan.
 | Refunds | Was open (O-09). Now confirmed (C-69) |
 | Phase questions | The small questions from the sub-plans are now confirmed (C-72 to C-85) |
 | AI assistance | Order from a shortage list and reading supplier invoices added to the plan (C-93 to C-97). Model choice and steps assumed (A-32, A-33). Cost limit and samples open (O-11, O-12) |
+| Reading supplier invoices | Free units, discounts, and invoices with several pages decided while building phase 12 (C-102, C-103) |
+| Shortage list built | Both steps were built together (A-33). Pasted text is read by code, so it works without AI |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 

@@ -87,7 +87,7 @@ flowchart TD
 12. Returns management
 13. Employee management
 14. Basic reports and activity history
-15. AI assistance (planned): order from a shortage list, and reading supplier invoices
+15. AI assistance: order from a shortage list, and reading supplier invoices (planned)
 
 ## What we are not building in the first version
 

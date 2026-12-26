@@ -86,8 +86,10 @@ As an owner, I want to add product fields of my own, so that I can record inform
 As an owner, I want to decide whether AI is used and how much it may cost, so that I control my data and my bill.
 
 - AI is off until I switch it on in the settings (C-95).
-- I set a monthly cost limit. When it is reached, the features work without AI until next month.
-- I see how much AI was used this month, per feature.
+- I read in plain words what is sent to the outside service, and what is not.
+- I set a monthly cost limit in US dollars (1 to 100, 5 at the start). When it is reached, the features work without AI until next month.
+- I see how many requests were made this month and what they cost, per feature.
+- If the server has no AI key yet, I am told that the platform owner has to add it.
 
 ### OWN-13 Manage offers
 As an owner, I want to put a discount or bonus units on a product, so that I can sell more of it.

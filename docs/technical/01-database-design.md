@@ -132,7 +132,7 @@ erDiagram
     CUSTOMER_RETURNS ||--o{ REFUNDS : "can be paid back by"
 ```
 
-The tables are grouped into nine areas:
+The tables are grouped into ten areas:
 
 | Area | Tables | Built in phase |
 |---|---|---|
@@ -145,6 +145,7 @@ The tables are grouped into nine areas:
 | 7. Invoices and payments | 5 tables | 7 |
 | 8. Customer returns | 2 tables, plus refunds from area 7 | 8 |
 | 9. Activity and notifications | 3 tables | 1, used by every phase |
+| 10. Platform administration | 3 tables | 13 |
 
 ---
 
@@ -993,6 +994,56 @@ erDiagram
 
 ---
 
+## Area 10 — Platform administration
+
+```mermaid
+erDiagram
+    PLATFORM_ADMINS {
+        uuid id PK
+        text email UK
+        text name
+        text password_hash
+        bool must_change_password
+        text totp_secret "encrypted"
+        int totp_last_step
+        int failed_logins
+        timestamptz locked_until
+        bool is_active
+        timestamptz last_login_at
+        timestamptz created_at
+    }
+    PLATFORM_SESSIONS {
+        uuid id PK
+        uuid admin_id FK
+        text token_hash UK
+        timestamptz created_at
+        timestamptz last_used_at
+        timestamptz expires_at
+    }
+    PLATFORM_ACTIVITY {
+        uuid id PK
+        uuid admin_id FK "empty for a server command"
+        text action
+        uuid wholesaler_id FK "optional"
+        jsonb details
+        timestamptz at
+    }
+
+    PLATFORM_ADMINS ||--o{ PLATFORM_SESSIONS : "is logged in by"
+    PLATFORM_ADMINS ||--o{ PLATFORM_ACTIVITY : does
+    WHOLESALERS ||--o{ PLATFORM_ACTIVITY : "is about"
+```
+
+These are the only tables without a `wholesaler_id` owner, next to `wholesalers` itself. Their rows are visible only in a transaction that sets `app.platform` (C-98). See [Security](04-security.md), section 9.
+
+**platform_admins** — The people who run the platform. `totp_secret` is the key shared with the authenticator app, encrypted with `PLATFORM_KEY`. `totp_last_step` remembers the last code used, so a code works once.
+
+**platform_activity** — What admins did. The app can add rows and read them, never change or delete them. Actions on a wholesaler are also written to that wholesaler's own `activity_log`.
+
+**wholesalers** also changed: everyone can still read it, because login needs it, but only platform code can add a row or change `is_active`.
+
+---
+
 ## Example: what one action writes
 
 **The stock manager accepts an order and reduces a must-have product from 10 to 6.**
@@ -1051,8 +1102,9 @@ An **index** is like the index at the back of a book. It lets the database find 
 | 7. Invoices and payments | invoices, invoice_lines, invoice_number_counters, payments, refunds |
 | 8. Customer returns | customer_returns, customer_return_lines |
 | 9. Activity and notifications | activity_log, notifications, notification_deliveries |
+| 10. Platform administration | platform_admins, platform_sessions, platform_activity |
 
-In total there are **47 tables**. Refunds are shown in areas 7 and 8 because they belong to both, but it is one table.
+In total there are **52 tables**. Refunds are shown in areas 7 and 8 because they belong to both, but it is one table.
 
 ## Points to confirm
 
@@ -1064,9 +1116,9 @@ These came up while designing the tables. The project owner confirmed all three 
 | C-87 | Password reset (CUS-02) without SMS or email (C-46): how does the customer get a new password? | The customer taps "forgot password". The request appears to the owner and sales. They set a temporary password and send it by WhatsApp, the same way as the first login (C-73) |
 | C-88 | When a payment is cancelled or an invoice is cancelled, the stored summaries must be updated. | Done in the same transaction, as with stock (idea 5). A nightly check compares summaries with the documents and alerts the developer if they differ |
 
-## Planned for AI assistance (phases 11 and 12)
+## AI assistance (phases 11 and 12)
 
-Two new tables, not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Two tables, built in migration `0010_ai_assistance.sql`. See [AI assistance](../workflows/11-ai-assistance.md).
 
 ```mermaid
 erDiagram
@@ -1096,7 +1148,7 @@ erDiagram
 
 - **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
 - **ai_requests** — One row per LLM request, for the monthly cost limit and the owner's usage screen (C-95). It never stores file contents or the rows sent.
-- **settings** gains two columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd`.
+- **settings** has two more columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd` (5 at the start, from 1 to 100).
 
 ## What comes after this
 

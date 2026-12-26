@@ -8,7 +8,7 @@ import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Supplier {
   id: string;
@@ -67,8 +67,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {(['purchases', 'returns', 'paid', 'balance'] as const).map((k) => (
           <Card key={k} className="text-center">
-            <div className={`text-lg font-bold ${k === 'balance' ? 'text-[var(--color-brand)]' : ''}`} dir="ltr">
-              {data[k]}
+            <div className={`text-lg font-bold ${k === 'balance' ? 'text-[var(--color-brand)]' : ''}`}>
+              <Money v={data[k]} />
             </div>
             <div className="muted text-sm">{t(k)}</div>
           </Card>
@@ -125,8 +125,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
           {data.payments.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className={p.cancelledAt ? 'muted line-through' : ''}>
-                <span dir="ltr" className="font-semibold">
-                  {p.amount}
+                <span className="font-semibold">
+                  <Money v={p.amount} />
                 </span>{' '}
                 · {tM(p.method)} · {fmt(p.paidOn)}
                 {p.reference && <span dir="ltr"> · {p.reference}</span>}
@@ -166,8 +166,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
                   {r.supplierInvoiceNumber && <span className="muted" dir="ltr"> · {r.supplierInvoiceNumber}</span>}
                 </span>
                 <span>
-                  <span dir="ltr" className="font-semibold">
-                    {r.total}
+                  <span className="font-semibold">
+                    <Money v={r.total} />
                   </span>{' '}
                   · {fmt(r.at)}
                 </span>
@@ -184,8 +184,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
               <Link href={`/app/supplier-returns/${r.id}`} className="flex flex-wrap justify-between gap-2 py-2">
                 <span dir="ltr">{r.number}</span>
                 <span>
-                  <span dir="ltr" className="font-semibold">
-                    {r.total}
+                  <span className="font-semibold">
+                    <Money v={r.total} />
                   </span>{' '}
                   · {fmt(r.at)}
                 </span>

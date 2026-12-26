@@ -39,7 +39,7 @@ export default function EmployeesPage() {
         <div className="space-y-2">
           {data?.items.map((e) => (
             <Link key={e.id} href={`/app/employees/${e.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-brand">
                 <div>
                   <div className="font-semibold">{e.name}</div>
                   <div className="muted text-sm" dir="ltr">
@@ -48,14 +48,14 @@ export default function EmployeesPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
                   {e.roles.map((r) => (
-                    <Badge key={r} tone="teal">
+                    <Badge key={r} tone="accent">
                       {tRoles(r)}
                     </Badge>
                   ))}
                   {!e.isActive && <Badge tone="red">{t('inactive')}</Badge>}
                 </div>
                 <div className="muted w-full text-xs">
-                  {t('lastLogin')}: {e.lastLoginAt ? new Date(e.lastLoginAt).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB') : t('never')}
+                  {t('lastLogin')}: {e.lastLoginAt ? new Date(e.lastLoginAt).toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') : t('never')}
                 </div>
               </Card>
             </Link>

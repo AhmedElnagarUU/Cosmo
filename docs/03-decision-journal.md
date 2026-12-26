@@ -34,6 +34,9 @@ timeline
     2026-11-20 : Phases 2 to 9 built
                : First full version ready to test
     2026-12-08 : AI assistance planned
+    2026-12-25 : Platform admin panel built
+               : Reading supplier invoices built
+               : Shortage list built
 ```
 
 ---
@@ -247,6 +250,36 @@ timeline
 - **Alternatives:** An assistant that places orders by itself. Rejected: orders and stock must stay under a person's control. We also noted ideas where simple code is better than an LLM, such as medicine alternatives by active ingredient and strength, and reorder reminders from history.
 - **Trade-off:** A new outside service with a monthly cost, and data leaving our server. This changes J-17's "no outside services" for these features only. To limit it: AI is off until the owner switches it on, there is a monthly cost limit, only the needed text is sent, and every feature works without the LLM.
 - **Still to decide:** the model, chosen by testing on real samples (A-32); building the shortage list without the LLM first (A-33); the cost limit (O-11); and real samples to test with (O-12).
+
+### J-27 · A private panel for the person who runs the platform
+*2026-12-25 · C-98, C-99, builds on C-87 and C-91*
+
+- **Context:** Adding a wholesaler or resetting an owner's password needed a command on the server. The project owner approved a private page for this.
+- **Decision:** A separate panel at `/platform` with its own login: email, password, and a 6-digit code. It can add, stop, turn on, and reset, and it shows counts only.
+- **Why:** This account can stop every business on the platform, so a password alone is not enough. Counts are enough to see if a wholesaler is using Cosmo. Their prices and customers are their own business, and we promised to keep them private.
+- **Alternatives:** A "platform" role inside the normal login. Rejected: one bug in tenant code could then reach every wholesaler. Codes by SMS. Rejected: it needs an outside service, and SMS can be stolen. Creating admins on a screen. Rejected: a stolen session could make a new admin.
+- **Trade-off:** One more secret to keep on the server (`PLATFORM_KEY`), and a lost phone needs a command on the server. A person who knows the admin's email can lock the login for 15 minutes with wrong tries.
+- **Also changed:** The database now refuses changes to `wholesalers` unless platform code makes them. Before, only a missing permission stopped it. The login message is the same for a locked account, unlike the normal login, so nobody can find out which emails exist.
+
+### J-28 · Reading a supplier's invoice: mark, never guess
+*2026-12-25 · C-102, C-103, C-94 to C-97*
+
+- **Context:** Egyptian supplier invoices often show a public price, a discount, and free units next to the cost. A small mistake there changes the cost price and the amount owed to the supplier.
+- **Decision:** The LLM only copies what is printed. Our code does the calculations and marks every value that is missing, wrong, or changed by a discount or free units. Free units count in the quantity, and the amount paid is spread over all units (C-102). The answer fills the form and saves nothing. Pages are read one at a time and added together (C-103).
+- **Why:** Stock then matches the boxes, and the receipt total stays equal to what is owed. The stock manager sees where to look, instead of trusting a clean-looking form.
+- **Alternatives:** Keeping the printed cost and recording free units on a separate line with a cost of zero. Rejected, because the product's cost price would become zero. Saving the reading as a draft in the database. Rejected, because lines without a product cannot be saved there.
+- **Trade-off:** Many invoices have a discount on every line, so many lines ask for a check. After testing on real invoices, we may mark less. Unit costs have two decimals, so a line with free units can be a few piasters away from the printed total.
+- **Still to decide:** the model (A-32), after testing with real invoices from at least three suppliers (O-12).
+
+### J-29 · The shortage list: both steps at once, and code before AI
+*2026-12-25 · A-33, C-93 to C-97*
+
+- **Context:** The plan (J-26) was to build the shortage list without the LLM first, try it on real sheets, and add the LLM later (A-33).
+- **Decision:** The project owner asked to build both steps together. While building, we moved work from the LLM to plain code: code finds the columns of a sheet and reads pasted text. The LLM is needed only for photos and unclear names.
+- **Why:** Code is free, quick, and gives the same answer every time. A pharmacy can paste a WhatsApp message even when AI is off.
+- **When something is not clear, we ask:** A quantity that may be a strength stays empty. A match made by AI is marked "please check", and it is remembered only when the person says it is correct. A wrong medicine that is remembered would come back every time without a warning.
+- **Alternatives:** Letting the LLM read sheets and text too. Rejected: it costs money, and it would not work with AI off.
+- **Trade-off:** The person writes some quantities that a human reader could guess. We also do not know yet how many rows of a real list are found; that needs real samples (O-12).
 
 ## How to add an entry
 

@@ -17,9 +17,11 @@ As a stock manager, I want to record the goods a supplier delivered, so that the
 ### STK-20 Fill a receipt from the supplier's invoice
 As a stock manager, I want to photograph the supplier's invoice and get a filled receipt draft, so that I do not type every line.
 
-- I take a photo or choose a PDF on the receipt page (C-94).
+- I take a photo or choose a photo or PDF on the receipt page (C-94). For an invoice with several pages, I read them one after another (C-103).
 - I get a draft with the invoice number, date, total, and each line: product, quantity, unit cost, batch, and expiry.
-- Unclear values are marked, and I see a warning if the lines do not add up to the invoice total.
+- Unclear values are marked in words, and I see a warning with both numbers if the lines do not add up to the invoice total.
+- Lines with free units or a discount are always marked, because they change the real unit cost (C-102).
+- I cannot confirm while a line has no product or a needed value is missing.
 - A product that is not in the catalog is never created for me. I create it or skip the line.
 - Nothing changes until I check and confirm the receipt, the same as STK-01.
 - The supplier's names for products are remembered for the next invoice (C-97).

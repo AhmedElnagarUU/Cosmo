@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { get, post, type Me } from '@/lib/api';
 import { Card, ErrorBox, Field } from '@/components/ui';
+import { AuthShell } from '@/components/auth-shell';
 
 // Required at first login and after a reset (C-29, C-48). Also used to change a password later.
 export default function ChangePasswordPage() {
@@ -40,7 +41,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
+    <AuthShell>
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <h1 className="text-xl font-bold">{t('title')}</h1>
@@ -64,6 +65,6 @@ export default function ChangePasswordPage() {
           )}
         </form>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

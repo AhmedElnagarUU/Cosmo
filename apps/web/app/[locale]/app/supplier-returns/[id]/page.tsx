@@ -7,7 +7,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface SupplierReturn {
   id: string;
@@ -24,7 +24,7 @@ interface SupplierReturn {
   lines: Array<{ id: string; product: Named; batchNumber: string | null; expiryDate: string | null; stockState: string; quantity: number; costPrice: string }>;
 }
 
-const tone = { waiting_for_owner: 'teal', confirmed: 'green', rejected: 'red' } as const;
+const tone = { waiting_for_owner: 'accent', confirmed: 'green', rejected: 'red' } as const;
 
 // OWN-14: the owner approves or rejects when approval is switched on (C-65)
 export default function SupplierReturnPage({ params }: { params: Promise<{ id: string }> }) {
@@ -85,14 +85,14 @@ export default function SupplierReturnPage({ params }: { params: Promise<{ id: s
                 <span className="muted"> · {t(l.stockState)}</span>
               </span>
               <span>
-                {l.quantity} × <span dir="ltr">{l.costPrice}</span>
+                {l.quantity} × <span><Money v={l.costPrice} /></span>
               </span>
             </li>
           ))}
         </ul>
         <div className="flex justify-between border-t border-[var(--line)] pt-2 font-bold">
           <span>{t('value')}</span>
-          <span dir="ltr">{data.totalValue}</span>
+          <span><Money v={data.totalValue} /></span>
         </div>
       </Card>
       {data.status === 'waiting_for_owner' && isOwner(me) && (

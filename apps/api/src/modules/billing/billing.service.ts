@@ -142,7 +142,8 @@ export async function cancelInvoiceOf(trx: Trx, actor: Actor, orderId: string) {
 
 const changed = (en: string, ar: string) => new AppError(409, 'STATUS_CHANGED', { en, ar });
 
-async function remainingOn(trx: Trx, invoiceId: string) {
+// What is still to be paid. Money already collected and waiting for the accountant is not asked for twice.
+export async function remainingOn(trx: Trx, invoiceId: string) {
   const inv = await trx.selectFrom('invoices').selectAll().where('id', '=', invoiceId).executeTakeFirstOrThrow();
   const waiting = await trx.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount').as('n')).where('invoice_id', '=', invoiceId).where('status', '=', 'waiting').executeTakeFirst();
   return toPiasters(inv.total) - toPiasters(inv.confirmed_paid) - toPiasters(inv.return_credit) - toPiasters(String(waiting?.n ?? '0'));
@@ -157,6 +158,9 @@ export async function recordOfficePayment(
   const inv = await trx.selectFrom('invoices').selectAll().where('id', '=', input.invoiceId).forUpdate().executeTakeFirst();
   if (!inv) throw errors.notFound();
   if (inv.status === 'cancelled' || inv.status === 'paid') throw changed('This invoice has nothing left to pay', 'لا يوجد مبلغ متبقٍ على هذه الفاتورة');
+  // C-80: with invoices made earlier (C-58) there is an invoice before the goods arrive
+  const o = await trx.selectFrom('orders').select('status').where('id', '=', inv.order_id).executeTakeFirstOrThrow();
+  if (o.status !== 'delivered') throw errors.rule({ en: 'This order is not delivered yet. It can be paid after delivery', ar: 'لم يتم تسليم هذا الطلب بعد. يمكن دفعه بعد التسليم' });
   const left = await remainingOn(trx, inv.id);
   if (toPiasters(input.amount) > left) {
     throw errors.rule({ en: `The amount is more than the ${fromPiasters(left)} left`, ar: `المبلغ أكبر من المتبقي ${fromPiasters(left)}` }, { left: fromPiasters(left) });

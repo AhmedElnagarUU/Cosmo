@@ -109,12 +109,14 @@ As a customer, I want a notification inside the app when something happens to my
 ### CUS-17 Order from my shortage list
 As a customer, I want to upload my list of products that ran out, so that I do not have to search for each one.
 
-- I can upload an Excel or CSV sheet, take a photo of a written list, or paste text (C-93).
+- I can upload an Excel or CSV sheet, or paste text (C-93). When AI is on, I can also take a photo of a written list.
 - I can download a ready template with the columns barcode, name, and quantity.
 - At most 200 rows at a time.
 - I see each row as found, choose one, not found, or out of stock.
 - I fix unclear rows, mark must-have products, and add the found rows to my cart.
 - Nothing is ordered until I place the order myself.
+- A match suggested by AI is marked, so I check it.
+- If I refresh the page, my review is still there.
 - Next time, names I confirmed are matched automatically (C-97).
 
 ## Money

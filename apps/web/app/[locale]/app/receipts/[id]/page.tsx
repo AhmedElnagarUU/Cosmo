@@ -2,14 +2,16 @@
 
 import { use, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { fromPiasters, toPiasters } from '@cosmo/shared';
+import { fromPiasters, toPiasters, type ReadingField } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 import { ProductPicker } from '@/components/product-picker';
+import { LineProduct, MarkedField, ReadInvoiceCard, TotalsNote } from '@/components/invoice-reading';
+import { addReading, isMoney, isQuantity, lineState, loadReadingForm, marksOf, namesToRemember, newKey, saveReadingForm, type EditLine, type ReadingInfo } from '@/lib/invoice-reading';
 
 interface Line {
   productId: string;
@@ -33,25 +35,20 @@ interface Receipt {
   confirmedAt: string | null;
   lines: Line[];
 }
-interface EditLine {
-  productId: string;
-  product: Named;
-  trackBatches: boolean;
-  batchNumber: string;
-  expiryDate: string;
-  quantity: string;
-  costPrice: string;
-}
 
 const lineTotal = (l: EditLine) => {
-  if (!/^\d+(\.\d{1,2})?$/.test(l.costPrice) || !/^\d+$/.test(l.quantity)) return 0;
-  return toPiasters(l.costPrice) * Number(l.quantity);
+  if (!isMoney(l.costPrice) || !isQuantity(l.quantity)) return 0;
+  return toPiasters(l.costPrice.trim()) * Number(l.quantity);
 };
 
-// STK-01, STK-02: one receipt for the goods and the supplier's invoice (C-43)
+const lineMarks = (l: EditLine, field: ReadingField) => marksOf(l).filter((p) => p.field === field);
+
+// STK-01, STK-02: one receipt for the goods and the supplier's invoice (C-43).
+// STK-20: the form can be filled from a photo or PDF of the invoice. The person checks it and confirms as usual (C-94).
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('receipts');
+  const tr = useTranslations('invoiceReading');
   const tApp = useTranslations('app');
   const name = useName();
   const fmt = useDateFormat();
@@ -61,16 +58,19 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState('');
   const [lines, setLines] = useState<EditLine[]>([]);
+  const [reading, setReading] = useState<ReadingInfo | null>(null);
+  const [waiting, setWaiting] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!data) return;
-    setInvoiceNumber(data.supplierInvoiceNumber ?? '');
-    setInvoiceDate(data.supplierInvoiceDate ?? '');
+  function showSaved(r: Receipt) {
+    setReading(null);
+    setInvoiceNumber(r.supplierInvoiceNumber ?? '');
+    setInvoiceDate(r.supplierInvoiceDate ?? '');
     setLines(
-      data.lines.map((l) => ({
+      r.lines.map((l) => ({
+        key: newKey(),
         productId: l.productId,
         product: l.product,
         trackBatches: l.trackBatches,
@@ -80,7 +80,27 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         costPrice: l.costPrice,
       })),
     );
+  }
+
+  useEffect(() => {
+    if (!data) return;
+    // A reading that is not confirmed yet comes back after a refresh, with its marks
+    const kept = canEdit && data.status === 'draft' ? loadReadingForm(me.userId, id) : null;
+    if (!kept) {
+      saveReadingForm(me.userId, id, null);
+      showSaved(data);
+      return;
+    }
+    setInvoiceNumber(kept.invoiceNumber);
+    setInvoiceDate(kept.invoiceDate);
+    setLines(kept.lines);
+    setReading(kept.reading);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
+
+  useEffect(() => {
+    if (reading) saveReadingForm(me.userId, id, { invoiceNumber, invoiceDate, lines, reading });
+  }, [reading, invoiceNumber, invoiceDate, lines, me.userId, id]);
 
   const body = () => ({
     supplierInvoiceNumber: invoiceNumber || null,
@@ -90,7 +110,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       batchNumber: l.trackBatches ? l.batchNumber || null : null,
       expiryDate: l.trackBatches ? l.expiryDate || null : null,
       quantity: Number(l.quantity),
-      costPrice: l.costPrice,
+      costPrice: l.costPrice.trim(),
     })),
   });
 
@@ -111,7 +131,29 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   const editable = canEdit && data.status === 'draft';
-  const setLine = (i: number, patchLine: Partial<EditLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patchLine } : l)));
+  // Editing a value also clears what was unclear about it
+  const setLine = (i: number, patchLine: Partial<EditLine>) =>
+    setLines(
+      lines.map((l, j) => {
+        if (j !== i) return l;
+        const problems = l.source?.problems.filter((p) => !(p.field in patchLine) && !(p.code === 'line_total' && 'quantity' in patchLine));
+        return { ...l, ...patchLine, ...(l.source && { source: { ...l.source, ...patchLine.source, problems: patchLine.source?.problems ?? problems! } }) };
+      }),
+    );
+  const marks = (field: ReadingField) => reading?.problems.filter((p) => p.field === field) ?? [];
+  const clearMarks = (field: ReadingField) => setReading((x) => x && { ...x, problems: x.problems.filter((p) => p.field !== field) });
+
+  const states = lines.map(lineState);
+  const count = (state: string) => states.filter((x) => x === state).length;
+  const openLines = states.filter((x) => x !== 'ok').length;
+  const blocked = reading !== null && count('noProduct') + count('incomplete') > 0;
+  // A draft can wait for its batches, but not for its products and numbers
+  const cannotSave = reading !== null && lines.some((l) => !l.productId || !isQuantity(l.quantity) || !isMoney(l.costPrice));
+  function goToNextLine() {
+    const line = document.getElementById(`line-${lines[states.findIndex((x) => x !== 'ok')]?.key}`);
+    line?.scrollIntoView({ block: 'center' });
+    line?.focus({ preventScroll: true });
+  }
 
   return (
     <div className="space-y-4">
@@ -121,74 +163,205 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       <ErrorBox error={actionError} />
       {saved && data.status === 'draft' && <p className="text-sm text-green-700">{t('saved')}</p>}
 
-      <Card className="grid gap-3 md:grid-cols-2">
-        <Field label={t('invoiceNumber')} dir="ltr" disabled={!editable} value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
-        <Field label={t('invoiceDate')} type="date" disabled={!editable} value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
-      </Card>
+      {editable && (
+        <ReadInvoiceCard
+          receiptId={id}
+          pages={reading?.pages ?? 0}
+          typedLines={reading ? 0 : lines.length}
+          lineCount={lines.length}
+          onBusy={setWaiting}
+          onRead={(r, replace) => {
+            const next = addReading({ invoiceNumber, invoiceDate, lines, reading }, r, replace);
+            setInvoiceNumber(next.invoiceNumber);
+            setInvoiceDate(next.invoiceDate);
+            setLines(next.lines);
+            setReading(next.reading);
+            setSaved(false);
+          }}
+        />
+      )}
 
-      <Card className="space-y-3">
-        <h2 className="font-bold">{t('lines')}</h2>
-        {editable && (
-          <ProductPicker
-            placeholder={t('search')}
-            onPick={(p) =>
-              setLines([
-                ...lines,
-                { productId: p.id, product: p, trackBatches: p.trackBatches ?? true, batchNumber: '', expiryDate: '', quantity: '', costPrice: p.costPrice ?? '' },
-              ])
-            }
+      {editable && reading && (
+        <Card className="space-y-3">
+          <h2 className="font-bold">{tr('reviewTitle')}</h2>
+          <p className="text-sm">{tr('reviewHelp')}</p>
+          <TotalsNote reading={reading} lines={lines} />
+          {reading.matchingUnavailable && count('noProduct') > 0 && <p className="rounded-2xl bg-[var(--soft-blue)] p-3 text-sm">{tr('matchingUnavailable')}</p>}
+          <div className="flex flex-wrap gap-2">
+            {reading.pages > 1 && <Badge>{tr('pages', { count: reading.pages })}</Badge>}
+            <Badge>{tr('lines', { count: lines.length })}</Badge>
+            {count('noProduct') > 0 && <Badge tone="red">{tr('noProduct', { count: count('noProduct') })}</Badge>}
+            {count('incomplete') > 0 && <Badge tone="red">{tr('incomplete', { count: count('incomplete') })}</Badge>}
+            {count('check') > 0 && <Badge tone="accent">{tr('toCheck', { count: count('check') })}</Badge>}
+            {openLines === 0 && <Badge tone="green">{tr('allClear')}</Badge>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {openLines > 0 && (
+              <button type="button" className="btn btn-primary" onClick={goToNextLine}>
+                {tr('nextLine')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={waiting}
+              onClick={() => {
+                if (!confirm(tr('startAgainQuestion'))) return;
+                saveReadingForm(me.userId, id, null);
+                showSaved(data);
+              }}
+            >
+              {tr('startAgain')}
+            </button>
+          </div>
+          <p className="muted text-xs">{tr('keptHere')}</p>
+        </Card>
+      )}
+
+      {/* While an invoice is being read, nothing is typed that the reading would replace */}
+      <fieldset disabled={waiting} className="min-w-0 space-y-4 disabled:opacity-60">
+        <Card className="grid gap-3 md:grid-cols-2">
+          <MarkedField
+            label={t('invoiceNumber')}
+            dir="ltr"
+            disabled={!editable}
+            marks={marks('invoiceNumber')}
+            value={invoiceNumber}
+            onChange={(e) => {
+              setInvoiceNumber(e.target.value);
+              clearMarks('invoiceNumber');
+            }}
           />
-        )}
-        <div className="space-y-3">
-          {lines.map((l, i) => (
-            <div key={i} className="space-y-2 rounded-lg border border-[var(--line)] p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{name(l.product)}</span>
-                {editable && (
-                  <button type="button" className="text-sm text-red-700 underline" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
-                    {t('remove')}
+          <MarkedField
+            label={t('invoiceDate')}
+            type="date"
+            disabled={!editable}
+            marks={marks('invoiceDate')}
+            value={invoiceDate}
+            onChange={(e) => {
+              setInvoiceDate(e.target.value);
+              clearMarks('invoiceDate');
+            }}
+          />
+          {editable && reading && (
+            <MarkedField
+              label={tr('totalOnInvoice')}
+              hint={tr('totalHint')}
+              dir="ltr"
+              inputMode="decimal"
+              marks={marks('total')}
+              value={reading.total}
+              onChange={(e) => {
+                const total = e.target.value;
+                setReading((x) => x && { ...x, total });
+                clearMarks('total');
+              }}
+            />
+          )}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-bold">{t('lines')}</h2>
+          {editable && (
+            <ProductPicker
+              placeholder={t('search')}
+              onPick={(p) =>
+                setLines([
+                  ...lines,
+                  { key: newKey(), productId: p.id, product: p, trackBatches: p.trackBatches ?? true, batchNumber: '', expiryDate: '', quantity: '', costPrice: p.costPrice ?? '' },
+                ])
+              }
+            />
+          )}
+          <div className="space-y-3">
+            {lines.map((l, i) => (
+              <div key={l.key} id={`line-${l.key}`} tabIndex={-1} className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+                {l.source ? (
+                  <LineProduct
+                    line={l}
+                    onPick={(p) =>
+                      setLine(i, {
+                        productId: p.id,
+                        product: p,
+                        strength: p.strength,
+                        trackBatches: p.trackBatches ?? true,
+                        // Another product has its own batches, so that mark does not count any more
+                          source: { ...l.source!, via: 'person', problems: l.source!.problems.filter((x) => x.code !== 'batch_differs') },
+                      })
+                    }
+                    onSkip={() => setLines(lines.filter((_, j) => j !== i))}
+                  />
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{name(l.product)}</span>
+                    {editable && (
+                      <button type="button" className="text-sm text-red-700 underline dark:text-red-300" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+                        {t('remove')}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className={`grid gap-2 md:grid-cols-4 ${l.source ? 'min-[22rem]:grid-cols-2' : 'grid-cols-2'}`}>
+                  {l.trackBatches ? (
+                    <>
+                      <MarkedField label={t('batch')} dir="ltr" marks={lineMarks(l, 'batchNumber')} disabled={!editable} value={l.batchNumber} onChange={(e) => setLine(i, { batchNumber: e.target.value })} />
+                      <MarkedField label={t('expiry')} type="date" marks={lineMarks(l, 'expiryDate')} disabled={!editable} value={l.expiryDate} onChange={(e) => setLine(i, { expiryDate: e.target.value })} />
+                    </>
+                  ) : (
+                    <p className={`muted self-center text-sm ${l.source ? 'min-[22rem]:col-span-2' : 'col-span-2'}`}>{t('noBatchNeeded')}</p>
+                  )}
+                  <MarkedField label={t('quantity')} type="number" min={1} marks={lineMarks(l, 'quantity')} disabled={!editable} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
+                  <MarkedField label={t('cost')} dir="ltr" inputMode="decimal" marks={lineMarks(l, 'costPrice')} disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
+                </div>
+                <div className="muted text-end text-sm">
+                  {t('lineTotal')}: <span><Money v={fromPiasters(lineTotal(l))} /></span>
+                </div>
+                {l.source && states[i] === 'check' && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary w-full sm:w-auto"
+                    onClick={() => setLine(i, { source: { ...l.source!, via: l.source!.via === 'ai' ? 'person' : l.source!.via, problems: [] } })}
+                  >
+                    {tr('lineChecked')}
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                {l.trackBatches ? (
-                  <>
-                    <Field label={t('batch')} dir="ltr" disabled={!editable} value={l.batchNumber} onChange={(e) => setLine(i, { batchNumber: e.target.value })} />
-                    <Field label={t('expiry')} type="date" disabled={!editable} value={l.expiryDate} onChange={(e) => setLine(i, { expiryDate: e.target.value })} />
-                  </>
-                ) : (
-                  <p className="muted col-span-2 self-center text-sm">{t('noBatchNeeded')}</p>
-                )}
-                <Field label={t('quantity')} type="number" min={1} disabled={!editable} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-                <Field label={t('cost')} dir="ltr" inputMode="decimal" disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
-              </div>
-              <div className="muted text-end text-sm">
-                {t('lineTotal')}: <span dir="ltr">{fromPiasters(lineTotal(l))}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-between border-t border-[var(--line)] pt-2 text-lg font-bold">
-          <span>{t('total')}</span>
-          <span dir="ltr">{editable ? fromPiasters(lines.reduce((s, l) => s + lineTotal(l), 0)) : data.totalAmount}</span>
-        </div>
-      </Card>
+            ))}
+          </div>
+          <div className="flex justify-between border-t border-[var(--line)] pt-2 text-lg font-bold">
+            <span>{t('total')}</span>
+            <span dir="ltr">{editable ? fromPiasters(lines.reduce((s, l) => s + lineTotal(l), 0)) : data.totalAmount}</span>
+          </div>
+          {editable && reading && <TotalsNote reading={reading} lines={lines} />}
+        </Card>
+      </fieldset>
 
       {editable ? (
         <Card className="space-y-3">
+          {reading && <p className="font-semibold">{tr('confirmHelp')}</p>}
           <p className="muted text-sm">{t('confirmHelp')}</p>
+          {blocked && (
+            <p id="confirm-blocked" className="rounded-2xl bg-[var(--soft-red)] p-3 text-sm">
+              {tr('blockedConfirm')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => run(() => patch<Receipt>(`/receipts/${id}`, body()))}>
+            <button type="button" className="btn btn-secondary" disabled={busy || waiting || cannotSave} onClick={() => run(() => patch<Receipt>(`/receipts/${id}`, body()))}>
               {t('saveDraft')}
             </button>
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy || lines.length === 0}
+              disabled={busy || waiting || blocked || lines.length === 0}
+              aria-describedby={blocked ? 'confirm-blocked' : undefined}
               onClick={() =>
                 run(async () => {
                   await patch<Receipt>(`/receipts/${id}`, body());
-                  return post<Receipt>(`/receipts/${id}/confirm`);
+                  const names = namesToRemember(lines);
+                  const done = await post<Receipt>(`/receipts/${id}/confirm`, names.length ? { names } : undefined);
+                  saveReadingForm(me.userId, id, null);
+                  setReading(null);
+                  return done;
                 })
               }
             >

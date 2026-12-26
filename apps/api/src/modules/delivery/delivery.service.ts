@@ -276,11 +276,12 @@ export async function failStop(trx: Trx, ctx: AuthContext, stopId: string, input
 export async function amountToCollect(trx: Trx, orderId: string) {
   const o = await trx.selectFrom('orders').select(['total', 'payment_choice']).where('id', '=', orderId).executeTakeFirstOrThrow();
   if (o.payment_choice === 'credit') return 0;
-  const refused = await trx
+  // Refused at the door, and goods returned later that already reduced the invoice (C-69)
+  const returned = await trx
     .selectFrom('customer_returns')
-    .select((eb) => eb.fn.sum<string>('credit_amount').as('n'))
+    .select((eb) => eb.fn.sum<string>(eb.case().when('source', '=', 'at_the_door').then(eb.ref('credit_amount')).else(eb.ref('applied_to_invoice')).end()).as('n'))
     .where('order_id', '=', orderId)
-    .where('source', '=', 'at_the_door')
+    .where((eb) => eb.or([eb('source', '=', 'at_the_door'), eb('status', '=', 'completed')]))
     .executeTakeFirst();
   const paid = await trx
     .selectFrom('payments')
@@ -288,7 +289,7 @@ export async function amountToCollect(trx: Trx, orderId: string) {
     .where('order_id', '=', orderId)
     .where('status', 'in', ['waiting', 'confirmed'])
     .executeTakeFirst();
-  return toPiasters(o.total) - toPiasters(String(refused?.n ?? '0')) - toPiasters(String(paid?.n ?? '0'));
+  return toPiasters(o.total) - toPiasters(String(returned?.n ?? '0')) - toPiasters(String(paid?.n ?? '0'));
 }
 
 // DEL-05: the payment waits for the accountant (C-27)

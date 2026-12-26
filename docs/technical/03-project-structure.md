@@ -65,14 +65,16 @@ cosmo/
 │   │   ├── lib/api/             The only place that sends requests to the backend
 │   │   └── messages/            Arabic and English texts
 │   │
-│   └── api/                     Express backend
-│       ├── src/
-│       │   ├── core/            Things every module uses
-│       │   ├── modules/         One folder per business module
-│       │   ├── jobs/            Background jobs
-│       │   └── server.ts        Starts the app
-│       ├── migrations/          Numbered SQL files that create and change tables
-│       └── tests/               API tests against a real database
+│   ├── api/                     Express backend
+│   │   ├── src/
+│   │   │   ├── core/            Things every module uses
+│   │   │   ├── modules/         One folder per business module
+│   │   │   ├── jobs/            Background jobs
+│   │   │   └── server.ts        Starts the app
+│   │   ├── migrations/          Numbered SQL files that create and change tables
+│   │   └── tests/               API tests against a real database
+│   │
+│   └── e2e/                     Browser tests of the whole app, see 05-testing.md
 │
 ├── packages/
 │   └── shared/
@@ -123,7 +125,7 @@ Each business area is one **module**. Each module is built in the phase shown.
 | billing | Invoices, payments, statements | 7 |
 | returns | Customer returns and refunds | 8 |
 | reports | Dashboard, activity screen, reports | 9 |
-| platform | Creating wholesaler workspaces | 1 |
+| platform | Creating wholesaler workspaces, and the platform admin panel | 1 and 13 |
 
 ### Inside one module
 

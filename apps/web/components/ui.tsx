@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode, InputHTMLAttributes } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { usePathname } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
 
 export function Field({
@@ -35,23 +36,47 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <div className={`card p-4 ${className}`}>{children}</div>;
 }
 
-export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+// On a phone the top bar already shows the section name, so a section's first page hides this title.
+// keep shows it anyway, when it says more than the section name.
+export function PageTitle({ children, action, keep = false }: { children: ReactNode; action?: ReactNode; keep?: boolean }) {
+  const pathname = usePathname();
+  const inTopBar = !keep && /^\/app\/[^/]+$/.test(pathname);
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-bold">{children}</h1>
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${inTopBar && !action ? 'max-md:contents md:mb-4' : 'mb-4'}`}>
+      <h1 className={`text-xl font-bold ${inTopBar ? 'max-md:sr-only print:not-sr-only' : ''}`}>{children}</h1>
       {action}
     </div>
   );
 }
 
-export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'green' | 'red' | 'teal' }) {
+export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'green' | 'red' | 'accent' | 'blue' }) {
   const tones = {
-    gray: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200',
+    gray: 'bg-[var(--line)] text-[var(--text)]',
     green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100',
     red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100',
-    teal: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-100',
+    accent: 'bg-[var(--soft-peach)] text-[var(--text)]',
+    blue: 'bg-[var(--soft-blue)] text-[var(--text)]',
   };
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+}
+
+// An amount in Egyptian pounds. The number keeps its own direction, so a minus sign stays on the left.
+export function Money({ v, minus = false }: { v: string | number; minus?: boolean }) {
+  const ar = useLocale() === 'ar';
+  const number = <bdi dir="ltr">{minus ? `−${v}` : v}</bdi>;
+  return <span className="whitespace-nowrap">{ar ? <>{number} ج.م</> : <>EGP {number}</>}</span>;
+}
+
+// Short details with dots between them. Each part is isolated, so "500 mg · 20 قرص" is never mixed up in Arabic.
+export function Meta({ items }: { items: Array<string | null | undefined | false> }) {
+  return items
+    .filter((x): x is string => !!x)
+    .map((x, i) => (
+      <span key={i}>
+        {i > 0 && ' · '}
+        <bdi>{x}</bdi>
+      </span>
+    ));
 }
 
 export function Loading() {
