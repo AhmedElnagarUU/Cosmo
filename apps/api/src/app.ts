@@ -1,7 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import type { AiClient } from './core/ai';
 import type { Db } from './core/db';
+import { AI_FILE_PATH } from './core/ai-file';
+import { config } from './core/config';
 import { loadSession } from './core/auth';
 import { errorHandler, language, notFoundHandler, sameOrigin } from './core/http';
 import { authRoutes } from './modules/auth/auth.routes';
@@ -18,13 +21,15 @@ import { preparationRoutes } from './modules/preparation/preparation.routes';
 import { deliveryRoutes } from './modules/delivery/delivery.routes';
 import { billingRoutes } from './modules/billing/billing.routes';
 import { returnRoutes } from './modules/returns/returns.routes';
-import { imageRoutes } from './modules/images/images.routes';
-import { platformRoutes } from './modules/platform/platform.routes';
 import { reportRoutes } from './modules/reports/reports.routes';
+import { platformRoutes } from './modules/platform/platform.routes';
+import { aiRoutes } from './modules/ai/ai.routes';
+import { SHORTAGE_PATHS, shortageListRoutes } from './modules/shortage-lists/shortage-lists.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
-export function createApp(db: Db, platformDb?: Db) {
+// ai is null when the server has no key: everything then works without the LLM (C-95)
+export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -32,10 +37,17 @@ export function createApp(db: Db, platformDb?: Db) {
   // Small bodies everywhere, except a product import, which carries up to 2,000 rows
   const smallJson = express.json({ limit: '100kb' });
   const importJson = express.json({ limit: IMPORT_BODY_LIMIT });
-  app.use((req, res, next) => (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next));
+  app.use((req, res, next) => {
+    // Photos and invoices are read by their own route, after the login check (core/ai-file.ts)
+    if (AI_FILE_PATH.test(req.path)) return next();
+    // 200 rows of a shortage list, also read by their own route
+    if (SHORTAGE_PATHS.test(req.path)) return next();
+    return (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next);
+  });
   app.use(cookieParser());
   app.use((_req, res, next) => {
     res.locals.db = db;
+    res.locals.ai = ai;
     next();
   });
   app.use(language);
@@ -46,8 +58,8 @@ export function createApp(db: Db, platformDb?: Db) {
 
   const api = express.Router();
   api.use(sameOrigin);
-  // Our own admin panel: its own login, its own cookie, and its own database user
-  if (platformDb) api.use('/platform', platformRoutes(platformDb));
+  // Before loadSession: a wholesaler's session means nothing here. Without a key the panel does not exist.
+  api.use('/platform', platformKey ? platformRoutes(platformKey) : notFoundHandler);
   api.use(loadSession(db));
   api.use(authRoutes());
   api.use(settingsRoutes());
@@ -56,7 +68,6 @@ export function createApp(db: Db, platformDb?: Db) {
   api.use(notificationRoutes());
   api.use(productSheetRoutes());
   api.use(catalogRoutes());
-  api.use(imageRoutes());
   api.use(stockRoutes());
   api.use(supplierRoutes());
   api.use(orderRoutes());
@@ -65,6 +76,8 @@ export function createApp(db: Db, platformDb?: Db) {
   api.use(billingRoutes());
   api.use(returnRoutes());
   api.use(reportRoutes());
+  api.use(aiRoutes());
+  api.use(shortageListRoutes());
   api.use(notFoundHandler);
 
   app.use('/api/v1', api);

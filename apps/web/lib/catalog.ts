@@ -31,14 +31,8 @@ export interface ExtraField extends Named {
   shownToCustomers: boolean;
   isActive: boolean;
 }
-// Ready-made paths for <img src>
-export interface ImageUrls {
-  large: string;
-  small: string;
-}
 export interface Product extends Named {
   id: string;
-  image: ImageUrls | null;
   productType: 'medicine' | 'cosmetic';
   barcode: string | null;
   brandId: string;
@@ -80,5 +74,5 @@ export function useName() {
 export function useDateFormat() {
   const locale = useLocale();
   return (iso: string, withTime = false) =>
-    new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB', withTime ? undefined : { dateStyle: 'medium' });
+    new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', withTime ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'medium' });
 }

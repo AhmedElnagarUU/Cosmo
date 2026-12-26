@@ -6,7 +6,7 @@ import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { receiveCustomerReturn } from '../stock/stock.service';
-import { invoiceOf, recalcInvoice } from '../billing/billing.service';
+import { invoiceOf, recalcInvoice, remainingOn } from '../billing/billing.service';
 import { unitCredit } from '../delivery/delivery.service';
 
 // Customer returns and refunds (docs/workflows/06-returns.md)
@@ -102,9 +102,10 @@ export async function checkReturn(trx: Trx, ctx: AuthContext, id: string, condit
   let applied = toPiasters(r.applied_to_invoice);
   let leftOver = 0;
   if (r.source === 'normal' && r.invoice_id) {
-    // The return first reduces what is still unpaid on its invoice (C-69)
-    const inv = await trx.selectFrom('invoices').selectAll().where('id', '=', r.invoice_id).forUpdate().executeTakeFirstOrThrow();
-    const unpaid = Math.max(0, toPiasters(inv.total) - toPiasters(inv.confirmed_paid) - toPiasters(inv.return_credit));
+    // The return first reduces what is still unpaid on its invoice (C-69).
+    // A payment that waits for the accountant counts as paid: the customer already gave that money.
+    await trx.selectFrom('invoices').select('id').where('id', '=', r.invoice_id).forUpdate().executeTakeFirstOrThrow();
+    const unpaid = Math.max(0, await remainingOn(trx, r.invoice_id));
     applied = Math.min(unpaid, toPiasters(r.credit_amount));
     leftOver = toPiasters(r.credit_amount) - applied;
   }

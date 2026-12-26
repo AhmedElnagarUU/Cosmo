@@ -196,7 +196,7 @@ export default function ImportProductsPage() {
       <ol className="flex flex-wrap gap-2 text-sm">
         {stepNames.map((s, i) => (
           <li key={s}>
-            <Badge tone={i === stepIndex ? 'teal' : 'gray'}>
+            <Badge tone={i === stepIndex ? 'accent' : 'gray'}>
               {i + 1}. {t(s)}
             </Badge>
           </li>
@@ -344,7 +344,7 @@ export default function ImportProductsPage() {
               {(
                 [
                   ['toAdd', report.counts.added, 'green'],
-                  ['toUpdate', report.counts.updated, 'teal'],
+                  ['toUpdate', report.counts.updated, 'accent'],
                   ['exists', report.counts.exists, 'gray'],
                   ['withProblems', report.counts.problems, report.counts.problems ? 'red' : 'gray'],
                 ] as const

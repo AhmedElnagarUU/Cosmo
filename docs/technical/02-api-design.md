@@ -223,7 +223,8 @@ Built in phase 3.
 | GET, PATCH | /suppliers/{id} | O, K | Reads or edits a supplier, with their balance | ACC-10 |
 | POST | /receipts | O, K | Starts a receipt as a draft | STK-01 |
 | PATCH | /receipts/{id} | O, K | Edits a draft: lines, batches, expiry dates, supplier invoice number and total (C-43) | STK-01, STK-02 |
-| POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75) | STK-01 |
+| POST | /receipts/{id}/read-invoice | O, K | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
+| POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
 | GET | /receipts | O, K, A | Lists receipts | |
 | POST | /supplier-returns | O, K | Records a supplier return with its lines and reason. If approval is on, the stock is held and the owner is asked. If it is off, it is confirmed at once and the owner gets an alert (C-65) | STK-19 |
 | POST | /supplier-returns/{id}/approve | O | Approves and confirms it | OWN-14 |
@@ -242,8 +243,8 @@ Built in phase 4.
 |---|---|---|---|---|
 | POST | /orders/preview | C, S | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything | CUS-05 |
 | POST | /orders | C, S | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
-| GET | /orders | Employees, C | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
-| GET | /orders/{id} | Employees, C | One order, with its lines, quantity changes, and status history | CUS-09 |
+| GET | /orders | O, S, K, M, A, C | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
+| GET | /orders/{id} | O, S, K, M, A, C | One order, with its lines, quantity changes, and status history | CUS-09 |
 | POST | /orders/{id}/accept | O, K | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39) | STK-04, STK-18 |
 | POST | /orders/{id}/reject | O, K | Rejects with a reason the customer sees (C-24) | STK-05 |
 | POST | /orders/{id}/answer | C | The customer answers a change: `accept_change` or `cancel` (C-39) | CUS-15 |
@@ -372,10 +373,10 @@ Built in phase 8.
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | POST | /returns | O, S, K | Starts a return from an order, with lines and a reason (C-62) | SAL-05 |
-| GET | /returns | Employees, C | Lists returns. A customer sees only their own | CUS-13 |
-| GET | /returns/{id} | Employees, C | One return with its lines and credit | CUS-13 |
+| GET | /returns | O, S, K, A, C | Lists returns. A customer sees only their own | CUS-13 |
+| GET | /returns/{id} | O, S, K, A, C | One return with its lines and credit | CUS-13 |
 | POST | /returns/{id}/check | O, K | Sets each line as sellable or damaged and completes the return. Stock and credit are applied (C-60) | STK-13 |
-| POST | /returns/{id}/cancel | O, K | Cancels a return whose goods never arrived | |
+| POST | /returns/{id}/cancel | O, S, K | Cancels a return whose goods never arrived | |
 | POST | /returns/{id}/left-over | O, A | For a paid invoice, chooses money back or keep as credit (C-69) | ACC-13 |
 | POST | /returns/{id}/refund | O, A | Records the money paid back. Alerts the owner | ACC-13 |
 
@@ -398,41 +399,51 @@ Built in phase 9. Notifications are used from phase 1.
 
 ## 13. Platform administration
 
-These are used by us, the platform team, not by wholesalers (C-98). They have their own login and cookie. See [Security](04-security.md). `platform:create-wholesaler`, `platform:reset-owner-password`, and `platform:admin` also exist as command-line scripts on the server.
+Built in phase 13. These are used by the person who runs the platform, not by wholesalers. See the [Platform admin panel](../sub-plans/13-platform-admin-panel.md).
+
+They have their own login and their own cookie. The session of a wholesaler's owner, employee, or customer is refused here with 401, and a platform session is refused everywhere else. Without `PLATFORM_KEY` on the server, every path here answers 404.
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | /platform/login, /platform/logout | Email, password, and a code from the authenticator app |
-| GET | /platform/me | Who is logged in |
-| GET | /platform/dashboard | Numbers of wholesalers, pharmacies, products, and suggestions |
-| GET, POST | /platform/wholesalers | Lists wholesalers. Creates one with its settings and owner account |
-| GET, PATCH | /platform/wholesalers/{id} | Details with counts and owners. Changes the name and contacts |
-| POST | /platform/wholesalers/{id}/stop, /start | Stops or starts a wholesaler, with all its employees and pharmacies |
-| POST | /platform/wholesalers/{id}/owners/{userId}/reset-password | A new temporary password (C-87) |
-| GET | /platform/pharmacies, /platform/products | Of every wholesaler, or of one with `wholesalerId`. Read only |
-| GET, POST | /platform/suggestions | Lists and adds suggestions (C-99) |
-| PATCH | /platform/suggestions/{id} | Changes the names, hides, or shows |
-| PUT, DELETE | /platform/suggestions/{id}/image | Uploads or removes the image. The body is the file itself |
-| GET | /platform/images/{id}/{size} | `large` or `small` |
-| GET | /platform/activity | What was done in the panel |
+| POST | /platform/login | Email, password, and 6-digit code. One message for every failure |
+| POST | /platform/logout | Ends the session |
+| GET | /platform/me | Name, email, and whether the password must be changed |
+| POST | /platform/change-password | Sets a new password and ends the other sessions |
+| GET | /platform/wholesalers | List with counts. Filters: `q` (name or login code), `status` (`all`, `active`, `stopped`) |
+| POST | /platform/wholesalers | Creates a wholesaler, its settings with defaults, and its owner account, all or nothing. Returns the temporary password once |
+| GET | /platform/wholesalers/{id} | One wholesaler with its counts, and its owners' names and phone numbers |
+| POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler: everyone is logged out and nobody can log in. Data is kept |
+| POST | /platform/wholesalers/{id}/activate | Turns it on again |
+| POST | /platform/wholesalers/{id}/reset-owner-password | Sets a temporary password for the owner in `ownerId`. Returns it once (C-87) |
+| GET | /platform/activity | What platform admins did, newest first |
 
-For wholesalers: `GET /product-suggestions` searches the suggestions, `POST /products` accepts `suggestionId`, `PUT` and `DELETE /products/{id}/image` manage the wholesaler's own picture, and `GET /images/{id}/{size}` returns one.
+No answer ever holds prices, money, customers, products, orders, or invoices (C-99).
+
+The commands `platform:create-wholesaler` and `platform:reset-owner-password` still work on the server. Admins are made only there, with `platform:create-admin` and `platform:reset-admin` (C-98).
 
 ---
 
-## Planned: AI assistance (phases 11 and 12)
+## 14. Shortage lists and AI
 
-Not built yet. See [AI assistance](../workflows/11-ai-assistance.md).
+Built in phase 11. See [AI assistance](../workflows/11-ai-assistance.md).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /shortage-lists/match | C, S | Takes the rows (text) of a sheet and returns each row as found, choose one, not found, or out of stock. Adds nothing to any cart | CUS-17, SAL-06 |
-| POST | /shortage-lists/match-image | C, S | The same for a photo or pasted text. Only when AI is on (C-95) | CUS-17 |
-| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17 |
-| POST | /receipts/{id}/read-invoice | O, K | Reads a photo or PDF and fills the draft receipt. Nothing is confirmed (C-94) | STK-20 |
-| GET | /ai/usage | O | This month's AI use and cost per feature | OWN-16 |
+| POST | /shortage-lists/match | C, S | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-image | C, S | The same for a photo. When AI is off, not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
+| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
+| GET | /ai/status | C, S, K | Whether AI can help now, and why not. No cost | CUS-17 |
+| GET | /ai/usage | O | This month's number of requests and cost per feature, the limit, and whether the server has a key | OWN-16 |
 
-The AI switch and monthly limit are two new fields in `PATCH /settings`.
+- S must send `customerId`. For C it always comes from the session.
+- No answer has a price or a stock number. None of these requests creates an order.
+- Pasted text is read on the device and sent to `/shortage-lists/match` as rows.
+- When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `off`, `not_configured`, `over_limit`, or `failed`. The rows still come back.
+- The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the role check.
+- Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos in 10 minutes.
+- The AI switch and monthly limit are `aiEnabled` and `aiMonthlyLimitUsd` in `PATCH /settings`.
+
+Reading a supplier's invoice (`/receipts/{id}/read-invoice`) is with the other receipt requests: see [Suppliers](#6-suppliers).
 
 ## Background jobs
 
@@ -467,9 +478,10 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Invoices and payments | 9 |
 | Returns and refunds | 7 |
 | Dashboard, reports, notifications | 10 |
-| Platform administration | 2 |
+| Shortage lists and AI | 5 |
+| Platform administration | 11 |
 
-About **120 requests**. Each one belongs to one build phase, so they are built a few at a time.
+About **135 requests**. Each one belongs to one build phase, so they are built a few at a time.
 
 ## What comes after this
 

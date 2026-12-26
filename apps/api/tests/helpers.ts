@@ -1,6 +1,7 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { createApp } from '../src/app';
+import type { AiAnswer, AiClient, AiQuestion } from '../src/core/ai';
 import { createDb, type Db } from '../src/core/db';
 import { createWholesaler } from '../src/modules/platform/platform.service';
 
@@ -12,16 +13,18 @@ export function uniquePhone(): string {
   return '010' + String(Date.now() % 100000).padStart(5, '0').slice(0, 5) + String(counter).padStart(3, '0');
 }
 
-export function setup() {
+export function setup(ai: AiClient | null = null) {
   const db: Db = createDb(process.env.DATABASE_URL!);
   const ownerDb: Db = createDb(process.env.MIGRATION_DATABASE_URL!);
-  const platformDb: Db = createDb(process.env.PLATFORM_DATABASE_URL!);
-  const app: Express = createApp(db, platformDb);
-  return { db, ownerDb, platformDb, app };
+  const app: Express = createApp(db, ai);
+  return { db, ownerDb, app };
 }
 
+// The app itself, or the address of a running one (the browser tests in apps/e2e use that)
+export type App = Express | string;
+
 // A logged-in browser: keeps its cookie and always sends our Origin header
-export function client(app: Express) {
+export function client(app: App) {
   const agent = request.agent(app);
   const withOrigin = <T extends request.Test>(t: T) => t.set('Origin', ORIGIN).set('Accept-Language', 'en');
   return {
@@ -38,7 +41,7 @@ export type Client = ReturnType<typeof client>;
 export const NEW_PASSWORD = 'a-good-password-1';
 
 // Logs in with a temporary password and changes it, like a person on the first day
-export async function firstLogin(app: Express, loginCode: string, phone: string, temporaryPassword: string) {
+export async function firstLogin(app: App, loginCode: string, phone: string, temporaryPassword: string) {
   const c = client(app);
   const login = await c.post('/api/v1/auth/login', { loginCode, phone, password: temporaryPassword });
   if (login.status !== 200) throw new Error('login failed: ' + JSON.stringify(login.body));
@@ -48,11 +51,26 @@ export async function firstLogin(app: Express, loginCode: string, phone: string,
 }
 
 let codeCounter = 0;
-export async function newWholesaler(ownerDb: Db, app: Express) {
+export async function newWholesaler(ownerDb: Db, app: App) {
   codeCounter += 1;
-  const loginCode = `test-${Date.now() % 100000}-${codeCounter}`;
+  // The browser tests run in more than one process
+  const loginCode = `test-${process.pid}-${Date.now() % 100000}-${codeCounter}`;
   const ownerPhone = uniquePhone();
   const w = await createWholesaler(ownerDb, { name: 'Test ' + loginCode, loginCode, ownerName: 'Owner', ownerPhone });
   const owner = await firstLogin(app, loginCode, ownerPhone, w.temporaryPassword);
-  return { ...w, owner };
+  return { ...w, ownerPhone, owner };
+}
+
+// Stands in for the LLM. `reply` gets each question and returns the output, null for an unusable answer, or throws.
+export function fakeAi(reply: (q: AiQuestion<unknown>) => unknown, costUsd = 0.01) {
+  const asked: Array<AiQuestion<unknown>> = [];
+  const ai: AiClient = {
+    model: 'fake-model',
+    async ask<T>(q: AiQuestion<T>): Promise<AiAnswer<T>> {
+      asked.push(q);
+      const output = reply(q);
+      return { model: 'fake-model', inputTokens: 100, outputTokens: 50, costUsd, output: output === null ? null : q.schema.parse(output) };
+    },
+  };
+  return { ai, asked };
 }

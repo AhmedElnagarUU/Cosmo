@@ -3,15 +3,12 @@
 import { use, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { api, get, patch, post } from '@/lib/api';
-import { uploadImage } from '@/lib/upload';
+import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
-import { ProductImage } from '@/components/product-image';
-import { ImageInput } from '@/components/image-input';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
 
 interface Batch {
@@ -46,10 +43,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export default function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ imageError?: string }> }) {
+export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  // Set by the "add product" page when the product was saved but its image was not
-  const { imageError } = use(searchParams);
   const t = useTranslations('products');
   const tApp = useTranslations('app');
   const tMove = useTranslations('movement');
@@ -72,8 +67,6 @@ export default function ProductPage({ params, searchParams }: { params: Promise<
   const [section, setSection] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [notSaved, setNotSaved] = useState(imageError === '1');
 
   async function run(name: string, fn: () => Promise<unknown>) {
     setBusy(true);
@@ -102,7 +95,7 @@ export default function ProductPage({ params, searchParams }: { params: Promise<
       <PageTitle>{name(p)}</PageTitle>
       <div className="flex flex-wrap gap-1">
         <Badge>{t(p.productType)}</Badge>
-        {p.keepCold && <Badge tone="teal">❄ {t('keepCold')}</Badge>}
+        {p.keepCold && <Badge tone="accent">❄ {t('keepCold')}</Badge>}
         <OfferBadge offer={p.offer} />
         {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
       </div>
@@ -117,52 +110,6 @@ export default function ProductPage({ params, searchParams }: { params: Promise<
           ))}
         </div>
       )}
-
-      {/* Image */}
-      <Card className="space-y-3">
-        <h2 className="font-bold">{t('image')}</h2>
-        {notSaved && (
-          <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            {t('imageNotSaved')}
-          </p>
-        )}
-        {errorFor('image')}
-        {canEdit ? (
-          <>
-            <ImageInput file={file} onChange={setFile} current={p.image} />
-            <div className="flex flex-wrap items-center gap-2">
-              {file && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (await run('image', () => uploadImage(`/products/${id}/image`, file))) {
-                      setFile(null);
-                      setNotSaved(false);
-                    }
-                  }}
-                >
-                  {t('saveImage')}
-                </button>
-              )}
-              {file && (
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setFile(null)}>
-                  {t('clearImage')}
-                </button>
-              )}
-              {p.image && !file && (
-                <button type="button" className="btn btn-secondary text-red-700" disabled={busy} onClick={() => run('image', () => api('DELETE', `/products/${id}/image`))}>
-                  {t('removeImage')}
-                </button>
-              )}
-              {busy && section === 'image' && <span className="muted text-sm">{t('imageBusy')}</span>}
-            </div>
-          </>
-        ) : (
-          <ProductImage image={p.image} alt={name(p)} size="large" />
-        )}
-      </Card>
 
       {/* Details, or the edit form */}
       <Card className="space-y-3">
@@ -204,7 +151,7 @@ export default function ProductPage({ params, searchParams }: { params: Promise<
             {p.medicine && (
               <>
                 <Row label={t('activeIngredient')}>{p.medicine.activeIngredient}</Row>
-                <Row label={t('strength')}>{p.medicine.strength}</Row>
+                <Row label={t('strength')}><bdi>{p.medicine.strength}</bdi></Row>
                 <Row label={t('dosageForm')}>{name(p.medicine.dosageForm)}</Row>
                 <Row label={t('storage')}>{t(p.medicine.storage)}</Row>
                 <Row label={t('publicPrice')}>{p.medicine.publicPrice}</Row>
@@ -252,15 +199,15 @@ export default function ProductPage({ params, searchParams }: { params: Promise<
           <div className="flex flex-wrap items-center gap-4">
             <div>
               <div className="muted text-sm">{t('sellingPrice')}</div>
-              <div className="text-lg font-bold" dir="ltr">
-                {p.sellingPrice}
+              <div className="text-lg font-bold">
+                <Money v={p.sellingPrice} />
               </div>
             </div>
             {p.costPrice && (
               <div>
                 <div className="muted text-sm">{t('costPrice')}</div>
-                <div className="text-lg" dir="ltr">
-                  {p.costPrice}
+                <div className="text-lg">
+                  <Money v={p.costPrice} />
                 </div>
               </div>
             )}

@@ -91,6 +91,7 @@ Example: an invoice of 1,000 is paid 600. The customer returns goods worth 500. 
 | The customer gets a credit equal to the invoice price of the returned goods | C-60 |
 | An employee creates the return. The customer can view it | C-62 |
 | A return reduces the unpaid part of its invoice first. Only what is left over can be refunded | C-69 |
+| A payment that waits for the accountant counts as paid here, because the customer already gave that money | C-27, C-69 |
 | Only the accountant records a refund, by cash, InstaPay, or Vodafone Cash | C-69 |
 | There is no fixed time limit. The employee decides | C-82 |
 | No approval step for high-value returns. The owner gets an alert for every completed return | C-83 |

@@ -7,7 +7,7 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 import { InvoiceStatus } from '@/components/invoice-status';
 
 interface Row {
@@ -41,9 +41,9 @@ export default function InvoicesPage() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('invoices')}</PageTitle>
-      <div className="flex flex-wrap gap-2">
+      <div className="chips">
         {tabs.map((x, i) => (
-          <button key={x[0]} type="button" className={`btn ${tab === i ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab(i)}>
+          <button key={x[0]} type="button" aria-pressed={tab === i} className="chip" onClick={() => setTab(i)}>
             {t(x[0])}
           </button>
         ))}
@@ -56,7 +56,7 @@ export default function InvoicesPage() {
       ) : (
         data?.items.map((i) => (
           <Link key={i.id} href={`/app/invoices/${i.id}`} className="block">
-            <Card className="space-y-1 hover:border-teal-500">
+            <Card className="space-y-1 hover:border-brand">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{staff ? i.customerName : <span dir="ltr">{i.invoiceNumber}</span>}</span>
                 <InvoiceStatus status={i.status} overdue={i.overdue} />
@@ -73,7 +73,7 @@ export default function InvoicesPage() {
                   {i.daysLate > 0 && <span className="text-red-700"> · {t('daysLate', { n: i.daysLate })}</span>}
                 </span>
                 <span className="text-[var(--text)]">
-                  {t('remaining')}: <b dir="ltr">{i.remaining}</b> / <span dir="ltr">{i.total}</span>
+                  {t('remaining')}: <b><Money v={i.remaining} /></b> / <span><Money v={i.total} /></span>
                 </span>
               </div>
             </Card>

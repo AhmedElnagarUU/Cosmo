@@ -1,12 +1,12 @@
 import { config } from './core/config';
+import { createAiClient } from './core/ai';
 import { createDb } from './core/db';
 import { createApp } from './app';
 import { scheduleExpiryJob } from './jobs/expiry';
 import { scheduleWaitingOrdersJob } from './jobs/waiting-orders';
 
 const db = createDb(config.databaseUrl);
-const platformDb = config.platformDatabaseUrl ? createDb(config.platformDatabaseUrl) : undefined;
-const app = createApp(db, platformDb);
+const app = createApp(db, config.anthropicApiKey ? createAiClient(config.anthropicApiKey, config.aiModel) : null);
 
 const server = app.listen(config.port, () => {
   console.log(`Cosmo API listening on port ${config.port}`);
@@ -20,7 +20,6 @@ async function shutdown() {
   clearInterval(waitingTimer);
   server.close();
   await db.destroy();
-  await platformDb?.destroy();
   process.exit(0);
 }
 process.on('SIGTERM', shutdown);

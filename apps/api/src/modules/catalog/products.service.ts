@@ -3,7 +3,6 @@ import { normalizeSearch, type CreateProductInput, type Role, type UpdateProduct
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { imageUrls } from '../images/images.service';
 import { createStockFor, todayIn } from '../stock/stock.service';
 
 // Who sees the cost price: owner, accountant, and stock manager (docs/workflows/10-product-fields.md)
@@ -89,11 +88,6 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
     dosageFormId: input.productType === 'medicine' ? input.medicine.dosageFormId : undefined,
   });
   await barcodeIsFree(trx, input.barcode);
-  // A suggestion gives its picture. The rest is the wholesaler's own, and later changes stay separate.
-  const suggestion = input.suggestionId
-    ? await trx.selectFrom('product_suggestions').select(['id', 'image_id']).where('id', '=', input.suggestionId).where('is_active', '=', true).executeTakeFirst()
-    : undefined;
-  if (input.suggestionId && !suggestion) throw errors.rule({ en: 'This suggestion is no longer available', ar: 'هذا الاقتراح لم يعد متاحاً' }, { field: 'suggestionId' });
   const activeIngredient = input.productType === 'medicine' ? input.medicine.activeIngredient : null;
   const product = await trx
     .insertInto('products')
@@ -112,8 +106,6 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
       description: input.description,
       track_batches: input.trackBatches,
       search_text: searchText(input, activeIngredient),
-      image_id: suggestion?.image_id ?? null,
-      suggestion_id: suggestion?.id ?? null,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -314,7 +306,7 @@ export async function listProducts(
   const rows = await base
     .select([
       'p.id', 'p.product_type', 'p.name_ar', 'p.name_en', 'p.barcode', 'p.unit', 'p.pack_size', 'p.cost_price',
-      'p.selling_price', 'p.image_id', 'p.is_active', 'p.track_batches', 'b.name_ar as brand_ar', 'b.name_en as brand_en',
+      'p.selling_price', 'p.is_active', 'p.track_batches', 'b.name_ar as brand_ar', 'b.name_en as brand_en',
       'c.name_ar as category_ar', 'c.name_en as category_en', 's.on_hand_sellable', 's.reserved', 'm.strength',
       'm.storage', 'm.public_price', 'm.active_ingredient',
     ])
@@ -340,7 +332,6 @@ export async function listProducts(
         nameAr: r.name_ar,
         nameEn: r.name_en,
         barcode: r.barcode,
-        image: imageUrls(r.image_id),
         brand: { nameAr: r.brand_ar, nameEn: r.brand_en },
         category: { nameAr: r.category_ar, nameEn: r.category_en },
         unit: r.unit,
@@ -409,7 +400,6 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
     nameAr: p.name_ar,
     nameEn: p.name_en,
     barcode: p.barcode,
-    image: imageUrls(p.image_id),
     brandId: p.brand_id,
     categoryId: p.category_id,
     brand: { nameAr: p.brand_ar, nameEn: p.brand_en },

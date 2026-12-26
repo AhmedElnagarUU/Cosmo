@@ -16,6 +16,8 @@ function toSettings(row: {
   supplier_return_approval: boolean;
   minimum_order_value: string | null;
   max_extra_fields: number;
+  ai_enabled: boolean;
+  ai_monthly_limit_usd: string;
 }) {
   return {
     defaultCreditDays: row.default_credit_days,
@@ -24,6 +26,8 @@ function toSettings(row: {
     supplierReturnApproval: row.supplier_return_approval,
     minimumOrderValue: row.minimum_order_value,
     maxExtraFields: row.max_extra_fields,
+    aiEnabled: row.ai_enabled,
+    aiMonthlyLimitUsd: row.ai_monthly_limit_usd,
   };
 }
 
@@ -52,6 +56,8 @@ export function settingsRoutes(): Router {
           ...(input.nearExpiryMonths !== undefined && { near_expiry_months: input.nearExpiryMonths }),
           ...(input.supplierReturnApproval !== undefined && { supplier_return_approval: input.supplierReturnApproval }),
           ...(input.minimumOrderValue !== undefined && { minimum_order_value: input.minimumOrderValue }),
+          ...(input.aiEnabled !== undefined && { ai_enabled: input.aiEnabled }),
+          ...(input.aiMonthlyLimitUsd !== undefined && { ai_monthly_limit_usd: input.aiMonthlyLimitUsd }),
           updated_at: new Date(),
         })
         .where('wholesaler_id', '=', ctx.wholesalerId)

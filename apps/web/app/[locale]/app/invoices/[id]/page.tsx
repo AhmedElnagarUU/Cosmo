@@ -8,7 +8,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, Money } from '@/components/ui';
 import { InvoiceStatus } from '@/components/invoice-status';
 
 interface Invoice {
@@ -140,26 +140,26 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           {i.discountTotal !== '0.00' && (
             <div className="flex justify-between">
               <span>−</span>
-              <span dir="ltr">{i.discountTotal}</span>
+              <span><Money v={i.discountTotal} /></span>
             </div>
           )}
           <div className="flex justify-between text-lg font-bold">
             <span>{t('total')}</span>
-            <span dir="ltr">{i.total}</span>
+            <span><Money v={i.total} /></span>
           </div>
           {i.returnCredit !== '0.00' && (
             <div className="flex justify-between">
               <span>{t('returnCredit')}</span>
-              <span dir="ltr">−{i.returnCredit}</span>
+              <span><Money minus v={i.returnCredit} /></span>
             </div>
           )}
           <div className="flex justify-between">
             <span>{t('paid')}</span>
-            <span dir="ltr">−{i.confirmedPaid}</span>
+            <span><Money minus v={i.confirmedPaid} /></span>
           </div>
           <div className="flex justify-between font-bold">
             <span>{t('remaining')}</span>
-            <span dir="ltr">{i.remaining}</span>
+            <span><Money v={i.remaining} /></span>
           </div>
         </div>
       </Card>
@@ -175,11 +175,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           {i.payments.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] py-2 text-sm last:border-0">
               <span className={p.status === 'cancelled' || p.status === 'rejected' ? 'line-through muted' : ''}>
-                <b dir="ltr">{p.amount}</b> · {tM(p.method)} · {fmt(p.paidOn)}
+                <b><Money v={p.amount} /></b> · {tM(p.method)} · {fmt(p.paidOn)}
                 {p.reference && <span dir="ltr"> · {p.reference}</span>}
               </span>
               <span className="flex items-center gap-2">
-                <Badge tone={p.status === 'confirmed' ? 'green' : p.status === 'waiting' ? 'teal' : 'red'}>{t(p.status as 'waiting')}</Badge>
+                <Badge tone={p.status === 'confirmed' ? 'green' : p.status === 'waiting' ? 'accent' : 'red'}>{t(p.status as 'waiting')}</Badge>
                 {accountant && p.status === 'confirmed' && (
                   <button
                     type="button"

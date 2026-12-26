@@ -22,6 +22,7 @@ As a sales employee, I want to place an order on behalf of a customer, so that p
 As a sales employee, I want to upload the shortage list a customer sent me on WhatsApp, so that I can place their order quickly.
 
 - I choose the customer first, then upload the sheet, photo, or text (C-93).
+- If my cart has another customer's products, I am warned before it is emptied.
 - I review the rows the same way the customer would.
 - The names I confirm are remembered for that customer (C-97).
 

@@ -23,6 +23,8 @@ type Raw = unknown[][];
 export interface OpenedSheet {
   sheets: string[];
   read: (sheet: string) => SheetRows;
+  // Every cell as text, for sheets where the first row may not be the column names
+  table: (sheet: string) => string[][];
 }
 
 function cellToText(v: unknown): string {
@@ -49,6 +51,18 @@ function toRows(raw: Raw): SheetRows {
   return { headers, rows };
 }
 
+// Excel in Arabic often saves .csv in the old Windows letters instead of UTF-8
+async function csvText(file: File): Promise<string> {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1256').decode(bytes);
+  }
+}
+
+const toTable = (raw: Raw) => raw.map((r) => r.map(cellToText));
+
 // Opens an .xlsx or .csv file. For .csv there is one sheet.
 export async function readSheet(file: File): Promise<OpenedSheet> {
   if (file.size > IMPORT_MAX_FILE_BYTES) throw new SheetError('too_big', IMPORT_MAX_FILE_BYTES);
@@ -56,18 +70,20 @@ export async function readSheet(file: File): Promise<OpenedSheet> {
   try {
     if (isCsv) {
       const Papa = (await import('papaparse')).default;
-      let text = await file.text();
+      let text = await csvText(file);
       if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
       const result = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
       const raw = result.data as Raw;
-      return { sheets: [file.name], read: () => toRows(raw) };
+      return { sheets: [file.name], read: () => toRows(raw), table: () => toTable(raw) };
     }
     const { default: readXlsxFile } = await import('read-excel-file/browser');
     const all = await readXlsxFile(file);
     if (!all.length) throw new SheetError('empty');
+    const rawOf = (name: string) => (all.find((s) => s.sheet === name) ?? all[0]!).data as Raw;
     return {
       sheets: all.map((s) => s.sheet),
-      read: (name) => toRows((all.find((s) => s.sheet === name) ?? all[0]!).data as Raw),
+      read: (name) => toRows(rawOf(name)),
+      table: (name) => toTable(rawOf(name)),
     };
   } catch (e) {
     if (e instanceof SheetError) throw e;
@@ -96,7 +112,7 @@ function saveBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
+export async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = table[0] ?? [];
   const data = table.map((r, i) => r.map((v) => (i === 0 ? { value: v, fontWeight: 'bold' as const } : v)));

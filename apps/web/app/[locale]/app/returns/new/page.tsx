@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { RETURN_REASONS } from '@cosmo/shared';
@@ -23,7 +23,11 @@ export default function NewReturnPage() {
   const name = useName();
   const router = useRouter();
   const orderId = useSearchParams().get('orderId') ?? '';
-  const { data, error } = useLoad(() => get<Order>(`/orders/${orderId}`), [orderId]);
+  const { data, error } = useLoad(() => (orderId ? get<Order>(`/orders/${orderId}`) : Promise.resolve(null)), [orderId]);
+  // A return starts from an order, so without one the person chooses it first
+  useEffect(() => {
+    if (!orderId) router.replace('/app/orders');
+  }, [orderId, router]);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<(typeof RETURN_REASONS)[number]>('damaged');
   const [note, setNote] = useState('');

@@ -18,14 +18,19 @@ The LLM never sets a price, moves stock, accepts an order, or confirms a payment
 
 ## 1. Order from a shortage list
 
+**Built.** Not yet tried on real lists, see [what is still open](../sub-plans/11-order-from-shortage-list.md#still-open).
+
 ### What the pharmacy can send
 
 | Input | Example | Needs the LLM? |
 |---|---|---|
-| Excel or CSV sheet with clear columns | Barcode, name, quantity | No, for rows that match by barcode or a remembered name |
-| Sheet with any layout | Column names such as "الصنف" and "الكمية", notes, empty rows | Yes, to find the columns and read messy names |
-| Photo of a handwritten list | A paper list photographed on a phone | Yes |
-| Text pasted from WhatsApp | "بنادول ١٠ علب، كونجستال ٥" | Yes |
+| Excel or CSV sheet, any layout | Column names such as "الصنف" and "الكمية", titles, notes, or no column names at all | No. Code finds the name, barcode, and quantity columns, and the person can correct them |
+| Text pasted from WhatsApp | "بنادول ١٠ علب، كونجستال ٥" | No. Code reads it |
+| Photo of a list, handwritten or printed | A paper list photographed on a phone | Yes. Without AI, this input shows a short note instead |
+
+For a sheet or text, the LLM only helps with unclear product names. Without it, the person chooses more rows by hand.
+
+**How the quantity is read from text.** Arabic and Western digits, before or after the name, with or without a unit word. A strength ("500mg", "1%") or a pack count ("24 قرص") is never the quantity. When it is not clear, the quantity stays empty and the person writes it. This is so for "بنادول 500", for cartons and strips (they are not our selling unit), and for "Concor 5" when the product found has a strength of 5 mg. The time and the sender of a WhatsApp message are removed on the device.
 
 ### How each row is matched
 
@@ -62,9 +67,14 @@ sequenceDiagram
     participant L as LLM
 
     C->>A: Choose a sheet, a photo, or paste text
+    A->>A: Read the sheet or text on the device
     A->>B: Send the rows as text, or the photo
-    B->>B: Match by barcode and remembered names
-    opt Rows still unmatched, or a photo or free text
+    B->>B: Match by barcode, remembered names, and exact names
+    opt A photo
+        B->>L: The photo
+        L-->>B: Names and quantities, checked by code
+    end
+    opt Rows still unmatched, and AI is on
         B->>B: Find up to 10 catalog candidates per row
         B->>L: Rows and candidates only, no prices or customer data
         L-->>B: For each row: one candidate id, or none, and confidence
@@ -72,10 +82,11 @@ sequenceDiagram
     end
     B-->>A: Each row: found, choose one, not found, or out of stock
     C->>A: Fix unclear rows, mark must-have products
+    A->>B: The names the person confirmed
+    B->>B: Remember them for this customer
     A->>A: Add to the cart
     C->>A: Place the order as usual
     A->>B: Normal order request, prices from the database
-    B->>B: Remember the names the pharmacy confirmed
 ```
 
 ### The review screen
@@ -87,17 +98,20 @@ sequenceDiagram
 | ❌ Not found | The text from the sheet | Searches by hand, or skips the row |
 | ⚠️ Out of stock | The product, marked out of stock | Nothing. It is not added (C-56) |
 
-The pharmacy can mark rows as "must have" here (C-39). Then "Add to cart" puts the found rows into the normal cart.
+Unclear rows come first. A row without a clear quantity asks for it. A match made by the LLM has a small "please check" label.
+
+The pharmacy can mark rows as "must have" here (C-39). Then "Add to cart" puts the ready rows into the normal cart. The same product on two rows, or already in the cart, becomes one line with the sum. Rows that are not solved stay on the review screen. The review survives a page refresh, and ends when the browser tab is closed.
 
 ### Rules
 
 | Rule | Decision |
 |---|---|
 | Pharmacies and sales employees can use it. Sales choose the customer first | C-93, C-32 |
+| One cart is for one customer. When the cart has another customer's products, sales must empty it first or keep it | C-32 |
 | At most 200 rows per upload, the same limit as the cart | C-93 |
 | The sheet is read on the phone or computer. Only the text of the rows is sent to the backend. The sheet is not stored | C-96 |
-| A photo is sent to the LLM to be read, then not kept | C-96 |
-| A confirmed name is remembered for this customer, so the next upload matches it without the LLM | C-97 |
+| A photo is made smaller on the device, sent to the LLM to be read, then not kept. Its hidden details, such as the place, are removed | C-96 |
+| A confirmed name is remembered for this customer, so the next upload matches it without the LLM. Confirmed means the person chose the product, or pressed "Yes, correct" on an AI match. An AI match that is only added to the cart is not remembered, so it is marked "please check" again next time | C-97 |
 | The order itself follows every normal rule: prices, offers, stock reservation, minimum order, acceptance | C-93 |
 
 ---
@@ -120,8 +134,11 @@ sequenceDiagram
     L-->>B: Invoice number, date, total, and lines: name, quantity, unit cost, batch, expiry
     B->>B: Match each line to a product (same steps as the shortage list)
     B->>B: Check: numbers are numbers, dates are dates, line totals add up
-    B-->>A: A receipt DRAFT, with every unclear value marked
+    B-->>A: The values to fill the form, with every unclear value marked. Nothing is saved
     K->>K: Compare with the boxes and the paper invoice
+    opt The invoice has more pages
+        K->>A: Read another page, its lines are added
+    end
     K->>A: Fix what is wrong, then confirm
     A->>B: Normal receipt confirmation (C-43)
     B->>B: Stock goes up, cost prices update, supplier balance goes up
@@ -132,11 +149,21 @@ sequenceDiagram
 
 | Check | If it fails |
 |---|---|
-| Each line matches a product in the catalog | The line is marked "choose a product" |
+| Each line matches a product in the catalog | The line is marked "choose a product", with up to 3 likely products and a search. The receipt cannot be confirmed until it has a product or is skipped |
+| The LLM chose the product, not the barcode or a remembered name | The product is marked "please check" |
 | Quantity is a whole number above zero, cost is money | The field is marked |
 | Expiry date is a real date in the future (C-55) | The field is marked |
 | A batch-tracked product has a batch number and expiry (C-13) | The field is marked |
-| Line totals add up to the invoice total | A warning at the top: "the total does not match, check the lines" |
+| The batch is already in stock with another expiry date | The field is marked with the date in stock |
+| Quantity × unit cost is the printed line total | The cost is marked with both numbers |
+| Free (bonus) units | They are added to the quantity, the cost is spread over all units, and both are marked (C-102) |
+| A discount on the line | The cost is marked. A price before the discount is never taken as the cost |
+| The unit cost is not clear, but the line total is | The cost is the line total divided by the quantity, and it is marked |
+| Line totals add up to the invoice total | A warning at the top with both numbers. It is counted again after every change. Less than one pound that comes only from rounding is shown as a note |
+
+Two notes on reading: an expiry printed as month and year means the last day of that month. Tax and a discount on the whole invoice are shown next to the totals, but never spread over the lines.
+
+The marks are in two levels, always in words: **Fix** (missing or wrong, the receipt cannot be confirmed) and **Please check** (filled in, but look at it). A mark goes away when the person edits the field, or presses "I checked this line".
 
 ### Rules
 
@@ -146,6 +173,10 @@ sequenceDiagram
 | A product that is not in the catalog is never created automatically. The stock manager creates it first, or skips the line | C-94 |
 | The supplier's names for products are remembered per supplier, so the next invoice matches better | C-97 |
 | The invoice file is not stored after it is read | C-96 |
+| One photo or PDF for each read, up to 6 MB. Photos are made smaller on the device first. Another page adds its lines | C-103 |
+| The filled form stays in the browser tab, so a refresh does not lose it. It is removed after confirming | C-103 |
+| One name used for two products on the same invoice is not remembered | C-97 |
+| When AI is off, over the limit, or fails, the page says why, and typing the receipt works as before | C-95 |
 
 ---
 
@@ -163,6 +194,6 @@ sequenceDiagram
 ## Still to decide
 
 - **A-32** — Which model: test Claude Haiku 5.5 (cheaper) and Claude Opus 5.5 (stronger) on real samples, and choose by measured accuracy and cost.
-- **A-33** — Build the shortage list in two steps: matching without the LLM first, then the LLM for what is left.
-- **O-11** — How much the monthly cost limit is.
+- **A-33** — Both steps of the shortage list were built together. Still to do: measure on real sheets how many rows need the LLM.
+- **O-11** — How much the monthly cost limit is. 5 US dollars is only a starting value; each owner can change it from 1 to 100.
 - **O-12** — Real sample sheets, photos, and supplier invoices, with private details removed, to test with.

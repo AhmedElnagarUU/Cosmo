@@ -8,7 +8,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Ret {
   id: string;
@@ -72,7 +72,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-4">
-      <PageTitle action={<Badge tone={r.status === 'completed' ? 'green' : 'teal'}>{t(r.status)}</Badge>}>
+      <PageTitle action={<Badge tone={r.status === 'completed' ? 'green' : 'accent'}>{t(r.status)}</Badge>}>
         <span dir="ltr">{r.returnNumber}</span> · {r.customer.businessName}
       </PageTitle>
       <ErrorBox error={actionError} />
@@ -118,7 +118,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
             ) : (
               <span className="flex items-center gap-2">
                 {l.condition && <Badge tone={l.condition === 'sellable' ? 'green' : 'red'}>{t(l.condition)}</Badge>}
-                <b dir="ltr">{l.lineCredit}</b>
+                <b><Money v={l.lineCredit} /></b>
               </span>
             )}
           </div>
@@ -145,24 +145,24 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
       <Card className="space-y-1 text-sm">
         <div className="flex justify-between font-bold">
           <span>{t('credit')}</span>
-          <span dir="ltr">{r.creditAmount}</span>
+          <span><Money v={r.creditAmount} /></span>
         </div>
         {r.status === 'completed' && (
           <>
             <div className="flex justify-between">
               <span>{t('applied')}</span>
-              <span dir="ltr">{r.appliedToInvoice}</span>
+              <span><Money v={r.appliedToInvoice} /></span>
             </div>
             {r.leftOver !== '0.00' && (
               <div className="flex justify-between">
                 <span>{t('leftOver')}</span>
-                <span dir="ltr">{r.leftOver}</span>
+                <span><Money v={r.leftOver} /></span>
               </div>
             )}
             {r.refunded !== '0.00' && (
               <div className="flex justify-between">
                 <span>{t('refunded')}</span>
-                <span dir="ltr">{r.refunded}</span>
+                <span><Money v={r.refunded} /></span>
               </div>
             )}
             {r.leftOverChoice === 'keep_as_credit' && <p className="text-green-700">{t('keptAsCredit')}</p>}
@@ -209,7 +209,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
           )}
           {r.refunds.map((x) => (
             <div key={x.id} className="text-sm">
-              <span dir="ltr">{x.amount}</span> · {tM(x.method)} · {fmt(x.refundedOn)}
+              <span><Money v={x.amount} /></span> · {tM(x.method)} · {fmt(x.refundedOn)}
             </div>
           ))}
         </Card>

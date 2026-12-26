@@ -21,9 +21,6 @@ async function activeWholesaler(db: Db, loginCode: string) {
 export async function login(db: Db, input: LoginInput) {
   const wholesaler = await activeWholesaler(db, input.loginCode);
   if (!wholesaler) {
-    // The platform team stopped this wholesaler. Its people and pharmacies need to know it is not their password.
-    const stopped = await db.selectFrom('wholesalers').select('id').where('login_code', '=', input.loginCode).executeTakeFirst();
-    if (stopped) throw errors.wholesalerStopped();
     await verifyAgainstDummy(input.password);
     throw errors.wrongLogin();
   }

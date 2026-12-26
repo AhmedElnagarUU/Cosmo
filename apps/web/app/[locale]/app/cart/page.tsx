@@ -8,7 +8,10 @@ import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useCart } from '@/lib/cart';
 import { useName } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, PageTitle, Money } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { ProductVisual } from '@/components/product-visual';
+import { ShortageLink } from '@/components/shortage-link';
 import { ProductPicker } from '@/components/product-picker';
 
 interface Preview {
@@ -30,6 +33,7 @@ function newKey() {
 // CUS-05 to CUS-07, SAL-02. Only choices are sent; the backend calculates every number.
 export default function CartPage() {
   const t = useTranslations('cart');
+  const tC = useTranslations('catalog');
   const name = useName();
   const router = useRouter();
   const { me } = useMe();
@@ -101,16 +105,20 @@ export default function CartPage() {
               ))}
             </select>
           </label>
-          <ProductPicker placeholder="🔍" onPick={(p) => add(p)} />
+          <ProductPicker placeholder={tC('search')} onPick={(p) => add(p)} />
         </Card>
       )}
+      <ShortageLink />
       <ErrorBox error={error} />
       {cart.lines.length === 0 ? (
         <Card className="space-y-3 text-center">
+          <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[var(--soft-blue)]">
+            <Icon name="bag" size={36} />
+          </div>
           <p className="muted">{t('empty')}</p>
           {isCustomer && (
             <Link href="/app/catalog" className="btn btn-primary">
-              🛒
+              <Icon name="grid" size={20} /> {tC('title')}
             </Link>
           )}
         </Card>
@@ -130,25 +138,28 @@ export default function CartPage() {
               return (
                 <Card key={l.productId} className={`space-y-2 ${short ? 'border-red-500' : ''}`}>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold">{name(l)}</span>
+                    <span className="flex items-center gap-3 font-semibold">
+                      <ProductVisual type={l.productType} size={26} className="h-12 w-12 rounded-2xl" />
+                      {name(l)}
+                    </span>
                     <button type="button" className="text-sm text-red-700 underline" onClick={() => save({ ...cart, lines: cart.lines.filter((x) => x.productId !== l.productId) })}>
                       {t('remove')}
                     </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-1" dir="ltr">
-                      <button type="button" className="btn btn-secondary w-11" onClick={() => setLine(l.productId, { quantity: Math.max(1, l.quantity - 1) })}>
-                        −
+                      <button type="button" aria-label="−" className="btn-round bg-[var(--line)]" onClick={() => setLine(l.productId, { quantity: Math.max(1, l.quantity - 1) })}>
+                        <Icon name="minus" size={18} />
                       </button>
                       <input
-                        className="field w-20 text-center"
+                        className="field w-16 !px-1 text-center"
                         type="number"
                         min={1}
                         value={l.quantity}
                         onChange={(e) => setLine(l.productId, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
                       />
-                      <button type="button" className="btn btn-secondary w-11" onClick={() => setLine(l.productId, { quantity: l.quantity + 1 })}>
-                        +
+                      <button type="button" aria-label="+" className="btn-round bg-[var(--line)]" onClick={() => setLine(l.productId, { quantity: l.quantity + 1 })}>
+                        <Icon name="plus" size={18} />
                       </button>
                     </div>
                     <label className="flex items-center gap-2">
@@ -158,8 +169,8 @@ export default function CartPage() {
                     {p && (
                       <span className="ms-auto text-end">
                         {p.bonusQty > 0 && <Badge tone="green">{t('free', { n: p.bonusQty })}</Badge>}{' '}
-                        <span className="font-bold" dir="ltr">
-                          {p.lineTotal}
+                        <span className="font-bold">
+                          <Money v={p.lineTotal} />
                         </span>
                       </span>
                     )}
@@ -186,24 +197,31 @@ export default function CartPage() {
             <Card className="space-y-1">
               <div className="flex justify-between text-sm">
                 <span>{t('subtotal')}</span>
-                <span dir="ltr">{preview.subtotal}</span>
+                <span><Money v={preview.subtotal} /></span>
               </div>
               {preview.discountTotal !== '0.00' && (
                 <div className="flex justify-between text-sm text-green-700">
                   <span>{t('discount')}</span>
-                  <span dir="ltr">−{preview.discountTotal}</span>
+                  <span><Money minus v={preview.discountTotal} /></span>
                 </div>
               )}
               <div className="flex justify-between text-lg font-bold">
                 <span>{t('total')}</span>
-                <span dir="ltr">{preview.total}</span>
+                <span><Money v={preview.total} /></span>
               </div>
               {preview.belowMinimum && <p className="text-sm text-red-700">{t('belowMinimum', { min: preview.minimumOrderValue ?? '' })}</p>}
             </Card>
           )}
-          <button type="button" className="btn btn-primary w-full" disabled={busy || !preview || preview.belowMinimum || preview.shortages.length > 0} onClick={place}>
-            {t('place')}
-          </button>
+          <div className="flex gap-3">
+            {isCustomer && (
+              <Link href="/app/catalog" className="btn btn-secondary flex-1">
+                {t('addMore')}
+              </Link>
+            )}
+            <button type="button" className="btn btn-primary flex-1" disabled={busy || !preview || preview.belowMinimum || preview.shortages.length > 0} onClick={place}>
+              {t('place')}
+            </button>
+          </div>
           {!isCustomer && !cart.customerId && <p className="muted text-center text-sm">{t('chooseCustomer')}</p>}
         </>
       )}

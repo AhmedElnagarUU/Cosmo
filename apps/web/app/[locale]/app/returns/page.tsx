@@ -6,7 +6,7 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -36,12 +36,12 @@ export default function ReturnsPage() {
       {data.items.length === 0 && <p className="muted py-6 text-center">{t('none')}</p>}
       {data.items.map((r) => (
         <Link key={r.id} href={`/app/returns/${r.id}`} className="block">
-          <Card className="space-y-1 hover:border-teal-500">
+          <Card className="space-y-1 hover:border-brand">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">{staff ? r.customerName : <span dir="ltr">{r.returnNumber}</span>}</span>
               <span className="flex gap-1">
                 {r.source === 'at_the_door' && <Badge>{t('atDoor')}</Badge>}
-                <Badge tone={r.status === 'completed' ? 'green' : r.status === 'requested' ? 'teal' : 'gray'}>{t(r.status)}</Badge>
+                <Badge tone={r.status === 'completed' ? 'green' : r.status === 'requested' ? 'accent' : 'gray'}>{t(r.status)}</Badge>
                 {staff && r.status === 'completed' && r.leftOver !== '0.00' && !r.leftOverChoice && <Badge tone="red">{t('leftOver')}</Badge>}
               </span>
             </div>
@@ -50,7 +50,7 @@ export default function ReturnsPage() {
                 <span dir="ltr">{r.orderNumber}</span> · {fmt(r.createdAt)}
               </span>
               <span className="text-[var(--text)]">
-                {t('credit')}: <b dir="ltr">{r.creditAmount}</b>
+                {t('credit')}: <b><Money v={r.creditAmount} /></b>
               </span>
             </div>
           </Card>

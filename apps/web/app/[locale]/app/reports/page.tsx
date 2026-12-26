@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useName } from '@/lib/catalog';
-import { Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Sales {
   by: string;
@@ -36,9 +36,9 @@ export default function ReportsPage() {
       <PageTitle>{t('title')}</PageTitle>
       <Card className="space-y-3">
         <h2 className="font-bold">{t('sales')}</h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="chips">
           {(['day', 'product', 'customer'] as const).map((x) => (
-            <button key={x} type="button" className={`btn ${by === x ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setBy(x)}>
+            <button key={x} type="button" aria-pressed={by === x} className="chip" onClick={() => setBy(x)}>
               {t(x === 'day' ? 'byDay' : x === 'product' ? 'byProduct' : 'byCustomer')}
             </button>
           ))}
@@ -55,8 +55,8 @@ export default function ReportsPage() {
             <div className="grid grid-cols-3 gap-2 text-center">
               {(['total', 'returns', 'net'] as const).map((k) => (
                 <div key={k} className="rounded-lg border border-[var(--line)] p-2">
-                  <div className="font-bold" dir="ltr">
-                    {sales.data![k]}
+                  <div className="font-bold">
+                    <Money v={sales.data![k]} />
                   </div>
                   <div className="muted text-xs">{t(k)}</div>
                 </div>
@@ -67,11 +67,11 @@ export default function ReportsPage() {
                 <li key={r.key} className="space-y-1">
                   <div className="flex justify-between gap-2">
                     <span>
-                      {r.labelEn ? name({ nameAr: r.label, nameEn: r.labelEn }) : by === 'day' ? new Date(r.label + 'T12:00:00').toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB') : r.label}
+                      {r.labelEn ? name({ nameAr: r.label, nameEn: r.labelEn }) : by === 'day' ? new Date(r.label + 'T12:00:00').toLocaleDateString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') : r.label}
                       {r.quantity !== undefined && <span className="muted"> · {r.quantity}</span>}
                       {r.invoices !== undefined && <span className="muted"> · {r.invoices} {t('invoices')}</span>}
                     </span>
-                    <b dir="ltr">{r.amount}</b>
+                    <b><Money v={r.amount} /></b>
                   </div>
                   <div className="h-2 rounded bg-[var(--line)]">
                     <div className="h-2 rounded bg-[var(--color-brand)]" style={{ width: `${(Number(r.amount) / max) * 100}%` }} />
@@ -88,14 +88,14 @@ export default function ReportsPage() {
           <>
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="rounded-lg border border-[var(--line)] p-2">
-                <div className="font-bold" dir="ltr">
-                  {value.data.costValue}
+                <div className="font-bold">
+                  <Money v={value.data.costValue} />
                 </div>
                 <div className="muted text-xs">{t('atCost')}</div>
               </div>
               <div className="rounded-lg border border-[var(--line)] p-2">
-                <div className="font-bold" dir="ltr">
-                  {value.data.sellingValue}
+                <div className="font-bold">
+                  <Money v={value.data.sellingValue} />
                 </div>
                 <div className="muted text-xs">{t('atSelling')}</div>
               </div>
@@ -106,7 +106,7 @@ export default function ReportsPage() {
                   <span>
                     {name(p)} <span className="muted">· {p.quantity}</span>
                   </span>
-                  <span dir="ltr">{p.costValue}</span>
+                  <span><Money v={p.costValue} /></span>
                 </li>
               ))}
             </ul>

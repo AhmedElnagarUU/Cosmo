@@ -2,7 +2,7 @@
 
 A platform for small and medium wholesalers in Egypt who sell pharmaceutical and cosmetics products to pharmacies and retail stores.
 
-**Current stage: all nine build phases are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
+**Current stage: phases 1 to 10 and the platform admin panel (phase 13) are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
 
 ## Where to start reading
 
@@ -20,6 +20,7 @@ A platform for small and medium wholesalers in Egypt who sell pharmaceutical and
 | 9 | [API design](docs/technical/02-api-design.md) | Which requests does the app send to the backend? |
 | 10 | [Project structure](docs/technical/03-project-structure.md) | How is the code organized, and with which tools? |
 | 11 | [Security](docs/technical/04-security.md) | How are logins, permissions, and data protected? |
+| 12 | [Testing](docs/technical/05-testing.md) | How do we know that a change did not break anything? |
 
 ## Diagrams
 
@@ -49,31 +50,46 @@ pnpm db:migrate                           # creates the tables
 pnpm --filter @cosmo/api platform:create-wholesaler \
   --name "Demo Pharma" --login-code demo-pharma --owner-name "Ahmed" --owner-phone 01012345678
 
-# Create your own login for the admin panel. Password, authenticator key, and backup codes are printed once.
-pnpm --filter @cosmo/api platform:admin --email you@example.com --name "Your Name"
-
 pnpm dev                                  # backend on port 4000, website on port 3000
 ```
 
 Then open `http://localhost:3000/ar/login/demo-pharma` and log in with the owner phone and the temporary password.
 
-The admin panel for the platform owner is at `http://localhost:3000/ar/admin`.
-
-If your local database was made before the admin panel existed, add its database user once, then run `pnpm db:migrate` again, and copy `PLATFORM_DATABASE_URL` from `.env.example` to `.env`:
-
-```bash
-docker compose exec db psql -U cosmo_owner -d cosmo -c "CREATE ROLE cosmo_platform LOGIN PASSWORD 'cosmo_platform'"
-```
-
 Other commands:
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | Runs all tests. The backend tests need the database from `docker compose` |
+| `pnpm check` | Runs every check: types, tests, build, and the app in a real browser. Use it after a change. See [Testing](docs/technical/05-testing.md) |
+| `pnpm test` | Runs the quick tests. The backend tests need the database from `docker compose` |
+| `pnpm e2e` | Builds the app and clicks through it in a real browser |
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
-| `pnpm --filter @cosmo/api platform:admin --email you@example.com` | Gives an administrator who lost the password or phone new ones |
+
+## The platform admin panel
+
+A private page for the person who runs the whole platform: add, stop, and help wholesalers. It is off until you set it up:
+
+```bash
+openssl rand -base64 32                   # put the result in apps/api/.env as PLATFORM_KEY, then restart the API
+pnpm --filter @cosmo/api platform:create-admin --email you@example.com --name "Your name"
+```
+
+Scan the QR code with an authenticator app, then open `http://localhost:3000/ar/platform/login`.
+Lost phone or password: `pnpm --filter @cosmo/api platform:reset-admin --email you@example.com`.
+More in [Platform admin panel](docs/sub-plans/13-platform-admin-panel.md).
+
+## Installing Cosmo on a phone
+
+Cosmo is a PWA (Progressive Web App): a phone can install it from the browser, without an app store.
+The website must be online with HTTPS first. On the server, set `WEB_ORIGIN` to its address and `COOKIE_SECURE=true`.
+
+| Phone | Steps |
+|---|---|
+| iPhone | Open the website in Safari, tap Share, then **Add to Home Screen** |
+| Android | Open the website in Chrome, tap the menu (⋮), then **Install app** or **Add to Home screen** |
+
+The name, colors, and icons are in `apps/web/app/manifest.ts`, `apps/web/public`, and `apps/web/app/apple-icon.png`.
 
 ## Code layout
 

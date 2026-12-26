@@ -1,10 +1,11 @@
 import { sql } from 'kysely';
-import { fromPiasters, toPiasters } from '@cosmo/shared';
+import { comparableName, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
 import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
+import { rememberNames } from '../matching/matching.service';
 import { batchByNumber, holdForSupplierReturn, receiveIntoBatch, releaseHold, removeForSupplierReturn } from '../stock/stock.service';
 import type { SupplierReturnReason } from '../../core/schema';
 
@@ -116,17 +117,26 @@ export async function createReceipt(trx: Trx, actor: Actor, supplierId: string) 
   return r.id;
 }
 
+// A confirmed receipt cannot be edited (C-09)
+const alreadyConfirmed = () =>
+  new AppError(409, 'STATUS_CHANGED', {
+    en: 'This receipt is already confirmed and cannot be changed',
+    ar: 'هذا الاستلام مؤكد ولا يمكن تعديله',
+  });
+
 async function draft(trx: Trx, id: string) {
   const r = await trx.selectFrom('receipts').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
   if (!r) throw errors.notFound();
-  if (r.status !== 'draft') {
-    // A confirmed receipt cannot be edited (C-09)
-    throw new AppError(409, 'STATUS_CHANGED', {
-      en: 'This receipt is already confirmed and cannot be changed',
-      ar: 'هذا الاستلام مؤكد ولا يمكن تعديله',
-    });
-  }
+  if (r.status !== 'draft') throw alreadyConfirmed();
   return r;
+}
+
+// The supplier of a draft, without locking it: reading an invoice changes nothing
+export async function draftSupplier(trx: Trx, id: string): Promise<string> {
+  const r = await trx.selectFrom('receipts').select(['status', 'supplier_id']).where('id', '=', id).executeTakeFirst();
+  if (!r) throw errors.notFound();
+  if (r.status !== 'draft') throw alreadyConfirmed();
+  return (await activeSupplier(trx, r.supplier_id)).id;
 }
 
 export async function updateReceipt(
@@ -179,8 +189,19 @@ export async function updateReceipt(
     .execute();
 }
 
+// One name used for two products on the same invoice is not certain, so it is not remembered
+function onlyClearNames(names: Array<{ text: string; productId: string }>) {
+  const products = new Map<string, Set<string>>();
+  for (const n of names) {
+    const key = comparableName(n.text);
+    products.set(key, (products.get(key) ?? new Set()).add(n.productId));
+  }
+  return names.filter((n) => products.get(comparableName(n.text))!.size === 1);
+}
+
 // Confirms the receipt: stock goes up, cost prices update (C-75), and the supplier balance goes up. All together.
-export async function confirmReceipt(trx: Trx, actor: Actor, id: string) {
+// names are the supplier's own names for products, from an invoice that was read (C-97).
+export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: Array<{ text: string; productId: string }> = []) {
   const r = await draft(trx, id);
   await activeSupplier(trx, r.supplier_id);
   const lines = await trx
@@ -199,6 +220,12 @@ export async function confirmReceipt(trx: Trx, actor: Actor, id: string) {
   if (Object.keys(problems).length) {
     throw errors.rule({ en: 'Batch number and expiry date are required for these products', ar: 'رقم التشغيلة وتاريخ الصلاحية مطلوبان لهذه المنتجات' }, { fields: problems });
   }
+
+  const received = new Set(lines.map((l) => l.product_id));
+  if (names.some((n) => !received.has(n.productId))) {
+    throw errors.rule({ en: 'A remembered name is for a product that is not in this receipt', ar: 'أحد الأسماء لمنتج غير موجود في هذا الاستلام' }, { field: 'names' });
+  }
+  if (actor.userId) await rememberNames(trx, { wholesalerId: actor.wholesalerId, userId: actor.userId }, { type: 'supplier', id: r.supplier_id }, onlyClearNames(names));
 
   const number = await nextNumber(trx, actor.wholesalerId, 'receipt', 'REC');
   const newCost = new Map<string, { old: string; next: string }>();

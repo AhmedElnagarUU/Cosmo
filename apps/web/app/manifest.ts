@@ -1,0 +1,19 @@
+import type { MetadataRoute } from 'next';
+
+// Lets a phone install the website from the browser: "Add to Home screen"
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: '/',
+    name: 'Cosmo',
+    short_name: 'Cosmo',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#f7f3ee',
+    theme_color: '#f7f3ee',
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}

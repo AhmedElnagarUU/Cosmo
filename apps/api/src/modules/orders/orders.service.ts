@@ -37,7 +37,7 @@ export function lineAmounts(qty: number, unitPrice: string, discountPercent: str
   };
 }
 
-async function customerFor(trx: Trx, ctx: AuthContext, customerId?: string) {
+export async function customerFor(trx: Trx, ctx: AuthContext, customerId?: string) {
   const id = ctx.userType === 'customer' ? ctx.customerId! : customerId;
   if (!id) throw errors.validation({ fields: { customerId: 'required' } });
   const c = await trx.selectFrom('customers').select(['id', 'user_id', 'business_name', 'is_active', 'credit_allowed', 'credit_days']).where('id', '=', id).executeTakeFirst();

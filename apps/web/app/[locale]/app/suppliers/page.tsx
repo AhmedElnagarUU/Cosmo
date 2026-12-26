@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -79,7 +79,7 @@ export default function SuppliersPage() {
         <div className="space-y-2">
           {data.items.map((s) => (
             <Link key={s.id} href={`/app/suppliers/${s.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-teal-500">
+              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-brand">
                 <div>
                   <div className="font-semibold">
                     {s.name} {!s.isActive && <Badge tone="red">{t('off')}</Badge>}
@@ -92,8 +92,8 @@ export default function SuppliersPage() {
                 </div>
                 <div className="text-end">
                   <div className="muted text-xs">{t('balance')}</div>
-                  <div className="font-bold" dir="ltr">
-                    {s.balance}
+                  <div className="font-bold">
+                    <Money v={s.balance} />
                   </div>
                 </div>
               </Card>

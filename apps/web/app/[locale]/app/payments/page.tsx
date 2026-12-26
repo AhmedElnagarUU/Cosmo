@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -50,9 +50,9 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('payments')}</PageTitle>
-      <div className="flex flex-wrap gap-2">
+      <div className="chips">
         {tabs.map((x, i) => (
-          <button key={x} type="button" className={`btn ${tab === i ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab(i)}>
+          <button key={x} type="button" aria-pressed={tab === i} className="chip" onClick={() => setTab(i)}>
             {t(x)}
           </button>
         ))}
@@ -67,8 +67,8 @@ export default function PaymentsPage() {
           <Card key={p.id} className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">{p.customerName}</span>
-              <span className="text-lg font-bold" dir="ltr">
-                {p.amount}
+              <span className="text-lg font-bold">
+                <Money v={p.amount} />
               </span>
             </div>
             <div className="muted flex flex-wrap gap-x-3 text-sm">

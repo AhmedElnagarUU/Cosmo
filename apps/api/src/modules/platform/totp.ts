@@ -1,44 +1,57 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-// Six-digit codes from an authenticator app (RFC 6238: SHA-1, 30 seconds)
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+// Six-digit codes of authenticator apps (RFC 6238: SHA-1, 30 seconds), and the encryption of their secret.
 
-export function newTotpSecret(): string {
-  return Array.from(randomBytes(32), (b) => ALPHABET[b % 32]).join('');
-}
+const STEP_SECONDS = 30;
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-function decode(secret: string): Buffer {
-  let bits = 0;
-  let value = 0;
-  const out: number[] = [];
-  for (const c of secret) {
-    value = (value << 5) | ALPHABET.indexOf(c);
-    bits += 5;
-    if (bits >= 8) {
-      bits -= 8;
-      out.push((value >> bits) & 255);
-      value &= (1 << bits) - 1;
-    }
-  }
-  return Buffer.from(out);
-}
+export const stepAt = (at: Date) => Math.floor(at.getTime() / 1000 / STEP_SECONDS);
 
-export const totpStep = (now = Date.now()) => Math.floor(now / 30_000);
-
-export function totpCode(secret: string, step = totpStep()): string {
+export function codeForStep(secret: Buffer, step: number, digits = 6): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
-  const mac = createHmac('sha1', decode(secret)).update(counter).digest();
-  const offset = mac[19]! & 15;
-  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+  const mac = createHmac('sha1', secret).update(counter).digest();
+  const offset = mac[mac.length - 1]! & 0x0f;
+  const number = mac.readUInt32BE(offset) & 0x7fffffff;
+  return String(number % 10 ** digits).padStart(digits, '0');
 }
 
-// Returns the step of the code, or null. One step early or late is accepted, and a used step never again.
-export function checkTotp(secret: string, code: string, lastStep: number, now = Date.now()): number | null {
-  if (!/^\d{6}$/.test(code)) return null;
-  let found: number | null = null;
-  for (const step of [totpStep(now) - 1, totpStep(now), totpStep(now) + 1]) {
-    if (step > lastStep && timingSafeEqual(Buffer.from(totpCode(secret, step)), Buffer.from(code))) found = step;
+// Returns the step the code belongs to, or null. One step before and after is accepted, for a phone clock
+// that is a little off. Steps up to lastStep were used already and are refused.
+export function matchCode(secret: Buffer, code: string, at: Date, lastStep: number): number | null {
+  const now = stepAt(at);
+  let match: number | null = null;
+  for (const step of [now - 1, now, now + 1]) {
+    const same = code.length === 6 && timingSafeEqual(Buffer.from(codeForStep(secret, step)), Buffer.from(code));
+    if (same && step > lastStep) match = step;
   }
-  return found;
+  return match;
+}
+
+export const newTotpSecret = () => randomBytes(20);
+
+export function base32(bytes: Buffer): string {
+  let bits = '';
+  for (const b of bytes) bits += b.toString(2).padStart(8, '0');
+  return (bits.match(/.{1,5}/g) ?? []).map((chunk) => BASE32[parseInt(chunk.padEnd(5, '0'), 2)]).join('');
+}
+
+export function otpauthUri(email: string, secret: Buffer): string {
+  return `otpauth://totp/Cosmo:${encodeURIComponent(email)}?secret=${base32(secret)}&issuer=Cosmo&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
+}
+
+// AES-256-GCM. The admin id is part of the check, so an encrypted secret cannot be moved to another admin's row.
+export function encryptSecret(key: Buffer, adminId: string, secret: Buffer): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(adminId));
+  const data = Buffer.concat([cipher.update(secret), cipher.final()]);
+  return ['v1', iv.toString('base64'), cipher.getAuthTag().toString('base64'), data.toString('base64')].join(':');
+}
+
+export function decryptSecret(key: Buffer, adminId: string, stored: string): Buffer {
+  const [version, iv, tag, data] = stored.split(':');
+  if (version !== 'v1' || !iv || !tag || !data) throw new Error('Unknown format of the stored authenticator secret');
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'), { authTagLength: 16 });
+  decipher.setAAD(Buffer.from(adminId)).setAuthTag(Buffer.from(tag, 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]);
 }

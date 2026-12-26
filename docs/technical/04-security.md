@@ -60,7 +60,7 @@ How long a session lasts without use:
 |---|---|---|
 | Customer | 30 days | A pharmacy uses its own phone, and logging in often is annoying |
 | Employee | 12 hours | Covers one working day. Shared warehouse devices are common |
-| Platform administrator | 1 hour, and a second factor is needed | This account can create wholesalers |
+| Platform administrator | 1 hour, and never more than 12 hours after login. A second factor is needed | This account can create and stop wholesalers. See section 9 |
 
 This is assumption C-91.
 
@@ -103,12 +103,6 @@ flowchart TD
 - A row of another wholesaler always answers **404 Not found**, never 403. So nobody can learn that the row exists.
 - Automatic tests try to read and change data of a second wholesaler on every request, and must always fail.
 
-### The platform admin panel (C-98)
-
-The panel must read across wholesalers, so it uses its own database user, `cosmo_platform`, and its own connection (`PLATFORM_DATABASE_URL`). That user can read only chosen columns: names, contacts, and selling prices. Cost prices, stock, orders, balances, and password hashes are refused by the database itself. The wholesaler side keeps using `cosmo_app`, which cannot read any panel table. Without `PLATFORM_DATABASE_URL` the panel does not exist on that server.
-
-Logging in needs the email, the password, and a code from an authenticator app. A code works once, 5 wrong tries lock the account for 15 minutes, and the session ends after 1 hour without use. Administrators are created and reset only from the server's command line (`platform:admin`), which also prints 8 backup codes. Everything done in the panel is written to `platform_activity`, which the panel can add to but not change.
-
 ## 3. Roles and permissions (C-64)
 
 Two checks run on every request:
@@ -132,7 +126,7 @@ Two checks run on every request:
 | Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header blocks scripts from other sites |
 | Forged requests from another website (CSRF) | SameSite cookies, and every request that changes something must come from our own website address |
 | Too many requests | Limits per user and per internet address, stricter on login |
-| Large uploads | Only product images are uploaded. Maximum 10 MB, only JPEG, PNG, or WebP. The backend re-saves every image as two WebP files (1000 px and 300 px), which makes it small and removes anything hidden in the file, such as the GPS place |
+| Large uploads | Only product images are uploaded. Maximum 2 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file |
 
 ## 5. Protecting stored data
 
@@ -140,7 +134,8 @@ Two checks run on every request:
 |---|---|
 | Traffic | HTTPS only, with HSTS so browsers never fall back to plain HTTP |
 | Passwords | argon2id hashes only |
-| Secrets, such as the database password | Environment variables on the server. Never in the repository |
+| Secrets, such as the database password and `PLATFORM_KEY` | Environment variables on the server. Never in the repository |
+| Authenticator keys of platform admins | AES-256-GCM, with `PLATFORM_KEY`. A copy of the database alone cannot make codes |
 | Activity log | The app's database user can add and read rows, but cannot change or delete them (C-30) |
 | Money and stock | Database checks refuse negative stock, over-payment, and quantity increases (C-38) |
 | Logs for the developer | Never contain passwords, session codes, or full phone numbers. Phone numbers are shown as `010****5678` |
@@ -166,6 +161,27 @@ The app stores personal data of customers and employees: names, phone numbers, a
 - Dependencies are checked for known security problems every week, and updated.
 - No one pushes directly to the main branch. Every change is reviewed.
 
+## 9. The platform admin panel (C-98, C-99)
+
+This account can stop every business on the platform, so it is kept apart from everything else.
+
+| Part | How it is protected |
+|---|---|
+| Login | Email, password (argon2id), and a 6-digit code from an authenticator app (RFC 6238). A code works once, also when two requests arrive together |
+| Wrong details | One message for a wrong email, password, or code, and for a locked account. An unknown email takes as long as a wrong password |
+| Guessing | 5 failures lock the account for 15 minutes. There is also a limit per internet address |
+| Cookie | Its own cookie, `cosmo_platform`: HttpOnly, SameSite=Strict, Secure, and sent only to `/api/v1/platform` |
+| Session | Ends after 1 hour without use, and 12 hours after login in any case. Changing the password ends the others |
+| No mixing | A wholesaler's session is refused on the panel, and the panel's session is refused everywhere else |
+| Off by default | Without `PLATFORM_KEY`, every path answers 404 |
+| New admins | Only by a command on the server. The app's database user cannot add an admin or change an authenticator key |
+
+**In the database.** `platform_admins`, `platform_sessions`, and `platform_activity` are visible only in a transaction that sets `app.platform` to `on`. One function does that, `withPlatform`, and only the platform module uses it. The same setting is needed to add a wholesaler or change `is_active`, so a bug in the code of wholesalers cannot do it. The setting does not open any wholesaler's data. Counts are read with the normal tenant setting, one wholesaler at a time.
+
+**Row level security and the owner of the tables.** The three platform tables use FORCE, so even the scripts must use `withPlatform`. `wholesalers` does not use FORCE: the owner of the tables is used only for migrations and scripts, and with FORCE a later migration that updates `wholesalers` could change nothing without an error.
+
+**Known limits.** Someone who knows the admin's email can keep locking the login. The reset command unlocks it. Nobody is alerted when that happens; it is written to the panel's log.
+
 ## Decisions from this document
 
 | ID | Decision |
@@ -174,6 +190,8 @@ The app stores personal data of customers and employees: names, phone numbers, a
 | C-90 | Sessions stored in the database, in an HttpOnly cookie, not JWT tokens |
 | C-91 | Session lengths: customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
 | C-92 | SMS reset codes are planned for later |
+| C-98 | The platform panel has its own login with a second factor |
+| C-99 | The platform panel shows counts only |
 
 ## Database change
 

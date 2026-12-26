@@ -8,14 +8,13 @@ import type { ProductExport } from '@cosmo/shared';
 import { downloadExport } from '@/lib/product-sheet';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
-import { useName, type ImageUrls, type Offer, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { useName, type Offer, type Named } from '@/lib/catalog';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Meta, Money } from '@/components/ui';
+import { ProductVisual } from '@/components/product-visual';
 import { OfferBadge } from '@/components/offer-badge';
-import { ProductImage } from '@/components/product-image';
 
 interface Row extends Named {
   id: string;
-  image: ImageUrls | null;
   productType: 'medicine' | 'cosmetic';
   barcode: string | null;
   brand: Named;
@@ -96,7 +95,7 @@ export default function ProductsPage() {
         <input className="field" type="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="flex flex-wrap items-center gap-2">
           {(['', 'medicine', 'cosmetic'] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setType(v)} className={`btn ${type === v ? 'btn-primary' : 'btn-secondary'}`}>
+            <button key={v} type="button" onClick={() => setType(v)} aria-pressed={type === v} className="chip">
               {v ? t(v) : t('all')}
             </button>
           ))}
@@ -116,37 +115,33 @@ export default function ProductsPage() {
         <div className="space-y-2">
           {data?.items.map((p) => (
             <Link key={p.id} href={`/app/products/${p.id}`} className="block">
-              <Card className="flex items-start gap-3 hover:border-teal-500">
-                <div className="shrink-0">
-                  <ProductImage image={p.image} alt={name(p)} size="small" />
+              <Card className="space-y-1 hover:border-brand">
+                <div className="flex items-start gap-3">
+                  <ProductVisual type={p.productType} className="h-14 w-14 rounded-2xl" />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold">{name(p)}</div>
+                    <div className="muted text-sm">
+                      <Meta items={[name(p.brand), p.strength, p.packSize]} />
+                    </div>
+                  </div>
+                  <div className="text-end">
+                    <div className="font-bold">
+                      <Money v={p.sellingPrice} />
+                    </div>
+                    {p.stock ? (
+                      <div className={`text-sm ${p.stock.available > 0 ? '' : 'text-red-700'}`}>
+                        {t('available')}: {p.stock.available}
+                      </div>
+                    ) : (
+                      <div className="text-sm">{p.inStock ? t('inStock') : t('outOfStock')}</div>
+                    )}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="font-semibold">{name(p)}</div>
-                      <div className="muted text-sm">
-                        {name(p.brand)} · {[p.strength, p.packSize].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div className="text-end">
-                      <div className="font-bold" dir="ltr">
-                        {p.sellingPrice}
-                      </div>
-                      {p.stock ? (
-                        <div className={`text-sm ${p.stock.available > 0 ? '' : 'text-red-700'}`}>
-                          {t('available')}: {p.stock.available}
-                        </div>
-                      ) : (
-                        <div className="text-sm">{p.inStock ? t('inStock') : t('outOfStock')}</div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    <Badge>{t(p.productType)}</Badge>
-                    {p.keepCold && <Badge tone="teal">❄ {t('keepCold')}</Badge>}
-                    <OfferBadge offer={p.offer} />
-                    {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
-                  </div>
+                <div className="flex flex-wrap gap-1">
+                  <Badge>{t(p.productType)}</Badge>
+                  {p.keepCold && <Badge tone="accent">❄ {t('keepCold')}</Badge>}
+                  <OfferBadge offer={p.offer} />
+                  {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
                 </div>
               </Card>
             </Link>

@@ -26,7 +26,10 @@ export const supplierSchema = z.object({
     .transform((v) => (v ? (normalizePhone(v) ?? v) : null)),
   address: optionalText(500),
 });
-export const updateSupplierSchema = supplierSchema.partial().extend({ isActive: z.boolean().optional() });
+export const updateSupplierSchema = supplierSchema
+  .partial()
+  .extend({ isActive: z.boolean().optional() })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing_to_change');
 
 // C-43: the goods and the supplier's invoice in one receipt
 export const receiptLineSchema = z.object({
@@ -37,11 +40,16 @@ export const receiptLineSchema = z.object({
   costPrice: moneySchema,
 });
 export const createReceiptSchema = z.object({ supplierId: z.string().uuid() });
+// A field that is left out stays as it is. null empties it.
 export const updateReceiptSchema = z.object({
   supplierId: z.string().uuid().optional(),
-  supplierInvoiceNumber: optionalText(100),
-  supplierInvoiceDate: date.optional().nullable().transform((v) => v ?? null),
+  supplierInvoiceNumber: optionalText(100).optional(),
+  supplierInvoiceDate: date.nullable().optional(),
   lines: z.array(receiptLineSchema).max(500).optional(),
+}).refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing_to_change');
+// C-97: the supplier's own names for products of this receipt, remembered for the next invoice
+export const confirmReceiptSchema = z.object({
+  names: z.array(z.object({ text: text(300), productId: z.string().uuid() })).max(500).default([]),
 });
 
 export const SUPPLIER_RETURN_REASONS = ['expired', 'near_expiry', 'damaged', 'wrong_product', 'other'] as const;
