@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import type { Role } from '@cosmo/shared';
 import type { Db } from '../src/core/db';
-import { firstLogin, newWholesaler, uniquePhone, type App, type Client } from './helpers';
+import { ORIGIN, firstLogin, newWholesaler, uniquePhone, type App, type Client } from './helpers';
 
 // One wholesaler with a person for every role, two customers, and a product.
 // Use it in a new test file instead of writing the same start again.
@@ -78,10 +78,14 @@ export function routesOf(app: Express): Route[] {
   return out;
 }
 
+// The smallest PNG that opens: one pixel
+const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 export const send = (c: Client, r: Route, path: string, body: object = {}) => {
   const url = '/api/v1' + path;
   if (r.method === 'GET') return c.get(url);
   if (r.method === 'DELETE') return c.del(url);
+  // A photo is sent as a file, not as JSON
+  if (r.path.endsWith('/image')) return c.agent.put(url).set('Origin', ORIGIN).set('Accept-Language', 'en').attach('image', PHOTO, { filename: 'a.png', contentType: 'image/png' });
   return { POST: c.post, PATCH: c.patch, PUT: c.put }[r.method](url, body);
 };
 

@@ -35,6 +35,8 @@ export const platformLoginSchema = z.object({
 
 const name = z.string().trim().min(1, 'required').max(200);
 
+const contact = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
+
 export const createWholesalerSchema = z.object({
   name,
   loginCode: z
@@ -47,7 +49,16 @@ export const createWholesalerSchema = z.object({
     }),
   ownerName: name,
   ownerPhone: phoneSchema,
+  phone: contact(30),
+  address: contact(300),
 });
+export const updateWholesalerSchema = z.object({ name, phone: contact(30), address: contact(300) });
+
+// A name and a photo the platform offers (C-106)
+export const createSuggestionSchema = z.object({ nameAr: name, nameEn: name });
+export const updateSuggestionSchema = z
+  .object({ nameAr: name.optional(), nameEn: name.optional(), isActive: z.boolean().optional() })
+  .refine((v) => Object.keys(v).length > 0, 'nothing_to_change');
 
 export const resetOwnerPasswordSchema = z.object({ ownerId: z.string().uuid() });
 
@@ -55,4 +66,7 @@ export const WHOLESALER_FILTERS = ['all', 'active', 'stopped'] as const;
 export type WholesalerFilter = (typeof WHOLESALER_FILTERS)[number];
 
 export type PlatformLoginInput = z.infer<typeof platformLoginSchema>;
+export type UpdateWholesalerInput = z.infer<typeof updateWholesalerSchema>;
+export type CreateSuggestionInput = z.infer<typeof createSuggestionSchema>;
+export type UpdateSuggestionInput = z.infer<typeof updateSuggestionSchema>;
 export type CreateWholesalerInput = z.infer<typeof createWholesalerSchema>;

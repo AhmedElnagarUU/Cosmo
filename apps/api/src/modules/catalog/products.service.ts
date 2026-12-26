@@ -3,6 +3,7 @@ import { normalizeSearch, type CreateProductInput, type Role, type UpdateProduct
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
+import { copyImage, imageUrls } from './images.service';
 import { createStockFor, todayIn } from '../stock/stock.service';
 
 // Who sees the cost price: owner, accountant, and stock manager (docs/workflows/10-product-fields.md)
@@ -88,6 +89,12 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
     dosageFormId: input.productType === 'medicine' ? input.medicine.dosageFormId : undefined,
   });
   await barcodeIsFree(trx, input.barcode);
+  const suggestion = input.suggestionId
+    ? await trx.selectFrom('product_suggestions').select(['id', 'image_key']).where('id', '=', input.suggestionId).where('is_active', '=', true).executeTakeFirst()
+    : undefined;
+  if (input.suggestionId && !suggestion) {
+    throw errors.rule({ en: 'This suggestion is no longer available', ar: 'هذا الاقتراح لم يعد متاحًا' }, { field: 'suggestionId' });
+  }
   const activeIngredient = input.productType === 'medicine' ? input.medicine.activeIngredient : null;
   const product = await trx
     .insertInto('products')
@@ -106,6 +113,7 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
       description: input.description,
       track_batches: input.trackBatches,
       search_text: searchText(input, activeIngredient),
+      suggestion_id: suggestion?.id ?? null,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -149,6 +157,10 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
     ])
     .execute();
   await createStockFor(trx, actor.wholesalerId, product.id, input.trackBatches);
+  if (suggestion?.image_key) {
+    const key = await copyImage(suggestion.image_key, actor.wholesalerId, product.id);
+    await trx.updateTable('products').set({ image_key: key }).where('id', '=', product.id).execute();
+  }
   if (opts.log !== false) await logActivity(trx, actor, { action: 'product_created', entityType: 'product', entityId: product.id, details: { nameEn: input.nameEn } });
   return product.id;
 }
@@ -308,7 +320,7 @@ export async function listProducts(
       'p.id', 'p.product_type', 'p.name_ar', 'p.name_en', 'p.barcode', 'p.unit', 'p.pack_size', 'p.cost_price',
       'p.selling_price', 'p.is_active', 'p.track_batches', 'b.name_ar as brand_ar', 'b.name_en as brand_en',
       'c.name_ar as category_ar', 'c.name_en as category_en', 's.on_hand_sellable', 's.reserved', 'm.strength',
-      'm.storage', 'm.public_price', 'm.active_ingredient',
+      'm.storage', 'm.public_price', 'm.active_ingredient', 'p.image_key',
     ])
     .orderBy(sql`lower(p.name_en)`)
     .limit(q.limit)
@@ -341,6 +353,7 @@ export async function listProducts(
         sellingPrice: r.selling_price,
         publicPrice: r.public_price,
         keepCold: r.storage === 'fridge',
+        ...imageUrls(r.image_key),
         ...(showCost && { costPrice: r.cost_price }),
         ...(viewer.kind === 'employee' && { isActive: r.is_active, trackBatches: r.track_batches }),
         // Customers see only "in stock" or "out of stock" (C-56)
@@ -409,6 +422,7 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
     sellingPrice: p.selling_price,
     ...(showCost && { costPrice: p.cost_price }),
     description: p.description,
+    ...imageUrls(p.image_key),
     ...(viewer.kind === 'employee' && { trackBatches: p.track_batches, isActive: p.is_active }),
     keepCold: medicine?.storage === 'fridge',
     medicine: medicine

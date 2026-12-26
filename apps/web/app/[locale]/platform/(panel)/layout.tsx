@@ -8,10 +8,14 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { LanguageSwitch } from '@/components/language-switch';
 
-const ITEMS: { href: string; icon: IconName; label: 'wholesalers' | 'add' | 'log' | 'account'; short?: 'addShort' }[] = [
+type Label = 'wholesalers' | 'pharmacies' | 'products' | 'suggestions' | 'log' | 'account';
+// onPhone: false keeps the item out of the bottom bar, which has room for five
+const ITEMS: { href: string; icon: IconName; label: Label; onPhone?: false }[] = [
   { href: '/platform', icon: 'shop', label: 'wholesalers' },
-  { href: '/platform/new', icon: 'plus', label: 'add', short: 'addShort' },
-  { href: '/platform/activity', icon: 'pulse', label: 'log' },
+  { href: '/platform/pharmacies', icon: 'users', label: 'pharmacies' },
+  { href: '/platform/products', icon: 'box', label: 'products' },
+  { href: '/platform/suggestions', icon: 'tag', label: 'suggestions' },
+  { href: '/platform/activity', icon: 'pulse', label: 'log', onPhone: false },
   { href: '/platform/profile', icon: 'user', label: 'account' },
 ];
 
@@ -98,18 +102,24 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         </aside>
         <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-32 pt-1 md:p-6">{children}</main>
         {items.length > 0 && (
-          <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[1.6rem] bg-[var(--card)] px-1 shadow-[0_6px_24px_rgb(27_42_71/0.22)] md:hidden">
-            {items.map((i) => (
-              <Link
-                key={i.href}
-                href={i.href}
-                aria-current={isActive(i.href) ? 'page' : undefined}
-                className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[0.7rem] ${isActive(i.href) ? 'font-bold text-[var(--brand-text)]' : 'muted'}`}
-              >
-                <Icon name={i.icon} size={24} className={isActive(i.href) ? 'fill-brand/20' : ''} />
-                <span className="max-w-full truncate">{t(i.short ?? i.label)}</span>
-              </Link>
-            ))}
+          <nav className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[1.6rem] bg-[var(--card)] px-0.5 shadow-[0_6px_24px_rgb(27_42_71/0.22)] md:hidden">
+            {items
+              .filter((i) => i.onPhone !== false)
+              .map((i) => {
+                // The log is opened from the account page on a phone
+                const active = isActive(i.href) || (i.label === 'account' && pathname === '/platform/activity');
+                return (
+                  <Link
+                    key={i.href}
+                    href={i.href}
+                    aria-current={isActive(i.href) ? 'page' : undefined}
+                    className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[0.65rem] ${active ? 'font-bold text-[var(--brand-text)]' : 'muted'}`}
+                  >
+                    <Icon name={i.icon} size={24} className={active ? 'fill-brand/20' : ''} />
+                    <span className="max-w-full truncate">{t(i.label)}</span>
+                  </Link>
+                );
+              })}
           </nav>
         )}
       </div>

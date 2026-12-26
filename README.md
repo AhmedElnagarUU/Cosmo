@@ -64,6 +64,7 @@ Other commands:
 | `pnpm e2e` | Builds the app and clicks through it in a real browser |
 | `pnpm typecheck` | Checks types in every part |
 | `pnpm build` | Builds the backend and the website |
+| `pnpm --filter @cosmo/api demo:seed` | Creates the demo wholesaler "Al Nour Pharma" with products, photos, customers, and orders. Every password is `Demo12345` |
 | `pnpm --filter @cosmo/api platform:reset-owner-password --login-code demo-pharma --owner-phone 01012345678` | Sets a new temporary owner password (C-87) |
 
 ## The platform admin panel
@@ -90,6 +91,8 @@ The website must be online with HTTPS first. On the server, set `WEB_ORIGIN` to 
 | Android | Open the website in Chrome, tap the menu (⋮), then **Install app** or **Add to Home screen** |
 
 The name, colors, and icons are in `apps/web/app/manifest.ts`, `apps/web/public`, and `apps/web/app/apple-icon.png`.
+
+Product photos are saved in `apps/api/uploads` on your computer. In staging and production they go to Cloudflare R2: see [Product images](docs/sub-plans/14-product-images.md) for the settings.
 
 ## Code layout
 

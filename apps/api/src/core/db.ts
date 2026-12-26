@@ -35,8 +35,8 @@ export async function setTenant(trx: Trx, wholesalerId: string): Promise<void> {
 }
 
 // Runs fn in one transaction that may use the platform tables and write to wholesalers.
-// Only the platform module and its scripts use it (C-98). It does not open any wholesaler's own data:
-// that still needs setTenant, one wholesaler at a time.
+// Only the platform module and its scripts use it (C-98). It opens customers and products of every
+// wholesaler for reading (C-105). Anything else still needs setTenant, one wholesaler at a time.
 export async function withPlatform<T>(db: Db, fn: (trx: Trx) => Promise<T>): Promise<T> {
   return db.transaction().execute(async (trx) => {
     await sql`select set_config('app.platform', 'on', true)`.execute(trx);

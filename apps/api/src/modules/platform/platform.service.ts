@@ -1,15 +1,17 @@
 import { sql } from 'kysely';
-import { loginCodeProblem, normalizePhone, normalizeSearch, type Role, type WholesalerFilter } from '@cosmo/shared';
+import { loginCodeProblem, normalizePhone, normalizeSearch, type Role, type UpdateWholesalerInput, type WholesalerFilter } from '@cosmo/shared';
 import { setTenant, withPlatform, type Db, type Trx } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { AppError, errors, type Text } from '../../core/errors';
 import { hashPassword, temporaryPassword } from '../../core/passwords';
 import { deleteSessionsOf } from '../../core/auth';
+import { imageUrls } from '../catalog/images.service';
+import { likeTerm } from '../catalog/suggestions.service';
 import { logPlatform } from './platform.auth';
 
 // Platform administration (docs/technical/02-api-design.md, area 13).
 // Used by the platform panel and by the command-line scripts on the server. adminId is null for a script.
-// The panel sees totals only: never prices, money, customers, products, orders, or invoices (C-99).
+// The panel sees totals, customers, and product names (C-105): never prices, money, stock, orders, or invoices (C-99).
 
 const invalid = (field: string, text: Text) => new AppError(400, 'VALIDATION_FAILED', text, { field });
 
@@ -24,7 +26,7 @@ const LOGIN_CODE_TEXT = {
 // Everything is saved together or not at all
 export async function createWholesaler(
   db: Db,
-  input: { name: string; loginCode: string; ownerName: string; ownerPhone: string },
+  input: { name: string; loginCode: string; ownerName: string; ownerPhone: string; phone?: string | null; address?: string | null },
   adminId: string | null = null,
 ) {
   const phone = normalizePhone(input.ownerPhone);
@@ -46,7 +48,7 @@ export async function createWholesaler(
   return withPlatform(db, async (trx) => {
     const wholesaler = await trx
       .insertInto('wholesalers')
-      .values({ name, login_code: loginCode })
+      .values({ name, login_code: loginCode, phone: input.phone || null, address: input.address || null })
       .onConflict((c) => c.column('login_code').doNothing())
       .returning('id')
       .executeTakeFirst();
@@ -108,8 +110,8 @@ async function totalsOf(trx: Trx, w: { id: string; time_zone: string }) {
   };
 }
 
-const WHOLESALER_COLUMNS = ['id', 'name', 'login_code', 'is_active', 'created_at', 'time_zone'] as const;
-type WholesalerRow = { id: string; name: string; login_code: string; is_active: boolean; created_at: Date; time_zone: string };
+const WHOLESALER_COLUMNS = ['id', 'name', 'login_code', 'is_active', 'created_at', 'time_zone', 'phone', 'address'] as const;
+type WholesalerRow = { id: string; name: string; login_code: string; is_active: boolean; created_at: Date; time_zone: string; phone: string | null; address: string | null };
 
 const present = async (trx: Trx, w: WholesalerRow) => ({
   id: w.id,
@@ -117,6 +119,8 @@ const present = async (trx: Trx, w: WholesalerRow) => ({
   loginCode: w.login_code,
   isActive: w.is_active,
   createdAt: w.created_at,
+  phone: w.phone,
+  address: w.address,
   totals: await totalsOf(trx, w),
 });
 
@@ -157,6 +161,15 @@ async function details(trx: Trx, id: string) {
 }
 
 export const getWholesaler = (db: Db, id: string) => withPlatform(db, (trx) => details(trx, id));
+
+export async function updateWholesaler(db: Db, adminId: string, id: string, input: UpdateWholesalerInput) {
+  return withPlatform(db, async (trx) => {
+    const done = await trx.updateTable('wholesalers').set(input).where('id', '=', id).returning('id').executeTakeFirst();
+    if (!done) throw errors.notFound();
+    await logPlatform(trx, adminId, 'wholesaler_changed', id);
+    return details(trx, id);
+  });
+}
 
 // Stopping: nobody of this wholesaler can log in, and everyone is logged out now. All data is kept.
 export async function setWholesalerActive(db: Db, adminId: string, id: string, active: boolean) {
@@ -242,6 +255,76 @@ export async function resetOwnerPasswordById(db: Db, adminId: string, wholesaler
     // Another owner turned this account off. Opening it again is their choice, not ours.
     if (!owner.is_active) throw errors.rule({ en: 'This owner account is turned off', ar: 'حساب هذا المالك متوقف' });
     return { loginCode: w.login_code, phone: owner.phone, temporaryPassword: await resetOwner(trx, adminId, w.id, owner) };
+  });
+}
+
+// ---- Numbers and lists across wholesalers (C-105) ----
+export async function platformSummary(db: Db) {
+  return withPlatform(db, async (trx) => {
+    const { rows } = await sql<Record<string, number>>`
+      select
+        (select count(*)::int from wholesalers where is_active) as active,
+        (select count(*)::int from wholesalers where not is_active) as stopped,
+        (select count(*)::int from customers) as customers,
+        (select count(distinct phone)::int from customers) as "uniqueCustomers",
+        (select count(*)::int from products) as products,
+        (select count(*)::int from product_suggestions) as suggestions,
+        (select count(*)::int from product_suggestions where image_key is null) as "suggestionsWithoutImage"
+    `.execute(trx);
+    return rows[0]!;
+  });
+}
+
+interface ListInput {
+  q: string;
+  wholesalerId?: string;
+  suggestionId?: string;
+  limit: number;
+  offset: number;
+}
+
+export async function listAllCustomers(db: Db, input: ListInput) {
+  return withPlatform(db, async (trx) => {
+    let base = trx.selectFrom('customers as c').innerJoin('wholesalers as w', 'w.id', 'c.wholesaler_id');
+    if (input.wholesalerId) base = base.where('c.wholesaler_id', '=', input.wholesalerId);
+    const q = input.q.trim();
+    if (q) {
+      const like = `%${q.replace(/[%_\\]/g, (m) => '\\' + m)}%`;
+      base = base.where((eb) => eb.or([eb('c.business_name', 'ilike', like), eb('c.contact_person', 'ilike', like), eb('c.phone', 'like', like)]));
+    }
+    const rows = await base
+      .select(['c.id', 'c.business_name', 'c.contact_person', 'c.phone', 'c.address', 'c.area', 'c.is_active', 'c.created_at', 'w.id as wholesaler_id', 'w.name as wholesaler_name'])
+      .orderBy('c.created_at', 'desc').orderBy('c.id').limit(input.limit).offset(input.offset).execute();
+    const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+    return {
+      items: rows.map((c) => ({
+        id: c.id, businessName: c.business_name, contactPerson: c.contact_person, phone: c.phone, address: c.address, area: c.area,
+        isActive: c.is_active, createdAt: c.created_at, wholesaler: { id: c.wholesaler_id, name: c.wholesaler_name },
+      })),
+      total: Number(count.n),
+    };
+  });
+}
+
+// To look at only, and without prices. Each wholesaler manages its own products.
+export async function listAllProducts(db: Db, input: ListInput) {
+  return withPlatform(db, async (trx) => {
+    let base = trx.selectFrom('products as p').innerJoin('wholesalers as w', 'w.id', 'p.wholesaler_id');
+    if (input.wholesalerId) base = base.where('p.wholesaler_id', '=', input.wholesalerId);
+    if (input.suggestionId) base = base.where('p.suggestion_id', '=', input.suggestionId);
+    const like = likeTerm(input.q);
+    if (like) base = base.where('p.search_text', 'like', like);
+    const rows = await base
+      .select(['p.id', 'p.product_type', 'p.name_ar', 'p.name_en', 'p.barcode', 'p.pack_size', 'p.image_key', 'p.is_active', 'w.id as wholesaler_id', 'w.name as wholesaler_name'])
+      .orderBy(sql`lower(p.name_en)`).orderBy('p.id').limit(input.limit).offset(input.offset).execute();
+    const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+    return {
+      items: rows.map((p) => ({
+        id: p.id, productType: p.product_type, nameAr: p.name_ar, nameEn: p.name_en, barcode: p.barcode, packSize: p.pack_size,
+        isActive: p.is_active, ...imageUrls(p.image_key), wholesaler: { id: p.wholesaler_id, name: p.wholesaler_name },
+      })),
+      total: Number(count.n),
+    };
   });
 }
 

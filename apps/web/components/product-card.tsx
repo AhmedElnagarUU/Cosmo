@@ -18,6 +18,7 @@ export interface CatalogRow extends Named {
   keepCold: boolean;
   inStock: boolean;
   offer: Offer | null;
+  thumbUrl: string | null;
 }
 
 // One product in the customer's catalog, with a round button that adds it to the cart
@@ -27,7 +28,7 @@ export function ProductCard({ product: p, inCart, onAdd }: { product: CatalogRow
   const name = useName();
   return (
     <div className="card flex flex-col overflow-hidden">
-      <ProductVisual type={p.productType} size={52} className="h-24" />
+      <ProductVisual type={p.productType} src={p.thumbUrl} alt={name(p)} size={52} className="h-24" />
       <div className="flex flex-1 flex-col gap-1 p-3">
         <div className="text-sm font-semibold leading-snug">{name(p)}</div>
         <div className="muted text-xs">

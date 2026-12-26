@@ -15,7 +15,7 @@ interface Entry {
   at: string;
   by: string | null;
   wholesaler: { id: string; name: string } | null;
-  details: { owner?: string; email?: string };
+  details: { owner?: string; email?: string; name?: string };
 }
 
 export default function PlatformActivityPage() {
@@ -48,6 +48,11 @@ export default function PlatformActivityPage() {
                   </Link>
                 )}
                 {a.details.owner && <div className="break-words">{t('forOwner', { name: a.details.owner })}</div>}
+                {a.details.name && (
+                  <div className="break-words">
+                    <bdi>{a.details.name}</bdi>
+                  </div>
+                )}
                 {a.details.email && (
                   <bdi dir="ltr" className="block break-all text-start">
                     {a.details.email}

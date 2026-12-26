@@ -137,7 +137,18 @@ See [Platform admin panel](sub-plans/13-platform-admin-panel.md).
 | ID | Decision |
 |---|---|
 | C-98 | The person who runs the platform has a private panel with its own login: email, password, and a code from an authenticator app. It shares no table, cookie, or session with wholesalers. Admins are created and reset only by a command on the server |
-| C-99 | The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows owners' names and phone numbers, for a password reset |
+| C-99 | *Changed by C-105.* The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows owners' names and phone numbers, for a password reset |
+| C-105 | The panel also shows the pharmacies and products of every wholesaler, by name, to look at only. Prices, money, stock, orders, and invoices stay hidden, selling prices included |
+| C-107 | People of a stopped wholesaler who try to log in see that the warehouse is not available now, not "wrong password" |
+
+### Product images and suggestions
+
+See [Product images](sub-plans/14-product-images.md) and [Product suggestions](sub-plans/15-product-suggestions.md).
+
+| ID | Decision |
+|---|---|
+| C-104 | Product images are stored in Cloudflare R2. An uploaded photo may be up to 10 MB |
+| C-106 | Every wholesaler has its own products, photos, and barcodes. The platform shares only suggestions: a name and, if there is one, a photo. A product made from a suggestion is a separate copy |
 
 ### AI assistance
 
@@ -159,6 +170,11 @@ See [AI assistance](workflows/11-ai-assistance.md).
 |---|---|---|---|
 | A-32 | AI model | Test Claude Haiku 5.5 and Claude Opus 5.5 on real samples, then choose by measured accuracy and cost | Haiku is far cheaper and may be enough for matching; Opus is stronger for messy photos. Only real samples can show it |
 | A-33 | Shortage list steps | Both steps, without and with the LLM, were built together at the project owner's request. The LLM still only gets the rows that are left. Measure on real sheets how many rows need it | The first plan was to add the LLM only after real sheets showed how many rows fail. That measurement is still needed to choose the model (A-32) and the limit (O-11) |
+| A-34 | Photos per product | One photo per product | Enough to recognise the pack; more can be added later without changing the first one |
+| A-35 | Who changes photos | The owner and the stock manager, the same people who edit products | Follows C-64; a photo is part of the product |
+| A-36 | Photo format | Re-saved as WebP at 1200 px and 320 px, metadata removed, the original not kept | Small files for weak connections; removes hidden data such as location |
+| A-37 | Photo addresses | Public R2 address with random file names | Customers see the photos anyway; public files load fastest and cost nothing to serve |
+| A-38 | Old photos | Deleted from R2 when replaced or removed. A failed delete does not stop the change | Keeps storage clean without making uploads fragile |
 
 ## Open — needs a decision
 
@@ -202,6 +218,8 @@ Small questions that belong to one phase are listed in that phase's sub-plan.
 | AI assistance | Order from a shortage list and reading supplier invoices added to the plan (C-93 to C-97). Model choice and steps assumed (A-32, A-33). Cost limit and samples open (O-11, O-12) |
 | Reading supplier invoices | Free units, discounts, and invoices with several pages decided while building phase 12 (C-102, C-103) |
 | Shortage list built | Both steps were built together (A-33). Pasted text is read by code, so it works without AI |
+| Product images | Storage confirmed: Cloudflare R2 (C-104). Details assumed (A-34 to A-38) |
+| Platform panel | Counts only (C-99) became names without prices (C-105), at the project owner's request. Suggestions added (C-106) |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 

@@ -13,7 +13,7 @@ afterAll(async () => {
 const rows = async <T>(query: string) => (await sql.raw<T>(query).execute(ownerDb)).rows;
 
 // Tables that belong to the platform, not to one wholesaler
-const PLATFORM = ['platform_activity', 'platform_admins', 'platform_sessions', 'schema_migrations', 'wholesalers'];
+const PLATFORM = ['platform_activity', 'platform_admins', 'platform_sessions', 'product_suggestions', 'schema_migrations', 'wholesalers'];
 
 describe('every table', () => {
   it('belongs to a wholesaler, or is a known platform table', async () => {
@@ -35,6 +35,17 @@ describe('every table', () => {
       and (data_type in ('real', 'double precision', 'money', 'timestamp without time zone')
         or (column_name ~ '(price|amount|total|credit|paid|cost)$' and data_type = 'numeric' and numeric_scale not in (2, 6)))`);
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('the platform setting (C-105)', () => {
+  it('opens only these tables, and customers and products only for reading', async () => {
+    const found = await rows<{ t: string; cmd: string }>(`select tablename as t, cmd from pg_policies where schemaname = 'public'
+      and coalesce(qual, '') || coalesce(with_check, '') like '%app.platform%' order by 1, 2`);
+    expect(found.map((r) => `${r.t} ${r.cmd}`)).toEqual([
+      'customers SELECT', 'platform_activity ALL', 'platform_admins ALL', 'platform_sessions ALL', 'product_suggestions INSERT',
+      'product_suggestions UPDATE', 'products SELECT', 'wholesalers INSERT', 'wholesalers UPDATE',
+    ]);
   });
 });
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
@@ -9,6 +10,7 @@ import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
+import { ProductPhoto } from '@/components/product-photo';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
 
 interface Batch {
@@ -49,6 +51,9 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   const tApp = useTranslations('app');
   const tMove = useTranslations('movement');
   const tErr = useTranslations('errors');
+  const tPhoto = useTranslations('photo');
+  // Set by the "add product" page when the product was saved but its photo was not
+  const photoFailed = useSearchParams().get('photoError') !== null;
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
@@ -99,6 +104,13 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
         <OfferBadge offer={p.offer} />
         {p.isActive === false && <Badge tone="red">{t('inactive')}</Badge>}
       </div>
+
+      {photoFailed && !p.imageUrl && (
+        <p role="alert" className="rounded-2xl bg-[var(--soft-peach)] px-4 py-3 text-sm font-medium">
+          {tPhoto('productSavedNoPhoto')}
+        </p>
+      )}
+      <ProductPhoto product={p} canEdit={canEdit} onChanged={product.reload} />
 
       {p.stock && (
         <div className="grid grid-cols-3 gap-2">

@@ -1,15 +1,28 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
-  WHOLESALER_FILTERS, changePasswordSchema, createWholesalerSchema, platformLoginSchema, resetOwnerPasswordSchema, type WholesalerFilter,
+  WHOLESALER_FILTERS, changePasswordSchema, createWholesalerSchema, platformLoginSchema, resetOwnerPasswordSchema,
+  createSuggestionSchema, updateSuggestionSchema, updateWholesalerSchema, type WholesalerFilter,
 } from '@cosmo/shared';
 import { PLATFORM_COOKIE, PLATFORM_SESSION_MAX_MS, config } from '../../core/config';
 import { errors } from '../../core/errors';
 import { notFoundHandler, pageOf, param } from '../../core/http';
 import { validate } from '../../core/validation';
+import { imageError } from '../catalog/images.service';
+import { oneImage } from '../catalog/images.routes';
+import * as suggestions from './suggestions.service';
 import * as auth from './platform.auth';
 import { platformAdmin } from './platform.auth';
 import * as service from './platform.service';
+
+const queryText = (req: Request) => (typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '');
+// A filter that is not an id finds nothing, instead of showing everything
+const queryId = (req: Request, name: string) => {
+  const v = req.query[name];
+  if (v === undefined || v === '') return undefined;
+  if (typeof v !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)) throw errors.notFound();
+  return v;
+};
 
 // The platform admin panel: /api/v1/platform. Mounted only when PLATFORM_KEY is set.
 export function platformRoutes(key: Buffer): Router {
@@ -74,6 +87,11 @@ export function platformRoutes(key: Buffer): Router {
     res.json(await service.getWholesaler(res.locals.db, param(req, 'id')));
   });
 
+  r.patch('/wholesalers/:id', async (req, res) => {
+    const input = validate(updateWholesalerSchema, req.body);
+    res.json(await service.updateWholesaler(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), input));
+  });
+
   r.post('/wholesalers/:id/deactivate', async (req, res) => {
     res.json(await service.setWholesalerActive(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), false));
   });
@@ -85,6 +103,48 @@ export function platformRoutes(key: Buffer): Router {
   r.post('/wholesalers/:id/reset-owner-password', async (req, res) => {
     const { ownerId } = validate(resetOwnerPasswordSchema, req.body);
     res.json(await service.resetOwnerPasswordById(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), ownerId));
+  });
+
+  r.get('/summary', async (_req, res) => {
+    res.json(await service.platformSummary(res.locals.db));
+  });
+
+  r.get('/customers', async (req, res) => {
+    const { page, limit, offset } = pageOf(req);
+    const { items, total } = await service.listAllCustomers(res.locals.db, { q: queryText(req), wholesalerId: queryId(req, 'wholesalerId'), limit, offset });
+    res.json({ items, page, limit, total });
+  });
+
+  r.get('/products', async (req, res) => {
+    const { page, limit, offset } = pageOf(req);
+    const { items, total } = await service.listAllProducts(res.locals.db, {
+      q: queryText(req), wholesalerId: queryId(req, 'wholesalerId'), suggestionId: queryId(req, 'suggestionId'), limit, offset,
+    });
+    res.json({ items, page, limit, total });
+  });
+
+  // Product suggestions (C-106)
+  r.get('/suggestions', async (req, res) => {
+    const { page, limit, offset } = pageOf(req);
+    const { items, total } = await suggestions.listSuggestions(res.locals.db, { q: queryText(req), withoutImage: req.query.image === 'missing', limit, offset });
+    res.json({ items, page, limit, total });
+  });
+
+  r.post('/suggestions', async (req, res) => {
+    res.status(201).json(await suggestions.createSuggestion(res.locals.db, platformAdmin(req).adminId, validate(createSuggestionSchema, req.body)));
+  });
+
+  r.patch('/suggestions/:id', async (req, res) => {
+    res.json(await suggestions.updateSuggestion(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), validate(updateSuggestionSchema, req.body)));
+  });
+
+  r.put('/suggestions/:id/image', oneImage, async (req, res) => {
+    if (!req.file) throw imageError('image_missing');
+    res.json(await suggestions.setSuggestionImage(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), req.file.buffer));
+  });
+
+  r.delete('/suggestions/:id/image', async (req, res) => {
+    res.json(await suggestions.setSuggestionImage(res.locals.db, platformAdmin(req).adminId, param(req, 'id'), null));
   });
 
   r.get('/activity', async (req, res) => {

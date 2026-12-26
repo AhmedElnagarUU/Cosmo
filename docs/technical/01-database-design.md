@@ -145,7 +145,7 @@ The tables are grouped into ten areas:
 | 7. Invoices and payments | 5 tables | 7 |
 | 8. Customer returns | 2 tables, plus refunds from area 7 | 8 |
 | 9. Activity and notifications | 3 tables | 1, used by every phase |
-| 10. Platform administration | 3 tables | 13 |
+| 10. Platform administration | 4 tables | 13 and 15 |
 
 ---
 
@@ -311,7 +311,8 @@ erDiagram
         text pack_size
         numeric cost_price
         numeric selling_price
-        text image_url
+        text image_key "where the photo is stored, C-104"
+        uuid suggestion_id FK "optional, C-106"
         text description
         bool track_batches
         bool is_active
@@ -1029,12 +1030,25 @@ erDiagram
         timestamptz at
     }
 
+    PRODUCT_SUGGESTIONS {
+        uuid id PK
+        text name_ar
+        text name_en
+        text image_key "optional"
+        bool is_active
+        text search_text
+        text name_key UK "the English name, for finding doubles"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    PRODUCT_SUGGESTIONS ||--o{ PRODUCTS : "was copied to"
     PLATFORM_ADMINS ||--o{ PLATFORM_SESSIONS : "is logged in by"
     PLATFORM_ADMINS ||--o{ PLATFORM_ACTIVITY : does
     WHOLESALERS ||--o{ PLATFORM_ACTIVITY : "is about"
 ```
 
-These are the only tables without a `wholesaler_id` owner, next to `wholesalers` itself. Their rows are visible only in a transaction that sets `app.platform` (C-98). See [Security](04-security.md), section 9.
+These are the only tables without a `wholesaler_id` owner, next to `wholesalers` itself. The rows of the first three are visible only in a transaction that sets `app.platform` (C-98). `product_suggestions` can be read by everyone and changed only in such a transaction (C-106). See [Security](04-security.md), section 9.
 
 **platform_admins** — The people who run the platform. `totp_secret` is the key shared with the authenticator app, encrypted with `PLATFORM_KEY`. `totp_last_step` remembers the last code used, so a code works once.
 

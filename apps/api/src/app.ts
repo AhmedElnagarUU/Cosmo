@@ -25,6 +25,7 @@ import { reportRoutes } from './modules/reports/reports.routes';
 import { platformRoutes } from './modules/platform/platform.routes';
 import { aiRoutes } from './modules/ai/ai.routes';
 import { SHORTAGE_PATHS, shortageListRoutes } from './modules/shortage-lists/shortage-lists.routes';
+import { localMediaRoutes, productImageRoutes } from './modules/catalog/images.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (role check, validation, transaction) -> error shape
@@ -57,6 +58,9 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
   });
 
   const api = express.Router();
+  // Photos saved on this computer, in development and tests. Public, like the R2 address (A-37).
+  // Does nothing when photos are in R2.
+  api.use('/media', localMediaRoutes());
   api.use(sameOrigin);
   // Before loadSession: a wholesaler's session means nothing here. Without a key the panel does not exist.
   api.use('/platform', platformKey ? platformRoutes(platformKey) : notFoundHandler);
@@ -67,6 +71,7 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
   api.use(customerRoutes());
   api.use(notificationRoutes());
   api.use(productSheetRoutes());
+  api.use(productImageRoutes());
   api.use(catalogRoutes());
   api.use(stockRoutes());
   api.use(supplierRoutes());

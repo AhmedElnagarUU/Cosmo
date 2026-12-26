@@ -194,6 +194,10 @@ Built in phase 2.
 | PATCH | /products/{id}/price | O | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
 | POST | /products/{id}/deactivate | O, K | Hides the product from customers | OWN-06 |
 | POST | /products/{id}/activate | O, K | Shows the product to customers again | OWN-06 |
+| PUT | /products/{id}/image | O, K | Adds or replaces the product photo. A form upload with one file, `image`: JPEG, PNG, or WebP, at most 10 MB. Re-saved as WebP (A-36). Returns the product | |
+| DELETE | /products/{id}/image | O, K | Removes the product photo | |
+| GET | /product-suggestions?q= | O, K | Names and photos the platform offers. `POST /products` accepts the chosen one as `suggestionId` (C-106) | |
+| GET | /media/{path} | Everyone | Local development only: serves saved photos. In staging and production photos come from R2 (C-104) | |
 | GET | /products/{id}/price-history | O, K, A | Every change of selling and cost price | OWN-07 |
 | GET | /extra-fields | O, K | The owner's extra fields | OWN-15 |
 | POST | /extra-fields | O | Adds an extra field. Refused above the limit of 20 (C-71) | OWN-15 |
@@ -415,9 +419,16 @@ They have their own login and their own cookie. The session of a wholesaler's ow
 | POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler: everyone is logged out and nobody can log in. Data is kept |
 | POST | /platform/wholesalers/{id}/activate | Turns it on again |
 | POST | /platform/wholesalers/{id}/reset-owner-password | Sets a temporary password for the owner in `ownerId`. Returns it once (C-87) |
+| PATCH | /platform/wholesalers/{id} | Changes the name, phone, and address |
+| GET | /platform/summary | Totals of the whole platform |
+| GET | /platform/customers | Pharmacies of all wholesalers, or one with `wholesalerId`. Search with `q` (C-105) |
+| GET | /platform/products | Products of all wholesalers, without prices. Filters: `q`, `wholesalerId`, `suggestionId` (C-105) |
+| GET, POST | /platform/suggestions | Lists or adds product suggestions. Filters: `q`, `image=missing` (C-106) |
+| PATCH | /platform/suggestions/{id} | Changes the names, hides, or shows a suggestion |
+| PUT, DELETE | /platform/suggestions/{id}/image | Adds, replaces, or removes its photo |
 | GET | /platform/activity | What platform admins did, newest first |
 
-No answer ever holds prices, money, customers, products, orders, or invoices (C-99).
+No answer ever holds prices, money, stock, orders, or invoices (C-99, C-105).
 
 The commands `platform:create-wholesaler` and `platform:reset-owner-password` still work on the server. Admins are made only there, with `platform:create-admin` and `platform:reset-admin` (C-98).
 

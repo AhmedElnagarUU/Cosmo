@@ -2,9 +2,12 @@ name: Checks
 
 # Runs after every push and on every pull request. How to run the same checks yourself: docs/technical/05-testing.md
 
+# A change that touches only documents does not need them
 on:
   push:
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
 
 # A newer push to the same branch stops the old run
 concurrency:
