@@ -133,7 +133,7 @@
     "withoutPhoto": "Without photo",
     "suggestionAdded": "Suggestion added",
     "photoFailed": "The suggestion was saved, but the photo was not. Press Edit on it and choose the photo again.",
-    "usedBy": "{n, plural, =0 {Not used yet} one {Used by # wholesaler} other {Used by # wholesalers}}"
+    "usedBy": "Wholesalers using it: {n}"
   },
   "app": {
     "name": "Cosmo",
