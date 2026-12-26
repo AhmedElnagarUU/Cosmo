@@ -1,12 +1,14 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import type { FirstLogin } from '@/lib/api';
-import { platformGet, platformPost, type WholesalerDetails } from '@/lib/platform';
+import { Link } from '@/i18n/navigation';
+import { platformGet, platformPatch, platformPost, type WholesalerDetails } from '@/lib/platform';
 import { useDateFormat } from '@/lib/catalog';
 import { useLoad } from '@/lib/use-load';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import { FirstLoginCard } from '@/components/first-login-card';
 import { ConfirmDialog } from '@/components/platform/confirm-dialog';
 import { Totals } from '@/components/platform/totals';
@@ -88,6 +90,25 @@ export default function WholesalerPage({ params }: { params: Promise<{ id: strin
         </p>
       </Card>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            ['pharmacies', 'users', 'seePharmacies'],
+            ['products', 'box', 'seeProducts'],
+          ] as const
+        ).map(([path, icon, label]) => (
+          <Link key={path} href={`/platform/${path}?wholesalerId=${id}`} className="block">
+            <Card className="flex items-center gap-3 font-semibold hover:border-brand">
+              <Icon name={icon} />
+              <span className="min-w-0 flex-1">{t(label)}</span>
+              <Icon name="arrow" />
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      <Details data={data} onSaved={setData} />
+
       <Card className="space-y-3">
         <h2 className="font-bold">{t('owners')}</h2>
         <ul className="divide-y divide-[var(--line)]">
@@ -146,5 +167,78 @@ export default function WholesalerPage({ params }: { params: Promise<{ id: strin
         </ConfirmDialog>
       )}
     </div>
+  );
+}
+
+// The name, phone, and address. The login code never changes.
+function Details({ data, onSaved }: { data: WholesalerDetails; onSaved: (w: WholesalerDetails) => void }) {
+  const t = useTranslations('platform');
+  const [form, setForm] = useState<{ name: string; phone: string; address: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(await platformPatch<WholesalerDetails>(`/wholesalers/${data.id}`, form));
+      setForm(null);
+      setSaved(true);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold">{t('details')}</h2>
+        {!form && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setSaved(false);
+              setError(null);
+              setForm({ name: data.name, phone: data.phone ?? '', address: data.address ?? '' });
+            }}
+          >
+            {t('editDetails')}
+          </button>
+        )}
+      </div>
+      {saved && (
+        <p role="status" className="text-sm text-green-700 dark:text-green-300">
+          {t('saved')}
+        </p>
+      )}
+      {form ? (
+        <form onSubmit={submit} className="space-y-4">
+          <ErrorBox error={error} />
+          <Field label={t('name')} required maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Field label={t('phone')} type="tel" dir="ltr" maxLength={30} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <Field label={t('address')} maxLength={300} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" disabled={busy}>
+              {t('save')}
+            </button>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setForm(null)}>
+              {t('cancel')}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="muted">{t('phone')}</dt>
+          <dd className="break-all">{data.phone ? <bdi dir="ltr">{data.phone}</bdi> : '—'}</dd>
+          <dt className="muted">{t('address')}</dt>
+          <dd className="break-words">{data.address ?? '—'}</dd>
+        </dl>
+      )}
+    </Card>
   );
 }

@@ -289,7 +289,7 @@ describe('row level security (C-98)', () => {
     await expect(db.insertInto('wholesalers').values({ name: 'X', login_code: newCode() }).execute()).rejects.toThrow(/row-level security/);
     // Even platform code
     for (const run of [
-      () => withPlatform(db, (trx) => trx.updateTable('wholesalers').set({ name: 'X' }).execute()),
+      () => withPlatform(db, (trx) => trx.updateTable('wholesalers').set({ login_code: 'xxx' }).execute()),
       () => withPlatform(db, (trx) => trx.deleteFrom('wholesalers').execute()),
       () => withPlatform(db, (trx) => trx.updateTable('platform_activity').set({ action: 'x' }).execute()),
       () => withPlatform(db, (trx) => trx.deleteFrom('platform_activity').execute()),
@@ -372,7 +372,9 @@ describe('stopping and turning on', () => {
     await other.owner.get('/api/v1/me').expect(200);
     expect(await ownerDb.selectFrom('sessions').select('id').where('wholesaler_id', '=', w.wholesalerId).execute()).toHaveLength(0);
     const login = { loginCode: w.loginCode, phone: w.ownerPhone, password: NEW_PASSWORD };
-    await client(app).post('/api/v1/auth/login', login).expect(401);
+    // C-107: a clear reason, not "wrong password"
+    const refused = await client(app).post('/api/v1/auth/login', login).expect(403);
+    expect(refused.body.error.message).toBe('This warehouse is not available now');
 
     const on = await c.post(`${P}/wholesalers/${w.wholesalerId}/activate`).expect(200);
     expect(on.body).toMatchObject({ isActive: true, totals: { customers: 1 } });
@@ -449,13 +451,13 @@ describe('list and totals (C-99)', () => {
     expect(list.body).toMatchObject({ page: 1, limit: 20, total: 2 });
     const [second, first] = list.body.items; // newest first
     expect(first).toEqual({
-      id: one.wholesalerId, name: 'Totals one', loginCode: one.loginCode, isActive: true, createdAt: expect.any(String),
+      id: one.wholesalerId, name: 'Totals one', loginCode: one.loginCode, isActive: true, createdAt: expect.any(String), phone: null, address: null,
       totals: { customers: 2, employees: 2, ordersThisMonth: 3, lastActivityAt: expect.any(String) },
     });
     expect(second.totals).toMatchObject({ customers: 1, employees: 1, ordersThisMonth: 0 });
 
     const page = await c.get(`${P}/wholesalers/${one.wholesalerId}`).expect(200);
-    expect(Object.keys(page.body).sort()).toEqual(['createdAt', 'id', 'isActive', 'loginCode', 'name', 'owners', 'totals']);
+    expect(Object.keys(page.body).sort()).toEqual(['address', 'createdAt', 'id', 'isActive', 'loginCode', 'name', 'owners', 'phone', 'totals']);
     const log = await c.get(`${P}/activity`).expect(200);
     for (const text of [JSON.stringify(list.body), JSON.stringify(page.body), JSON.stringify(log.body)]) {
       for (const secret of ['Private', '98765', 'SECRET', privatePhone, 'price', 'password_hash', 'totp']) expect(text).not.toContain(secret);

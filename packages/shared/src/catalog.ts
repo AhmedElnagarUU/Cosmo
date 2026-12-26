@@ -77,6 +77,7 @@ export const createProductSchema = z.discriminatedUnion('productType', [
   z.object({
     productType: z.literal('medicine'),
     ...productBase,
+    suggestionId: z.string().uuid().optional().nullable(),
     costPrice: moneySchema,
     sellingPrice: moneySchema,
     medicine: medicineDetailsSchema,
@@ -85,6 +86,7 @@ export const createProductSchema = z.discriminatedUnion('productType', [
   z.object({
     productType: z.literal('cosmetic'),
     ...productBase,
+    suggestionId: z.string().uuid().optional().nullable(),
     costPrice: moneySchema,
     sellingPrice: moneySchema,
     cosmetic: cosmeticDetailsSchema,

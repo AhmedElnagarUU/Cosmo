@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // The real app in a real browser: the built API, the built website, and an empty test database.
@@ -17,6 +19,9 @@ const env = {
   PORT: '4000',
   // Only for this test database
   PLATFORM_KEY: Buffer.alloc(32, 7).toString('base64'),
+  // Photos of the tests, away from the ones of the app
+  STORAGE_DRIVER: 'local',
+  LOCAL_UPLOAD_DIR: join(tmpdir(), 'cosmo-e2e-uploads'),
   // Never ask the real AI service from a test
   ANTHROPIC_API_KEY: '',
 };

@@ -16,11 +16,12 @@ This panel is **not** for the owner of a wholesale business. It belongs to the p
 - Stop a wholesaler, or turn it on again. The screen first says what will happen.
 - Set a new temporary password for an owner who forgot theirs (C-87).
 - See simple numbers for each wholesaler: customers, employees, orders this month, last activity.
+- See the pharmacies and the products of one or all wholesalers, to look at only, and offer product suggestions ([Product suggestions](15-product-suggestions.md)).
 - See a log of what platform admins did.
 
 ## What the panel never shows (C-99)
 
-Prices, money, customer names, product names, orders, and invoices. The panel and its API give **counts only**. The only people it names are the owners, with their phone number, because a password reset needs them.
+Prices, money, stock, orders, and invoices. At first it showed counts only. The project owner then asked to see which pharmacies and products each wholesaler has (C-105), so it now shows their names too, to look at only. Selling prices stay hidden as well.
 
 ## How login works
 
@@ -46,7 +47,7 @@ A wholesaler's login never opens the panel, and the panel's login never opens a 
 ## What stopping does
 
 - Everyone of that wholesaler is logged out at once: owner, employees, and customers.
-- Nobody can log in. They see the same message as for a wrong password.
+- Nobody can log in. They see "This warehouse is not available now", so they know that their password is not the problem (C-107).
 - The nightly jobs skip it.
 - All data is kept. Turning it on again lets people log in with the same passwords.
 

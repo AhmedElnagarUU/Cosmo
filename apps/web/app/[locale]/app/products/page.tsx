@@ -26,6 +26,7 @@ interface Row extends Named {
   inStock: boolean;
   stock?: { available: number; onHand: number; reserved: number };
   offer: Offer | null;
+  thumbUrl: string | null;
 }
 
 export default function ProductsPage() {
@@ -117,7 +118,7 @@ export default function ProductsPage() {
             <Link key={p.id} href={`/app/products/${p.id}`} className="block">
               <Card className="space-y-1 hover:border-brand">
                 <div className="flex items-start gap-3">
-                  <ProductVisual type={p.productType} className="h-14 w-14 rounded-2xl" />
+                  <ProductVisual type={p.productType} src={p.thumbUrl} alt={name(p)} className="h-14 w-14 rounded-2xl" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{name(p)}</div>
                     <div className="muted text-sm">

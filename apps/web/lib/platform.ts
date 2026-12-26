@@ -18,6 +18,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 export const platformGet = <T>(path: string) => call<T>('GET', path);
 export const platformPost = <T>(path: string, body: unknown = {}) => call<T>('POST', path, body);
+export const platformPatch = <T>(path: string, body: unknown) => call<T>('PATCH', path, body);
+export const platformDel = <T>(path: string) => call<T>('DELETE', path);
+export function platformUpload<T>(path: string, field: string, file: File) {
+  const form = new FormData();
+  form.append(field, file);
+  return call<T>('PUT', path, form);
+}
 
 export interface PlatformMe {
   name: string;
@@ -31,11 +38,23 @@ export interface Wholesaler {
   loginCode: string;
   isActive: boolean;
   createdAt: string;
+  phone: string | null;
+  address: string | null;
   totals: { customers: number; employees: number; ordersThisMonth: number; lastActivityAt: string | null };
 }
 
 export interface WholesalerDetails extends Wholesaler {
   owners: { id: string; name: string; phone: string; isActive: boolean }[];
+}
+
+export interface Summary {
+  active: number;
+  stopped: number;
+  customers: number;
+  uniqueCustomers: number;
+  products: number;
+  suggestions: number;
+  suggestionsWithoutImage: number;
 }
 
 export const PlatformContext = createContext<{ me: PlatformMe; reload: () => Promise<void> } | null>(null);

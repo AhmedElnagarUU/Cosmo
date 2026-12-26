@@ -126,7 +126,7 @@ Two checks run on every request:
 | Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header blocks scripts from other sites |
 | Forged requests from another website (CSRF) | SameSite cookies, and every request that changes something must come from our own website address |
 | Too many requests | Limits per user and per internet address, stricter on login |
-| Large uploads | Only product images are uploaded. Maximum 2 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file |
+| Large uploads | Only product images are uploaded. Maximum 10 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file. Files are stored in Cloudflare R2 under random names; the R2 key can write to one bucket only and lives in the server settings, never in Git ([Product images](../sub-plans/14-product-images.md)) |
 
 ## 5. Protecting stored data
 
@@ -176,7 +176,7 @@ This account can stop every business on the platform, so it is kept apart from e
 | Off by default | Without `PLATFORM_KEY`, every path answers 404 |
 | New admins | Only by a command on the server. The app's database user cannot add an admin or change an authenticator key |
 
-**In the database.** `platform_admins`, `platform_sessions`, and `platform_activity` are visible only in a transaction that sets `app.platform` to `on`. One function does that, `withPlatform`, and only the platform module uses it. The same setting is needed to add a wholesaler or change `is_active`, so a bug in the code of wholesalers cannot do it. The setting does not open any wholesaler's data. Counts are read with the normal tenant setting, one wholesaler at a time.
+**In the database.** `platform_admins`, `platform_sessions`, and `platform_activity` are visible only in a transaction that sets `app.platform` to `on`. One function does that, `withPlatform`, and only the platform module uses it. The same setting is needed to add a wholesaler or change `is_active`, so a bug in the code of wholesalers cannot do it. The setting opens two tables of wholesalers, for reading only: `customers` and `products` (C-105). Everything else stays closed, and prices are left out by the code of the panel. Counts are read with the normal tenant setting, one wholesaler at a time.
 
 **Row level security and the owner of the tables.** The three platform tables use FORCE, so even the scripts must use `withPlatform`. `wholesalers` does not use FORCE: the owner of the tables is used only for migrations and scripts, and with FORCE a later migration that updates `wholesalers` could change nothing without an error.
 
@@ -191,7 +191,7 @@ This account can stop every business on the platform, so it is kept apart from e
 | C-91 | Session lengths: customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
 | C-92 | SMS reset codes are planned for later |
 | C-98 | The platform panel has its own login with a second factor |
-| C-99 | The platform panel shows counts only |
+| C-99, C-105 | The platform panel shows counts, and names of pharmacies and products. Never prices, money, stock, orders, or invoices |
 
 ## Database change
 

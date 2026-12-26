@@ -16,7 +16,7 @@ interface Created {
   ownerPhone: string;
   temporaryPassword: string;
 }
-const EMPTY = { name: '', loginCode: '', ownerName: '', ownerPhone: '' };
+const EMPTY = { name: '', loginCode: '', ownerName: '', ownerPhone: '', phone: '', address: '' };
 const KNOWN = ['invalid_login_code', 'reserved_login_code', 'invalid_phone'] as const;
 
 export default function NewWholesalerPage() {
@@ -124,6 +124,8 @@ export default function NewWholesalerPage() {
             onChange={set('ownerPhone')}
             error={problem('ownerPhone')}
           />
+          <Field label={t('phoneOptional')} type="tel" dir="ltr" autoComplete="off" maxLength={30} value={form.phone} onChange={set('phone')} error={problem('phone')} />
+          <Field label={t('addressOptional')} maxLength={300} value={form.address} onChange={set('address')} error={problem('address')} />
           <button className="btn btn-primary w-full sm:w-auto" disabled={busy}>
             {t('create')}
           </button>

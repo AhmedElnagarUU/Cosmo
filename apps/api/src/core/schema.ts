@@ -197,11 +197,24 @@ export interface ProductsTable {
   pack_size: string;
   cost_price: string;
   selling_price: string;
-  image_url: string | null;
+  image_key: string | null;
+  suggestion_id: string | null;
   description: string | null;
   track_batches: Generated<boolean>;
   is_active: Generated<boolean>;
   search_text: Generated<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ProductSuggestionsTable {
+  id: Uuid;
+  name_ar: string;
+  name_en: string;
+  image_key: string | null;
+  is_active: Generated<boolean>;
+  search_text: string;
+  name_key: string;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
 }
@@ -655,6 +668,7 @@ export interface Database {
   brands: BrandsTable;
   dosage_forms: DosageFormsTable;
   products: ProductsTable;
+  product_suggestions: ProductSuggestionsTable;
   medicine_details: MedicineDetailsTable;
   cosmetic_details: CosmeticDetailsTable;
   extra_fields: ExtraFieldsTable;

@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { platformPost, usePlatform } from '@/lib/platform';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { Card, ErrorBox, Field, PageTitle } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import { LanguageSwitch } from '@/components/language-switch';
 
 export default function PlatformProfilePage() {
@@ -56,6 +57,15 @@ export default function PlatformProfilePage() {
         </div>
         <LanguageSwitch />
       </Card>
+      {!me.mustChangePassword && (
+        <Link href="/platform/activity" className="block md:hidden">
+          <Card className="flex items-center gap-3 font-semibold">
+            <Icon name="pulse" />
+            <span className="flex-1">{t('log')}</span>
+            <Icon name="arrow" />
+          </Card>
+        </Link>
+      )}
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <h2 className="font-bold">{t('changePassword')}</h2>

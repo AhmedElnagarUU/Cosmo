@@ -11,7 +11,7 @@ docker compose up -d
 pnpm check
 ```
 
-It takes a few minutes. If it ends without an error, the change did not break anything the tests know about. GitHub runs the same checks after every push: open the **Actions** tab. A green mark means everything passed.
+It takes a few minutes. If it ends without an error, the change did not break anything the tests know about. GitHub runs the same checks after every push, except when only documents changed: open the **Actions** tab. A green mark means everything passed.
 
 Before the first run of the browser tests on a new computer: `pnpm --filter @cosmo/e2e exec playwright install chromium`.
 

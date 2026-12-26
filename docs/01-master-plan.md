@@ -47,6 +47,8 @@ flowchart LR
 | 11. Order from a shortage list | **Built.** Still to test with the real LLM and real lists (O-12), then the project owner approves |
 | 12. Fill a receipt from the supplier's invoice | **Built.** Not tested on real invoices yet (O-12). Waiting for the project owner to try it and approve |
 | 13. Platform admin panel | **Built.** Waiting for the project owner to try it and approve |
+| 14. Product images | **Built.** Waiting for the project owner to try it and approve |
+| 15. Product suggestions | **Built.** Waiting for the project owner to try it and approve |
 
 ```mermaid
 flowchart TD
@@ -79,6 +81,11 @@ flowchart TD
     F11 --> F12
     F13[Phase 13<br/>Platform admin panel]
     F1 --> F13
+    F14[Phase 14<br/>Product images]
+    F15[Phase 15<br/>Product suggestions]
+    F2 --> F14
+    F13 --> F15
+    F14 --> F15
 ```
 
 An arrow means "must be finished first".
@@ -98,6 +105,8 @@ An arrow means "must be finished first".
 | 11 | [Order from a shortage list](sub-plans/11-order-from-shortage-list.md) | A pharmacy uploads its shortage list and gets a cart to review |
 | 12 | [Receipt from supplier invoice](sub-plans/12-receipt-from-supplier-invoice.md) | The stock manager photographs an invoice and gets a receipt draft |
 | 13 | [Platform admin panel](sub-plans/13-platform-admin-panel.md) | The owner of the platform adds, stops, and helps wholesalers from a private page |
+| 14 | [Product images](sub-plans/14-product-images.md) | The owner or stock manager adds a photo to a product, and pharmacies see it in the catalog |
+| 15 | [Product suggestions](sub-plans/15-product-suggestions.md) | The platform offers product names and photos, and sees every wholesaler's pharmacies and products |
 
 After phase 7, the full main journey works from start to finish: goods in, order, acceptance, preparation, delivery, invoice, payment.
 

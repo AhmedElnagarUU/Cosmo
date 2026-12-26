@@ -281,6 +281,26 @@ timeline
 - **Alternatives:** Letting the LLM read sheets and text too. Rejected: it costs money, and it would not work with AI off.
 - **Trade-off:** The person writes some quantities that a human reader could guess. We also do not know yet how many rows of a real list are found; that needs real samples (O-12).
 
+### J-30 · Product images in Cloudflare R2
+*2026-12-10 · C-104, A-34 to A-38*
+
+- **Context:** The product fields always had an optional image (C-66), and the database kept a column for it, but where to store the files was never decided. Storing files in PostgreSQL makes backups heavy, and the app server's own disk is lost when the server is replaced.
+- **Decision:** The project owner chose Cloudflare R2. Every upload passes through our backend, which checks the file, re-saves it as WebP in two sizes, and saves it to R2. The browser loads photos straight from R2's public address.
+- **Why:** R2 is cheap, has no charge for downloads (which matters, because every catalog visit loads photos), and speaks the same language as Amazon S3, so moving to another storage later only changes settings.
+- **Alternatives:** Saving photos in the database (rejected: slow backups), on the server's disk (rejected: lost when the server changes, and harder to scale), or letting the browser upload straight to R2 (rejected: the file would skip our check and re-saving, which the security rules require).
+- **Trade-off:** Another outside service, after J-26. It holds only product photos, which are not private.
+- **Development:** Local work and automatic tests save to a folder instead, so nobody needs R2 keys to run the app.
+
+### J-31 · Suggestions instead of shared products
+*2026-12-26 · C-105 to C-107, changes C-99*
+
+- **Context:** Many wholesalers sell the same product. The project owner asked if it should be saved once for all or once per wholesaler, and wanted to see the pharmacies and products of each wholesaler.
+- **Decision:** Every wholesaler keeps its own products. The platform offers suggestions with a name and a photo, and each use is a copy. The panel shows names of pharmacies and products, without prices.
+- **Why:** Barcode, price, and stock belong to one business. A copy means that nobody can change another's product by accident, and the photo file is copied too, so replacing one never breaks another.
+- **Alternatives:** One shared product with prices per wholesaler. Rejected: every change would touch everyone, and it would need a rebuild of stock and orders.
+- **Trade-off:** The same photo is stored more than once. The files are small.
+- **Privacy:** The database lets the panel read only two tables of wholesalers, customers and products, and never change them.
+
 ## How to add an entry
 
 When an important decision is made:
