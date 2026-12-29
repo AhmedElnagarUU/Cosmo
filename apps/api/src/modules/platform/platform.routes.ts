@@ -6,7 +6,7 @@ import {
 } from '@cosmo/shared';
 import { PLATFORM_COOKIE, PLATFORM_SESSION_MAX_MS, config } from '../../core/config';
 import { errors } from '../../core/errors';
-import { notFoundHandler, pageOf, param } from '../../core/http';
+import { clientIp, notFoundHandler, pageOf, param } from '../../core/http';
 import { validate } from '../../core/validation';
 import { imageError } from '../catalog/images.service';
 import { oneImage } from '../catalog/images.routes';
@@ -32,6 +32,7 @@ export function platformRoutes(key: Buffer): Router {
   const passwordLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: config.isTest ? 1000 : 30,
+    keyGenerator: (req) => clientIp(req),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: () => {

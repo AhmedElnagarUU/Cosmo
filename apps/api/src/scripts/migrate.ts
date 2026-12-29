@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
@@ -39,7 +39,9 @@ export async function migrate(connectionString: string, log = console.log): Prom
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+// Only when this file itself is started. The name is checked, not import.meta.url, because the build
+// also copies this code into prepare-database.js, where it must not start by itself.
+if (/^migrate\.(ts|js)$/.test(basename(process.argv[1] ?? ''))) {
   const url = process.env.MIGRATION_DATABASE_URL;
   if (!url) {
     console.error('Missing environment variable MIGRATION_DATABASE_URL');

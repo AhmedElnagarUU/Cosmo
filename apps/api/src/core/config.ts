@@ -18,6 +18,9 @@ export const config = {
   databaseUrl: required('DATABASE_URL'),
   webOrigin: required('WEB_ORIGIN'),
   port: Number(process.env.PORT ?? 4000),
+  // The header in which the hosting service puts the visitor's address, for example x-real-ip on Railway.
+  // Set it only where nobody can reach the backend directly, because a visitor could write it themselves.
+  clientIpHeader: process.env.CLIENT_IP_HEADER?.toLowerCase() || null,
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   // AI assistance (C-95). Without a key every feature still works, only without the LLM.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || null,

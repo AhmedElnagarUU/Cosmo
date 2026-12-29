@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -10,6 +11,8 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
 const config: NextConfig = {
   transpilePackages: ['@cosmo/shared'],
   poweredByHeader: false,
+  // Only for the server image (Dockerfile): a small copy of the website with just the packages it needs
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const, outputFileTracingRoot: path.join(import.meta.dirname, '../..') } : {}),
   // Reading a photo or an invoice with the LLM can take more than the normal 30 seconds
   experimental: { proxyTimeout: 120_000 },
   async rewrites() {

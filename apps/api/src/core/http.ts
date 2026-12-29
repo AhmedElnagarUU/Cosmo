@@ -19,6 +19,13 @@ export function sameOrigin(req: Request, _res: Response, next: NextFunction) {
   next();
 }
 
+// The visitor's address, for the limits on login tries. Behind a hosting service every request
+// arrives from the same proxy, so without this all visitors would share one limit.
+export function clientIp(req: Request, header = config.clientIpHeader): string {
+  const value = header ? req.headers[header] : undefined;
+  return (typeof value === 'string' && value.trim()) || req.ip || 'unknown';
+}
+
 export function notFoundHandler(_req: Request, _res: Response, next: NextFunction) {
   next(new AppError(404, 'NOT_FOUND', { en: 'Not found', ar: 'غير موجود' }));
 }

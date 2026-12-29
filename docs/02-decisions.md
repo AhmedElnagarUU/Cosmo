@@ -182,6 +182,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 |---|---|---|---|
 | O-11 | AI cost limit | How much may AI cost each wholesaler per month? 5 US dollars is only the starting value | Sets the limit in C-95 |
 | O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
+| O-13 | Hosting | Is Railway fine for the app and the database? | Proposed in [Deployment](technical/06-deployment.md) and J-32. Nothing is published until this is confirmed |
 
 Small questions that belong to one phase are listed in that phase's sub-plan.
 

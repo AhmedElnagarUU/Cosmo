@@ -2,7 +2,7 @@
 
 A platform for small and medium wholesalers in Egypt who sell pharmaceutical and cosmetics products to pharmacies and retail stores.
 
-**Current stage: phases 1 to 10 and the platform admin panel (phase 13) are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
+**Current stage: phases 1 to 15 are written and tested, waiting for the project owner to try them.** The files for the test server are ready ([Deployment](docs/technical/06-deployment.md)). Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
 
 ## Where to start reading
 
@@ -21,6 +21,7 @@ A platform for small and medium wholesalers in Egypt who sell pharmaceutical and
 | 10 | [Project structure](docs/technical/03-project-structure.md) | How is the code organized, and with which tools? |
 | 11 | [Security](docs/technical/04-security.md) | How are logins, permissions, and data protected? |
 | 12 | [Testing](docs/technical/05-testing.md) | How do we know that a change did not break anything? |
+| 13 | [Deployment](docs/technical/06-deployment.md) | How does the app go online? |
 
 ## Diagrams
 

@@ -97,3 +97,12 @@ jobs:
           name: browser-test-report
           path: apps/e2e/playwright-report
           retention-days: 7
+
+  images:
+    name: Server images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Builds what the hosting service builds, and tries it (docs/technical/06-deployment.md)
+      - run: deploy/test-images.sh

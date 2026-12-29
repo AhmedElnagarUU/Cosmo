@@ -5,6 +5,8 @@ export default defineConfig({
   entry: {
     server: 'src/server.ts',
     'scripts/migrate': 'src/scripts/migrate.ts',
+    'scripts/prepare-database': 'src/scripts/prepare-database.ts',
+    'scripts/seed-demo': 'src/scripts/seed-demo.ts',
     'scripts/create-wholesaler': 'src/scripts/create-wholesaler.ts',
     'scripts/reset-owner-password': 'src/scripts/reset-owner-password.ts',
     'scripts/create-platform-admin': 'src/scripts/create-platform-admin.ts',

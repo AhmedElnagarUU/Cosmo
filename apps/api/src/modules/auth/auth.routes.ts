@@ -5,6 +5,7 @@ import { validate } from '../../core/validation';
 import { requireLogin } from '../../core/permissions';
 import { SESSION_COOKIE, config } from '../../core/config';
 import { sessionCookieOptions } from '../../core/auth';
+import { clientIp } from '../../core/http';
 import { auth } from '../../core/context';
 import { errors } from '../../core/errors';
 import * as service from './auth.service';
@@ -16,6 +17,7 @@ export function authRoutes(): Router {
   const loginLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: config.isTest ? 1000 : 30,
+    keyGenerator: (req) => clientIp(req),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: () => {

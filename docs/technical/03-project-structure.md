@@ -208,7 +208,7 @@ After login, each person lands on the home screen that fits their roles. A perso
 | Staging | The project owner, to try a phase before approving it | Test data that looks real |
 | Production | Real wholesalers | Real data, backed up every day |
 
-Hosting is decided before the pilot (stage 4 of the [Master plan](../01-master-plan.md)).
+Hosting is decided before the pilot (stage 4 of the [Master plan](../01-master-plan.md)). Railway is proposed (O-13): see [Deployment](06-deployment.md).
 
 ## How code gets in
 

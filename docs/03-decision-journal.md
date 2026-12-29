@@ -301,6 +301,16 @@ timeline
 - **Trade-off:** The same photo is stored more than once. The files are small.
 - **Privacy:** The database lets the panel read only two tables of wholesalers, customers and products, and never change them.
 
+### J-32 · Hosting on Railway
+*2026-12-29 · proposed, not decided · O-13, follows J-24*
+
+- **Context:** The owner wants to open the app on a phone, and later run a pilot. The app needs a website, a backend that is always on (it has timers), and PostgreSQL.
+- **Proposal:** Railway for all three, in Europe. Photos stay in Cloudflare R2 (C-104). Staging comes first, with demo data.
+- **Why:** It costs least for a small test among the managed services we compared, and its Pro plan can restore the database to a chosen moment.
+- **Alternatives:** Render: similar, but about twice the price for staging. A Hetzner server: cheapest, but updates, security, and backups would be our own work.
+- **Trade-off:** The bill follows use, so it can change from month to month. Data is outside Egypt; a lawyer must confirm this before real data goes in.
+- **To stay free to move:** Everything is in two normal Dockerfiles. Railway's own settings file is not used, because Railway is ending it.
+
 ## How to add an entry
 
 When an important decision is made:

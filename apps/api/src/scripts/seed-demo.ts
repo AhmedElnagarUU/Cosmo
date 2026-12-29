@@ -7,13 +7,21 @@
 import request from 'supertest';
 import sharp from 'sharp';
 import { createApp } from '../app';
+import { config } from '../core/config';
 import { createDb, withTenant } from '../core/db';
 import { createWholesaler } from '../modules/platform/platform.service';
 
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
-const PASSWORD = 'Demo12345';
+// The known password is only for a computer. A test server on the internet needs its own.
+if (process.env.NODE_ENV === 'production' && !process.env.DEMO_PASSWORD) {
+  console.error('This server is on the internet. Set DEMO_PASSWORD first, and never run this on the server with real wholesalers.');
+  process.exit(1);
+}
+const PASSWORD = process.env.DEMO_PASSWORD || 'Demo12345';
 const LOGIN_CODE = process.argv.includes('--login-code') ? process.argv[process.argv.indexOf('--login-code') + 1]! : 'nour-pharma';
 
+// The script talks to its own copy of the backend, inside this process and without HTTPS
+config.cookieSecure = false;
 const db = createDb(process.env.DATABASE_URL!);
 const ownerDb = createDb(process.env.MIGRATION_DATABASE_URL!);
 const app = createApp(db);
