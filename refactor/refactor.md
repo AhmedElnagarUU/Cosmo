@@ -11,6 +11,7 @@ Cosmo should fit a small or medium wholesaler: about 1 to 15 employees, where on
 | Problem today | Checked in the code | Goal |
 |---|---|---|
 | Too many settings | 9 settings, plus a screen for extra fields | 3 settings |
+| Adding a product is long | A medicine needs 11 answers, and nothing marks which fields are required | 2 required fields: name and price, marked with * |
 | Too many menu links | The owner sees 24 | 11 |
 | Home is a wall of numbers | The owner gets 22 numbers in three groups. The zeros are shown too | One short list: "Do this now" |
 | Home opens the wrong list | "Orders to prepare", "waiting for customer", and "waiting too long" all open the **new orders** tab. This breaks a rule in the SRS | Every line opens exactly its own list |
@@ -76,13 +77,23 @@ Every existing story goes into one box, so nothing is forgotten. The story text 
 | Preparation | STK-06, STK-07, STK-09, STK-10 | STK-08, STK-11: one tap to accept every suggested batch | |
 | Delivery planning | DM-01, DM-03 to DM-05 | DM-02: fewer choices | DM-06 signed papers |
 | My deliveries | DEL-01 to DEL-03, DEL-06 to DEL-08 | DEL-04, DEL-05: delivered and paid in one tap | |
-| Products and stock | OWN-06, STK-14 to STK-16 | | OWN-15 extra fields |
+| Products and stock | STK-14 to STK-16 | OWN-06: only name and price are required | OWN-15 extra fields |
 | Suppliers | STK-01, STK-02, STK-19, STK-20 | | OWN-14 approve a supplier return |
 | Returns | STK-12, STK-13 | Both in one screen | |
 | Money | ACC-01, ACC-04 to ACC-13 | ACC-02, ACC-03: check trip cash once, not twice | |
 | Reports | OWN-12 | | |
 | Owner only | OWN-04, OWN-05, OWN-07, OWN-10, OWN-11, OWN-13 | OWN-01 boxes, OWN-02 three settings, OWN-09 new home | OWN-16 AI settings |
 | Customer (not a box) | CUS-01 to CUS-17 | The home page | |
+
+### New text for OWN-06
+
+As an owner, I want to add a product with only its name and price, so that I can fill my catalog quickly.
+
+- [ ] I can save with only a name and a selling price. Both are marked with *
+- [ ] All other fields are optional and closed under "More details"
+- [ ] If I forget a required field, I see the message next to it and lose nothing I typed
+- [ ] A product with only a name and a price can be received, ordered, prepared, delivered, and invoiced
+- [ ] "Save and add another" opens an empty form with the same type
 
 ### New stories
 
@@ -164,6 +175,52 @@ The owner sees 11 links, not 24. An employee sees only the links of their boxes.
 
 Notifications stay as the bell at the top. Extra fields is deleted.
 
+### Add a product
+
+Asked for by the project owner. This changes C-66 and [Product fields](../docs/workflows/10-product-fields.md).
+
+```text
+Add a product
+  [ Medicine ]  [ Cosmetic ]        already chosen: the same as last time
+
+  Name *             ____________
+  Selling price *    ____________
+
+  > More details (optional)
+
+  [ Save ]     [ Save and add another ]
+```
+
+- **Only two fields are required**, and both have a *. Everything else is under "More details", closed at first: photo, barcode, brand, category, unit, pack size, cost price, fridge, batch tracking, the medicine or cosmetic fields, and the description.
+- One name, in Arabic or English. Both languages show it until someone adds the second name.
+- An empty detail is not shown to pharmacies. It never shows as an empty line or a "-".
+- The same two fields are the only required ones when editing a product and when importing a sheet.
+
+Three empty fields need care, because they are used in other places:
+
+| Empty field | What the app does |
+|---|---|
+| Cost price | Shows "not known", never 0. The first receipt fills it (C-75). The stock value report says how many products have no cost |
+| Storage | Saved as "not known", never as "room temperature". A wrong guess could spoil a medicine |
+| Batch tracking | On, as today. So expiry is still followed |
+
+**The * rule for the whole app:** every form marks its required fields with *, and optional fields have no mark. A missing field shows a message next to it, and the page moves to it.
+
+### Settings
+
+One page with three lines. Each line shows its value now, and a tap opens it.
+
+```text
+Settings
+  Working hours         Sat to Thu, 9:00 to 17:00     >
+  Closed days           None                          >
+  Minimum order         Off                           >
+```
+
+- **Working hours:** tap the open days, then choose one opening and one closing time for all of them. "Different hours for one day" is a small link.
+- **Closed days:** a "Closed today" button, or choose a date.
+- **Minimum order:** off, or an amount.
+
 ### Home page for employees
 
 ```text
@@ -201,7 +258,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 | Phase | Work | Finished when |
 |---|---|---|
 | **0. Agree** | You answer the questions below. The answers go into [Decisions](../docs/02-decisions.md) | No question is open |
-| **1. Delete** | D1 to D7. Less code first, so the later phases are smaller | The settings page has 3 settings, and an order can go from cart to paid |
+| **1. Delete and shorten** | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with a name and a price, the settings page has 3 lines, and that product can go from cart to paid |
 | **2. Boxes** | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
 | **3. Menu and screens** | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
 | **4. Home pages** | HOME-01 and the pharmacy home | Every line opens a list with the same number |
@@ -224,6 +281,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 - New table `employee_boxes` with `wholesaler_id` and row level security (C-52)
 - New column `employees.is_owner`, with a database rule for one owner per wholesaler
 - Existing employees get boxes from the table in section 2. A test compares old and new access, so nobody loses something they use today by accident
+- Product columns that are required today become optional: brand, category, unit, pack size, cost price, one of the two names, and the medicine details. All places that read them must accept an empty value, above all invoices, search, import, matching, and the stock value report
 - The old roles table is removed only in phase 6, so phase 2 can be undone
 - Before D4: a supplier return that waits for approval must be decided first. Before D7: trips that wait only for a paper are closed
 
@@ -247,4 +305,5 @@ Answer with the number, for example "1 yes, 3 no". "Yes" means you accept the re
 | 6 | If a wholesaler has two owners now, who stays? | The oldest active one. The others get all ten boxes |
 | 7 | Can the platform team move the owner to another person, if the business is sold? | Yes, but later, and only the platform team |
 | 8 | When the trip cash matches, confirm all its cash payments together? | Yes |
-| 9 | Which other pages are difficult for you, after the home page? | Name them, and they are added to phase 3 or 5 |
+| 9 | Is one name enough for a product, in Arabic or English? | Yes. The second name is optional |
+| 10 | Which other pages are difficult for you, after the home page? | Name them, and they are added to phase 3 or 5 |
