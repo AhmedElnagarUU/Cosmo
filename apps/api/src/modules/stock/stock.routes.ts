@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
-import { adjustmentSchema, damageSchema } from '@cosmo/shared';
+import { NEAR_EXPIRY_MONTHS, adjustmentSchema, damageSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { requireRoles } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
-import { adjustToCount, markDamagedOrLost, todayIn } from './stock.service';
+import { adjustToCount, markDamagedOrLost, nearExpiryDate, todayIn } from './stock.service';
 
 export function stockRoutes(): Router {
   const r = Router();
@@ -93,11 +93,8 @@ export function stockRoutes(): Router {
     const ctx = auth(req);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
-      const s = await trx.selectFrom('settings').select('near_expiry_months').executeTakeFirstOrThrow();
       const today = todayIn(w.time_zone);
-      const limitDate = new Date(today + 'T00:00:00Z');
-      limitDate.setUTCMonth(limitDate.getUTCMonth() + s.near_expiry_months);
-      const until = limitDate.toISOString().slice(0, 10);
+      const until = nearExpiryDate(today);
       const rows = await trx
         .selectFrom('batches as b')
         .innerJoin('products as p', 'p.id', 'b.product_id')
@@ -108,7 +105,7 @@ export function stockRoutes(): Router {
         .orderBy('b.expiry_date')
         .limit(500)
         .execute();
-      return { rows, today, until, months: s.near_expiry_months };
+      return { rows, today, until, months: NEAR_EXPIRY_MONTHS };
     });
     const out = result.rows.map((b) => ({
       batchId: b.id,

@@ -50,14 +50,7 @@ export interface PlatformActivityTable {
 
 export interface SettingsTable {
   wholesaler_id: string;
-  default_credit_days: Generated<number>;
-  invoice_timing: Generated<'on_accepted' | 'on_prepared' | 'on_delivered'>;
-  near_expiry_months: Generated<number>;
-  supplier_return_approval: Generated<boolean>;
   minimum_order_value: string | null;
-  max_extra_fields: Generated<number>;
-  ai_enabled: Generated<boolean>;
-  ai_monthly_limit_usd: Generated<string>;
   updated_at: Generated<Date>;
 }
 
@@ -191,11 +184,12 @@ export interface ProductsTable {
   name_ar: string;
   name_en: string;
   barcode: string | null;
-  brand_id: string;
-  category_id: string;
-  unit: string;
-  pack_size: string;
-  cost_price: string;
+  // null: not known (C-66)
+  brand_id: string | null;
+  category_id: string | null;
+  unit: string | null;
+  pack_size: string | null;
+  cost_price: string | null;
   selling_price: string;
   image_key: string | null;
   suggestion_id: string | null;
@@ -222,10 +216,10 @@ export interface ProductSuggestionsTable {
 export interface MedicineDetailsTable {
   product_id: string;
   wholesaler_id: string;
-  active_ingredient: string;
-  strength: string;
-  dosage_form_id: string;
-  storage: 'room' | 'fridge';
+  active_ingredient: string | null;
+  strength: string | null;
+  dosage_form_id: string | null;
+  storage: 'room' | 'fridge' | null;
   public_price: string | null;
   registration_number: string | null;
   needs_prescription: boolean | null;
@@ -238,28 +232,6 @@ export interface CosmeticDetailsTable {
   shade_number: string | null;
   suitable_for: string | null;
   period_after_opening_months: number | null;
-}
-
-export interface ExtraFieldsTable {
-  id: Uuid;
-  wholesaler_id: string;
-  name_ar: string;
-  name_en: string;
-  field_type: 'text' | 'number' | 'yes_no' | 'date' | 'choice';
-  choices: ColumnType<string[], string | undefined, string>;
-  applies_to: 'medicine' | 'cosmetic' | 'both';
-  is_required: boolean;
-  shown_to_customers: boolean;
-  is_active: Generated<boolean>;
-  sort_order: Generated<number>;
-  created_at: Generated<Date>;
-}
-
-export interface ExtraFieldValuesTable {
-  product_id: string;
-  extra_field_id: string;
-  wholesaler_id: string;
-  value: string;
 }
 
 export interface PriceHistoryTable {
@@ -518,9 +490,6 @@ export interface TripStopsTable {
   result_at: Timestamp | null;
   goods_back_confirmed: Generated<boolean>;
   goods_back_by: string | null;
-  signed_paper_received: Generated<boolean>;
-  paper_received_by: string | null;
-  paper_received_at: Timestamp | null;
 }
 export type CustomerPaymentMethod = 'cash' | 'instapay' | 'vodafone_cash' | 'bank_transfer' | 'other';
 export interface PaymentsTable {
@@ -671,8 +640,6 @@ export interface Database {
   product_suggestions: ProductSuggestionsTable;
   medicine_details: MedicineDetailsTable;
   cosmetic_details: CosmeticDetailsTable;
-  extra_fields: ExtraFieldsTable;
-  extra_field_values: ExtraFieldValuesTable;
   price_history: PriceHistoryTable;
   offers: OffersTable;
   batches: BatchesTable;

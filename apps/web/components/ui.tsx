@@ -1,31 +1,104 @@
 'use client';
 
-import type { ReactNode, InputHTMLAttributes } from 'react';
+import { useState, type ChangeEvent, type FormEvent, type MouseEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
 import { Icon, type IconName } from '@/components/icon';
+
+// The star that marks a required field. A field without it is optional.
+export function Star() {
+  return (
+    <span aria-hidden className="text-red-600">
+      {' *'}
+    </span>
+  );
+}
+
+// Shows what is wrong next to the field, in the language of the page, and moves to the first field that needs work.
+// The browser's own message would disappear by itself.
+function useProblem() {
+  const t = useTranslations('errors');
+  const [problem, setProblem] = useState<string>();
+  function onInvalid(e: FormEvent<HTMLInputElement | HTMLSelectElement>) {
+    e.preventDefault();
+    const field = e.currentTarget;
+    setProblem(field.validity.valueMissing ? t('required') : field.validationMessage);
+    const first = [...(field.form?.elements ?? [])].find((x) => x.matches(':invalid:not(fieldset)'));
+    if (first && first !== field) return;
+    const closed = field.closest('details');
+    if (closed) closed.open = true;
+    field.scrollIntoView({ block: 'center' });
+    field.focus({ preventScroll: true });
+  }
+  return { problem, onInvalid, clear: () => setProblem(undefined) };
+}
+
+// For a button that does not send its form by itself: false when a required field is empty, and the field says so
+export const isFilled = (e: MouseEvent<HTMLButtonElement>) => e.currentTarget.form?.reportValidity() ?? true;
 
 export function Field({
   label,
   error,
   hint,
   icon,
+  onChange,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; icon?: IconName }) {
+  const { problem, onInvalid, clear } = useProblem();
+  const message = problem ?? error;
+  const input = {
+    'aria-invalid': message ? true : undefined,
+    onInvalid,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      clear();
+      onChange?.(e);
+    },
+    ...props,
+  };
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-medium">{label}</span>
+      <span className="text-sm font-medium">
+        {label}
+        {props.required && <Star />}
+      </span>
       {icon ? (
         <span className="field-box">
           <Icon name={icon} size={20} className="muted" />
-          <input aria-invalid={error ? true : undefined} {...props} />
+          <input {...input} />
         </span>
       ) : (
-        <input className="field" aria-invalid={error ? true : undefined} {...props} />
+        <input className="field" {...input} />
       )}
-      {hint && !error && <span className="text-xs muted">{hint}</span>}
-      {error && <span className="text-sm text-red-600">{error}</span>}
+      {hint && !message && <span className="text-xs muted">{hint}</span>}
+      {message && <span className="text-sm text-red-600">{message}</span>}
+    </label>
+  );
+}
+
+// The same for a list of choices. children are the options.
+export function SelectField({ label, error, onChange, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string }) {
+  const { problem, onInvalid, clear } = useProblem();
+  const message = problem ?? error;
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm font-medium">
+        {label}
+        {props.required && <Star />}
+      </span>
+      <select
+        className="field"
+        aria-invalid={message ? true : undefined}
+        onInvalid={onInvalid}
+        onChange={(e) => {
+          clear();
+          onChange?.(e);
+        }}
+        {...props}
+      >
+        {children}
+      </select>
+      {message && <span className="text-sm text-red-600">{message}</span>}
     </label>
   );
 }

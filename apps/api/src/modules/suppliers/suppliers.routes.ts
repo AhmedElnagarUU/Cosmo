@@ -11,7 +11,7 @@ import {
   updateSupplierSchema,
 } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireOwner, requireRoles } from '../../core/permissions';
+import { requireRoles } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
@@ -22,7 +22,6 @@ import {
   confirmReceipt,
   createReceipt,
   createSupplierReturn,
-  decideSupplierReturn,
   loadReceipt,
   loadSupplierReturn,
   supplierBalances,
@@ -230,27 +229,6 @@ export function supplierRoutes(): Router {
     const ctx = auth(req);
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadSupplierReturn(trx, id)));
-  });
-
-  r.post('/supplier-returns/:id/approve', requireOwner, async (req, res) => {
-    const ctx = auth(req);
-    const id = param(req, 'id');
-    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await decideSupplierReturn(trx, actorOf(ctx), id, { approve: true });
-      return loadSupplierReturn(trx, id);
-    });
-    res.json(out);
-  });
-
-  r.post('/supplier-returns/:id/reject', requireOwner, async (req, res) => {
-    const ctx = auth(req);
-    const id = param(req, 'id');
-    const input = validate(reasonSchema, req.body);
-    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await decideSupplierReturn(trx, actorOf(ctx), id, { approve: false, reason: input.reason });
-      return loadSupplierReturn(trx, id);
-    });
-    res.json(out);
   });
 
   // ---------- Supplier payments (ACC-09) ----------

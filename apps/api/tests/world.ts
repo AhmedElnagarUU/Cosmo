@@ -128,7 +128,6 @@ export async function busyWorld(ownerDb: Db, app: App) {
   const [a, b] = [await w.product('Alpha', { batches: true }), await w.product('Beta')];
   await as.owner.post('/api/v1/settings/closed-days', { closedOn: '2090-01-01' }).expect(201);
   await as.owner.post('/api/v1/dosage-forms', { nameAr: 'ش', nameEn: 'Form' }).expect(201);
-  await as.owner.post('/api/v1/extra-fields', { nameAr: 'ح', nameEn: 'Field', fieldType: 'text', appliesTo: 'both', isRequired: false, shownToCustomers: true }).expect(201);
   await as.owner.post('/api/v1/offers', { offerType: 'bonus', productId: a, buyQuantity: 10, freeQuantity: 1 }).expect(201);
   const supplierId = (await as.stock_manager.post('/api/v1/suppliers', { name: 'Supplier' }).expect(201)).body.id;
   const receipt = (await as.stock_manager.post('/api/v1/receipts', { supplierId }).expect(201)).body.id;

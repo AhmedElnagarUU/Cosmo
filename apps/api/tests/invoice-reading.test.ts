@@ -45,7 +45,6 @@ const usage = () => withTenant(db, w.wholesalerId, (trx) => trx.selectFrom('ai_r
 
 beforeAll(async () => {
   w = await newWholesaler(ownerDb, app);
-  await w.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '100' }).expect(200);
   keeper = await employee('stock_manager');
   const brandId = (await keeper.post('/api/v1/brands', { nameAr: 'ب', nameEn: 'Brand' })).body.id;
   const categoryId = (await keeper.post('/api/v1/categories', { nameAr: 'ف', nameEn: 'Cat' })).body.id;
@@ -81,7 +80,6 @@ describe('who can read an invoice, and for which receipt', () => {
   it('a receipt of another wholesaler, an unknown one, and a confirmed one are refused before the LLM is asked', async () => {
     const id = await newDraft();
     const other = await newWholesaler(ownerDb, app);
-    await other.owner.patch('/api/v1/settings', { aiEnabled: true }).expect(200);
     await readFile(id, PHOTO, other.owner).expect(404);
     await readFile('00000000-0000-4000-8000-000000000000').expect(404);
     await keeper.patch(`/api/v1/receipts/${id}`, { lines: [{ productId: ids.cream, quantity: 1, costPrice: '5' }] }).expect(200);
@@ -173,7 +171,7 @@ describe('the reading', () => {
 });
 
 describe('when the LLM is not there', () => {
-  it('off, no key, over the limit, failed, and unreadable each say why, and typing still works', async () => {
+  it('no key, over the limit, failed, and unreadable each say why, and typing still works', async () => {
     const id = await newDraft();
     const why = async (who = keeper) => {
       const res = await readFile(id, PHOTO, who).expect(409);
@@ -196,16 +194,14 @@ describe('when the LLM is not there', () => {
     expect(ar.body.error.message).toMatch(/[ء-ي]/);
 
     asked.length = 0;
-    await w.owner.patch('/api/v1/settings', { aiMonthlyLimitUsd: '1' }).expect(200);
-    await withTenant(db, w.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: w.wholesalerId, feature: 'supplier_invoice', model: 'm', cost_usd: '1', result: 'ok', requested_by: null }).execute());
-    expect(await why()).toBe('over_limit');
-    await w.owner.patch('/api/v1/settings', { aiEnabled: false }).expect(200);
-    expect(await why()).toBe('off');
-    await w.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '100' }).expect(200);
+    const spent = await newWholesaler(ownerDb, app);
+    await withTenant(db, spent.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: spent.wholesalerId, feature: 'supplier_invoice', model: 'm', cost_usd: '5', result: 'ok', requested_by: null }).execute());
+    const spentSupplier = (await spent.owner.post('/api/v1/suppliers', { name: 'S' })).body.id;
+    const spentDraft = (await spent.owner.post('/api/v1/receipts', { supplierId: spentSupplier })).body.id;
+    expect((await readFile(spentDraft, PHOTO, spent.owner).expect(409)).body.error.details.reason).toBe('over_limit');
     expect(asked).toHaveLength(0);
 
     const other = await newWholesaler(plain.ownerDb, plain.app);
-    await other.owner.patch('/api/v1/settings', { aiEnabled: true }).expect(200);
     const s = (await other.owner.post('/api/v1/suppliers', { name: 'S' })).body.id;
     const d = (await other.owner.post('/api/v1/receipts', { supplierId: s })).body.id;
     expect((await readFile(d, PHOTO, other.owner).expect(409)).body.error.details.reason).toBe('not_configured');

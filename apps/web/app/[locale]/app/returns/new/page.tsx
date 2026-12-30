@@ -8,7 +8,7 @@ import { useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useName, type Named } from '@/lib/catalog';
-import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Card, ErrorBox, Field, Loading, PageTitle, isFilled } from '@/components/ui';
 
 interface Order {
   id: string;
@@ -37,7 +37,7 @@ export default function NewReturnPage() {
   if (!data) return <Loading />;
   const lines = Object.entries(qty).filter(([, v]) => Number(v) > 0).map(([orderLineId, v]) => ({ orderLineId, quantity: Number(v) }));
   return (
-    <div className="space-y-4">
+    <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
       <PageTitle>
         {t('new')} · <span dir="ltr">{data.orderNumber}</span>
       </PageTitle>
@@ -66,13 +66,14 @@ export default function NewReturnPage() {
             ))}
           </select>
         </label>
-        <input className="field" placeholder={t('note')} required={reason === 'other'} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field label={t('note')} required={reason === 'other'} value={note} onChange={(e) => setNote(e.target.value)} />
       </Card>
       <button
         type="button"
         className="btn btn-primary w-full"
         disabled={busy || lines.length === 0}
-        onClick={async () => {
+        onClick={async (e) => {
+          if (!isFilled(e)) return;
           setBusy(true);
           setActionError(null);
           try {
@@ -86,6 +87,6 @@ export default function NewReturnPage() {
       >
         {t('create')}
       </button>
-    </div>
+    </form>
   );
 }

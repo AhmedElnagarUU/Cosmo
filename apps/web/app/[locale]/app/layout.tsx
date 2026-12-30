@@ -104,7 +104,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     { href: '/app/products', icon: 'box', group: 'stock', label: t('products'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager', 'sales', 'accountant') },
     { href: '/app/stock', icon: 'clock', group: 'stock', label: t('stock'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager') },
     { href: '/app/lists', icon: 'tag', group: 'stock', label: t('lists'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager') },
-    { href: '/app/extra-fields', icon: 'sliders', group: 'manage', label: t('extraFields'), show: me.userType === 'employee' && isOwner(me) },
     { href: '/app/receipts', icon: 'inbox', group: 'stock', label: t('receipts'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager', 'accountant') },
     { href: '/app/supplier-returns', icon: 'undo', group: 'stock', label: t('supplierReturns'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager', 'accountant') },
     { href: '/app/suppliers', icon: 'shop', group: 'stock', label: t('suppliers'), show: me.userType === 'employee' && hasAnyRole(me, 'stock_manager', 'accountant') },

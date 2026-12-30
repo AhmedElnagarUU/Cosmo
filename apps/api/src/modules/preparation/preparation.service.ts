@@ -4,9 +4,8 @@ import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
 import { notify, usersWithRoles } from '../../core/notifications';
 import type { AuthContext } from '../../core/context';
-import { todayIn } from '../stock/stock.service';
+import { nearExpiryDate, todayIn } from '../stock/stock.service';
 import { reduceLines } from '../orders/orders.service';
-import { createInvoiceIfMoment } from '../billing/billing.service';
 
 // Order preparation (docs/workflows/03-order-preparation.md, C-14, C-38, C-39, C-55, C-77).
 // On-hand stock does not change here. It changes when the trip starts (C-25).
@@ -78,11 +77,8 @@ export async function preparationView(trx: Trx, ctx: AuthContext, id: string) {
   const o = await trx.selectFrom('orders').select(['id', 'status', 'preparing_by']).where('id', '=', id).executeTakeFirst();
   if (!o) throw errors.notFound();
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
-  const s = await trx.selectFrom('settings').select('near_expiry_months').executeTakeFirstOrThrow();
   const today = todayIn(w.time_zone);
-  const near = new Date(today + 'T00:00:00Z');
-  near.setUTCMonth(near.getUTCMonth() + s.near_expiry_months);
-  const nearDate = near.toISOString().slice(0, 10);
+  const nearDate = nearExpiryDate(today);
 
   const lines = await trx
     .selectFrom('order_lines as l')
@@ -252,7 +248,6 @@ export async function confirmPreparation(trx: Trx, ctx: AuthContext, orderId: st
   }
   await trx.updateTable('orders').set({ status: 'ready', preparing_by: null, updated_at: new Date() }).where('id', '=', orderId).execute();
   await history(trx, ctx, orderId, 'preparing', 'ready');
-  await createInvoiceIfMoment(trx, ctx, orderId, 'on_prepared');
   await logActivity(trx, ctx, { action: 'preparation_confirmed', entityType: 'order', entityId: orderId, details: { number: o.order_number } });
   await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['delivery_manager'])).filter((u) => u !== ctx.userId), {
     type: 'order_ready',

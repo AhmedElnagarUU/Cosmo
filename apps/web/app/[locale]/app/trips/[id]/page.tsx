@@ -8,7 +8,7 @@ import { del, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
 interface Stop {
   id: string;
@@ -23,7 +23,6 @@ interface Stop {
   result: 'waiting' | 'delivered' | 'failed';
   failureReason: string | null;
   failureNote: string | null;
-  signedPaperReceived: boolean;
   keepCold: boolean;
   lines: Array<{ id: string; product: Named; quantity: number; bonusQty: number; keepCold: boolean }>;
   payments: Array<{ id: string; amount: string; method: string; reference: string | null; status: string }>;
@@ -110,26 +109,29 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       {data.cashExpected && <Card className="text-lg font-bold">{t('cashTotal', { amount: data.cashExpected })}</Card>}
       {/* ACC-03: the accountant records the cash received. A difference needs a note. */}
       {hasAnyRole(me, 'accountant') && data.status === 'finished' && (
-        <Card className="space-y-2">
-          <h2 className="font-bold">{tB('cashHandover')}</h2>
-          <p className="muted text-sm">{tB('cashExpected', { amount: data.cashExpected ?? '0.00' })}</p>
-          <input className="field" dir="ltr" inputMode="decimal" value={cash.amount} onChange={(e) => setCash({ ...cash, amount: e.target.value })} />
-          {cash.amount !== '' && cash.amount !== data.cashExpected && (
-            <input className="field" placeholder={tB('cashNote')} value={cash.note} onChange={(e) => setCash({ ...cash, note: e.target.value })} />
-          )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy || cash.amount === ''}
-            onClick={() =>
-              run(async () => {
-                await post(`/trips/${id}/cash-handover`, { cashReceived: cash.amount, note: cash.note || null });
-                return get<Trip>(`/trips/${id}`);
-              })
-            }
-          >
-            {tB('save')}
-          </button>
+        <Card>
+          <form className="space-y-2" onSubmit={(e) => e.preventDefault()}>
+            <h2 className="font-bold">{tB('cashHandover')}</h2>
+            <p className="muted text-sm">{tB('cashExpected', { amount: data.cashExpected ?? '0.00' })}</p>
+            <Field label={t('amount')} dir="ltr" inputMode="decimal" required value={cash.amount} onChange={(e) => setCash({ ...cash, amount: e.target.value })} />
+            {cash.amount !== '' && Number(cash.amount) !== Number(data.cashExpected) && (
+              <Field label={tB('cashNote')} required value={cash.note} onChange={(e) => setCash({ ...cash, note: e.target.value })} />
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={(e) =>
+                isFilled(e) &&
+                run(async () => {
+                  await post(`/trips/${id}/cash-handover`, { cashReceived: cash.amount, note: cash.note || null });
+                  return get<Trip>(`/trips/${id}`);
+                })
+              }
+            >
+              {tB('save')}
+            </button>
+          </form>
         </Card>
       )}
 
@@ -176,7 +178,6 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                   {t('failed')}: {tF(s.failureReason!)}
                 </Badge>
               )}
-              {isManager && s.result === 'delivered' && s.signedPaperReceived && <Badge tone="green">✓ {t('paperIn')}</Badge>}
             </div>
             {s.payments.map((p) => (
               <div key={p.id} className="text-sm">
@@ -250,7 +251,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
             )}
 
             {isOpen && open.mode === 'fail' && (
-              <div className="space-y-2 rounded-lg border border-[var(--line)] p-2">
+              <form className="space-y-2 rounded-lg border border-[var(--line)] p-2" onSubmit={(e) => e.preventDefault()}>
                 <select className="field" value={fail.reason} onChange={(e) => setFail({ ...fail, reason: e.target.value })}>
                   {FAILURE_REASONS.map((r) => (
                     <option key={r} value={r}>
@@ -258,17 +259,17 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                     </option>
                   ))}
                 </select>
-                <input className="field" placeholder={t('note')} value={fail.note} onChange={(e) => setFail({ ...fail, note: e.target.value })} />
-                <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => run(() => post<Trip>(`/trip-stops/${s.id}/fail`, { reason: fail.reason, note: fail.note || null }))}>
+                <Field label={t('note')} required={fail.reason === 'other'} value={fail.note} onChange={(e) => setFail({ ...fail, note: e.target.value })} />
+                <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={(e) => isFilled(e) && run(() => post<Trip>(`/trip-stops/${s.id}/fail`, { reason: fail.reason, note: fail.note || null }))}>
                   {t('fail')}
                 </button>
-              </div>
+              </form>
             )}
 
             {/* DEL-05: record the payment collected, waiting for the accountant (C-27) */}
             {mine && s.result === 'delivered' && s.paymentChoice === 'on_arrival' && s.toCollect !== '0.00' && (
               isOpen && open.mode === 'pay' ? (
-                <div className="space-y-2 rounded-lg border border-[var(--line)] p-2">
+                <form className="space-y-2 rounded-lg border border-[var(--line)] p-2" onSubmit={(e) => e.preventDefault()}>
                   <select className="field" value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>
                     {DOOR_PAYMENT_METHODS.map((m) => (
                       <option key={m} value={m}>
@@ -276,13 +277,14 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                       </option>
                     ))}
                   </select>
-                  <input className="field" dir="ltr" inputMode="decimal" placeholder={t('amount')} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
-                  {pay.method !== 'cash' && <input className="field" dir="ltr" placeholder={t('reference')} value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />}
+                  <Field label={t('amount')} dir="ltr" inputMode="decimal" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+                  {pay.method !== 'cash' && <Field label={t('reference')} dir="ltr" required value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />}
                   <button
                     type="button"
                     className="btn btn-primary w-full"
                     disabled={busy}
-                    onClick={() =>
+                    onClick={(e) =>
+                      isFilled(e) &&
                       run(async () => {
                         const r = await post<Trip>(`/trip-stops/${s.id}/payments`, { method: pay.method, amount: pay.amount, reference: pay.reference || null }, { 'Idempotency-Key': payKey.current });
                         payKey.current = key();
@@ -292,7 +294,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                   >
                     {t('pay')}
                   </button>
-                </div>
+                </form>
               ) : (
                 <button
                   type="button"

@@ -62,10 +62,6 @@ export const invoiceSchema = z4.object({
 }) satisfies z4.ZodType<RawInvoice>;
 
 const UNAVAILABLE: Record<AiUnavailable, Text> = {
-  off: {
-    en: 'AI is switched off. The owner can switch it on in the settings. You can type the invoice as usual',
-    ar: 'المساعدة الذكية غير مفعّلة. يمكن للمالك تفعيلها من الإعدادات. يمكنك كتابة الفاتورة كالمعتاد',
-  },
   not_configured: {
     en: 'Reading invoices is not available on this server yet. You can type the invoice as usual',
     ar: 'قراءة الفواتير غير متاحة على هذا الخادم حتى الآن. يمكنك كتابة الفاتورة كالمعتاد',

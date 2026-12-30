@@ -91,15 +91,7 @@ export async function readSheet(file: File): Promise<OpenedSheet> {
   }
 }
 
-export interface SheetExtraField {
-  id: string;
-  nameEn: string;
-  nameAr: string;
-}
-
-function headerRow(extraFields: SheetExtraField[]): string[] {
-  return [...IMPORT_FIELDS.map((f) => sheetHeader(f.label)), ...extraFields.map((e) => `${e.nameEn} / ${e.nameAr}`)];
-}
+const headerRow = () => IMPORT_FIELDS.map((f) => sheetHeader(f.label));
 
 function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -123,6 +115,7 @@ export async function saveXlsx(table: string[][], fileName: string, rtl: boolean
   saveBlob(blob, fileName);
 }
 
+// The last one has only what is required
 const EXAMPLES: Array<Record<string, string>> = [
   {
     productType: 'medicine',
@@ -161,20 +154,16 @@ const EXAMPLES: Array<Record<string, string>> = [
     suitableFor: 'All skin types',
     periodAfterOpening: '12',
   },
+  { productType: 'medicine', nameAr: 'كونجستال أقراص', nameEn: 'Congestal Tablets', sellingPrice: '48.00' },
 ];
 
-export async function downloadTemplate(extraFields: SheetExtraField[], locale: string) {
-  const table: string[][] = [headerRow(extraFields)];
-  for (const ex of EXAMPLES) {
-    table.push([...IMPORT_FIELDS.map((f) => ex[f.key] ?? ''), ...extraFields.map(() => '')]);
-  }
+export async function downloadTemplate(locale: string) {
+  const table: string[][] = [headerRow(), ...EXAMPLES.map((ex) => IMPORT_FIELDS.map((f) => ex[f.key] ?? ''))];
   await saveXlsx(table, 'cosmo-products-template.xlsx', locale === 'ar');
 }
 
 export async function downloadExport(data: ProductExport, format: 'xlsx' | 'csv', locale = 'ar') {
-  const table: string[][] = [headerRow(data.extraFields)];
-  const keys = [...IMPORT_FIELDS.map((f) => f.key as string), ...data.extraFields.map((e) => `extra:${e.id}`)];
-  for (const r of data.rows) table.push(keys.map((k) => safeSheetText(r[k] ?? '')));
+  const table: string[][] = [headerRow(), ...data.rows.map((r) => IMPORT_FIELDS.map((f) => safeSheetText(r[f.key] ?? '')))];
   const day = new Date().toISOString().slice(0, 10);
   if (format === 'xlsx') {
     await saveXlsx(table, `cosmo-products-${day}.xlsx`, locale === 'ar');

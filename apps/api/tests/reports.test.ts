@@ -28,9 +28,21 @@ beforeAll(async () => {
   const categoryId = (await keeper.post('/api/v1/categories', { nameAr: 'ف', nameEn: 'C' })).body.id;
   product = (await keeper.post('/api/v1/products', { productType: 'cosmetic', brandId, categoryId, unit: 'box', packSize: '1', costPrice: '7.00', sellingPrice: '10.00', cosmetic: {}, nameAr: 'م', nameEn: 'Item', trackBatches: false })).body.id;
   await keeper.post('/api/v1/stock/adjustments', { productId: product, countedQuantity: 20, reason: 'Opening' }).expect(201);
-  await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_accepted' }).expect(200);
   const o = (await pharmacy.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: [{ productId: product, quantity: 3 }] })).body;
   await keeper.post(`/api/v1/orders/${o.id}/accept`).expect(200);
+  // Delivered, so there is an invoice (C-58)
+  const v = (await keeper.post(`/api/v1/orders/${o.id}/start-preparing`).expect(200)).body;
+  await keeper.put(`/api/v1/orders/${o.id}/lines/${v.lines[0].orderLineId}/picks`, { picks: v.lines[0].recommended }).expect(200);
+  await keeper.post(`/api/v1/orders/${o.id}/confirm-preparation`).expect(200);
+  const phone = uniquePhone();
+  const d = (await w.owner.post('/api/v1/employees', { name: 'Driver', phone, roles: ['delivery'] }).expect(201)).body;
+  const driver = await firstLogin(app, w.loginCode, phone, d.temporaryPassword);
+  const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: d.employee.userId, orderIds: [o.id] }).expect(201)).body;
+  const stop = (await driver.post(`/api/v1/trips/${trip.id}/start`).expect(200)).body.stops[0];
+  await driver.post(`/api/v1/trip-stops/${stop.id}/deliver`, {}).expect(200);
+  // One more order that waits to be prepared
+  const o2 = (await pharmacy.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: [{ productId: product, quantity: 1 }] }).expect(201)).body;
+  await keeper.post(`/api/v1/orders/${o2.id}/accept`).expect(200);
   await pharmacy.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: [{ productId: product, quantity: 2 }] }).expect(201);
 });
 
@@ -64,6 +76,6 @@ describe('dashboard, activity, reports (OWN-09, OWN-10, OWN-12)', () => {
     expect(byCustomer.rows[0]).toMatchObject({ label: 'Pharmacy', invoices: 1 });
     await sales.get('/api/v1/reports/sales').expect(403);
     const value = (await keeper.get('/api/v1/reports/stock-value').expect(200)).body;
-    expect(value).toMatchObject({ costValue: '140.00', sellingValue: '200.00' });
+    expect(value).toMatchObject({ costValue: '119.00', sellingValue: '170.00', withoutCost: 0 });
   });
 });

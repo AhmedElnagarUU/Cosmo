@@ -131,17 +131,19 @@ export interface AiCaller {
   userId: string;
 }
 
+// C-95: for one wholesaler. The same for everyone, and nobody has to set it.
+export const AI_MONTHLY_LIMIT_USD = 5;
+
 export async function aiState(db: Db, ai: AiClient | null, wholesalerId: string) {
   const s = await withTenant(db, wholesalerId, async (trx) => {
-    const settings = await trx.selectFrom('settings').select(['ai_enabled', 'ai_monthly_limit_usd']).executeTakeFirstOrThrow();
     const used = await trx
       .selectFrom('ai_requests')
       .select((eb) => eb.fn.coalesce(eb.fn.sum<string>('cost_usd'), sql<string>`0`).as('total'))
       .where('created_at', '>=', monthStart)
       .executeTakeFirstOrThrow();
-    return { enabled: settings.ai_enabled, limitUsd: Number(settings.ai_monthly_limit_usd), usedUsd: Number(used.total) };
+    return { limitUsd: AI_MONTHLY_LIMIT_USD, usedUsd: Number(used.total) };
   });
-  const reason: AiUnavailable | null = !s.enabled ? 'off' : !ai ? 'not_configured' : s.usedUsd >= s.limitUsd ? 'over_limit' : null;
+  const reason: AiUnavailable | null = !ai ? 'not_configured' : s.usedUsd >= s.limitUsd ? 'over_limit' : null;
   return { ...s, reason };
 }
 

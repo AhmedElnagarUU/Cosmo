@@ -171,11 +171,10 @@ describe('customers (OWN-03 to OWN-05, SAL-01, C-26, C-73)', () => {
     expect(credit.body.creditDays).toBe(15);
   });
 
-  it('new customers take the default credit period from the settings', async () => {
+  it('new customers start with a credit period of 30 days (C-26)', async () => {
     const w = await newWholesaler(ownerDb, app);
-    await w.owner.patch('/api/v1/settings', { defaultCreditDays: 45 }).expect(200);
     const created = await w.owner.post('/api/v1/customers', { businessName: 'B', contactPerson: 'C', phone: uniquePhone(), address: 'A' });
-    expect(created.body.customer.creditDays).toBe(45);
+    expect(created.body.customer.creditDays).toBe(30);
   });
 
   it('the delivery manager sees only name, address, and phone', async () => {
@@ -247,11 +246,13 @@ describe('settings and working hours (C-37, C-40)', () => {
   it('only the owner changes settings', async () => {
     const w = await newWholesaler(ownerDb, app);
     const s = await w.owner.get('/api/v1/settings').expect(200);
-    expect(s.body).toMatchObject({ defaultCreditDays: 30, invoiceTiming: 'on_delivered', nearExpiryMonths: 6, supplierReturnApproval: false, minimumOrderValue: null, maxExtraFields: 20 });
-    const changed = await w.owner.patch('/api/v1/settings', { minimumOrderValue: '500.00', invoiceTiming: 'on_prepared' }).expect(200);
+    expect(s.body).toEqual({ minimumOrderValue: null });
+    const changed = await w.owner.patch('/api/v1/settings', { minimumOrderValue: '500.00' }).expect(200);
     expect(changed.body.minimumOrderValue).toBe('500.00');
     const off = await w.owner.patch('/api/v1/settings', { minimumOrderValue: null }).expect(200);
     expect(off.body.minimumOrderValue).toBeNull();
+    // Settings that were removed are refused
+    await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_accepted' }).expect(400);
   });
 
   it('saves the week and reports open or closed', async () => {

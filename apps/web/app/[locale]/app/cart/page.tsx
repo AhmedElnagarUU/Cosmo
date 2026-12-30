@@ -8,7 +8,7 @@ import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { useCart } from '@/lib/cart';
 import { useName } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, PageTitle, Money, Star } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ProductVisual } from '@/components/product-visual';
 import { ShortageLink } from '@/components/shortage-link';
@@ -95,7 +95,10 @@ export default function CartPage() {
       {!isCustomer && (
         <Card className="space-y-3">
           <label className="block space-y-1">
-            <span className="text-sm font-medium">{t('customer')}</span>
+            <span className="text-sm font-medium">
+              {t('customer')}
+              <Star />
+            </span>
             <select className="field" value={cart.customerId ?? ''} onChange={(e) => save({ ...cart, customerId: e.target.value || undefined })}>
               <option value="">…</option>
               {customers.data?.items.map((c) => (

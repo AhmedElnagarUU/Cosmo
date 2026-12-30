@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
-import { createCustomerSchema, customerCreditSchema, updateCustomerSchema } from '@cosmo/shared';
+import { DEFAULT_CREDIT_DAYS, createCustomerSchema, customerCreditSchema, updateCustomerSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { requireCustomer, requireOwner, requireRoles } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
@@ -107,7 +107,6 @@ export function customerRoutes(): Router {
     const ctx = auth(req);
     const input = validate(createCustomerSchema, req.body);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      const settings = await trx.selectFrom('settings').select('default_credit_days').executeTakeFirstOrThrow();
       const { userId, temporaryPassword } = await createUser(trx, ctx.wholesalerId, input.phone, 'customer');
       const created = await trx
         .insertInto('customers')
@@ -120,7 +119,7 @@ export function customerRoutes(): Router {
           address: input.address,
           area: input.area ?? null,
           credit_allowed: false,
-          credit_days: settings.default_credit_days,
+          credit_days: DEFAULT_CREDIT_DAYS,
           created_by: ctx.userId,
         })
         .returning('id')

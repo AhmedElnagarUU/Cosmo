@@ -304,14 +304,14 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                 <div className={`grid gap-2 md:grid-cols-4 ${l.source ? 'min-[22rem]:grid-cols-2' : 'grid-cols-2'}`}>
                   {l.trackBatches ? (
                     <>
-                      <MarkedField label={t('batch')} dir="ltr" marks={lineMarks(l, 'batchNumber')} disabled={!editable} value={l.batchNumber} onChange={(e) => setLine(i, { batchNumber: e.target.value })} />
-                      <MarkedField label={t('expiry')} type="date" marks={lineMarks(l, 'expiryDate')} disabled={!editable} value={l.expiryDate} onChange={(e) => setLine(i, { expiryDate: e.target.value })} />
+                      <MarkedField label={t('batch')} required dir="ltr" marks={lineMarks(l, 'batchNumber')} disabled={!editable} value={l.batchNumber} onChange={(e) => setLine(i, { batchNumber: e.target.value })} />
+                      <MarkedField label={t('expiry')} required type="date" marks={lineMarks(l, 'expiryDate')} disabled={!editable} value={l.expiryDate} onChange={(e) => setLine(i, { expiryDate: e.target.value })} />
                     </>
                   ) : (
                     <p className={`muted self-center text-sm ${l.source ? 'min-[22rem]:col-span-2' : 'col-span-2'}`}>{t('noBatchNeeded')}</p>
                   )}
-                  <MarkedField label={t('quantity')} type="number" min={1} marks={lineMarks(l, 'quantity')} disabled={!editable} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-                  <MarkedField label={t('cost')} dir="ltr" inputMode="decimal" marks={lineMarks(l, 'costPrice')} disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
+                  <MarkedField label={t('quantity')} required type="number" min={1} marks={lineMarks(l, 'quantity')} disabled={!editable} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
+                  <MarkedField label={t('cost')} required dir="ltr" inputMode="decimal" marks={lineMarks(l, 'costPrice')} disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
                 </div>
                 <div className="muted text-end text-sm">
                   {t('lineTotal')}: <span><Money v={fromPiasters(lineTotal(l))} /></span>

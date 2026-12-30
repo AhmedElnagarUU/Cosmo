@@ -2,12 +2,10 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { IMPORT_FIELDS, IMPORT_MAX_ROWS, extraKey, matchHeaders, normalizeHeader, type ImportMode, type ImportReport } from '@cosmo/shared';
+import { IMPORT_FIELDS, IMPORT_MAX_ROWS, matchHeaders, normalizeHeader, type ImportMode, type ImportReport } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
-import { get, post } from '@/lib/api';
-import { useLoad } from '@/lib/use-load';
+import { post } from '@/lib/api';
 import { hasAnyRole, useMe } from '@/lib/me-context';
-import { useName, type ExtraField } from '@/lib/catalog';
 import { SheetError, downloadTemplate, readSheet, type OpenedSheet, type SheetRows } from '@/lib/product-sheet';
 import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
 
@@ -16,12 +14,10 @@ const storageKey = (headers: string[]) => `cosmo.importMapping.${headers.map(nor
 export default function ImportProductsPage() {
   const t = useTranslations('productImport');
   const tApp = useTranslations('app');
+  const tP = useTranslations('products');
   const locale = useLocale();
-  const name = useName();
   const { me } = useMe();
   const allowed = hasAnyRole(me, 'stock_manager');
-  const { data: extraData, loading: extraLoading } = useLoad(() => get<{ items: ExtraField[] }>('/extra-fields'));
-  const extraFields = useMemo(() => (extraData?.items ?? []).filter((f) => f.isActive), [extraData]);
 
   const [step, setStep] = useState<'file' | 'match' | 'preview' | 'done'>('file');
   const [fileName, setFileName] = useState('');
@@ -30,6 +26,7 @@ export default function ImportProductsPage() {
   const [sheet, setSheet] = useState<SheetRows | null>(null);
   const [mapping, setMapping] = useState<string[]>([]); // '' = ignore
   const [mode, setMode] = useState<ImportMode>('add');
+  const [defaultType, setDefaultType] = useState<'medicine' | 'cosmetic'>('medicine');
   const [createMissing, setCreateMissing] = useState(true);
   const [skipBad, setSkipBad] = useState(false);
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -39,17 +36,14 @@ export default function ImportProductsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const fieldOptions = useMemo(
-    () => [
-      ...IMPORT_FIELDS.map((f) => ({ key: f.key as string, label: locale === 'ar' ? f.label.ar : f.label.en })),
-      ...extraFields.map((e) => ({ key: extraKey(e.id), label: name(e) })),
-    ],
-    [extraFields, locale, name],
+    () => IMPORT_FIELDS.map((f) => ({ key: f.key as string, label: locale === 'ar' ? f.label.ar : f.label.en, required: f.required })),
+    [locale],
   );
   const labelOf = (key: string | null) => (key ? (fieldOptions.find((o) => o.key === key)?.label ?? key) : t('wholeRow'));
 
   function applySheet(rows: SheetRows) {
     setSheet(rows);
-    let initial: string[] = matchHeaders(rows.headers, extraFields).map((k) => k ?? '');
+    let initial: string[] = matchHeaders(rows.headers).map((k) => k ?? '');
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(rows.headers)) ?? 'null') as unknown;
       if (Array.isArray(saved) && saved.length === rows.headers.length) {
@@ -114,7 +108,9 @@ export default function ImportProductsPage() {
   }
 
   const mappedKeys = new Set(mapping.filter(Boolean));
-  const missingRequired = IMPORT_FIELDS.filter((f) => f.required === 'always' && !mappedKeys.has(f.key));
+  // A simple sheet has no type column, so the person says once what is in it
+  const needsType = !mappedKeys.has('productType');
+  const missingRequired = IMPORT_FIELDS.filter((f) => f.required && !mappedKeys.has(f.key));
 
   function body(skip: boolean) {
     const rows = (sheet?.rows ?? []).map((r) => {
@@ -125,7 +121,7 @@ export default function ImportProductsPage() {
       });
       return { row: r.row, values };
     });
-    return { fileName, mode, createMissingLists: createMissing, skipBadRows: skip, rows: rows.filter((r) => Object.keys(r.values).length > 0) };
+    return { fileName, mode, createMissingLists: createMissing, skipBadRows: skip, ...(needsType && { defaultType }), rows: rows.filter((r) => Object.keys(r.values).length > 0) };
   }
 
   async function check() {
@@ -209,7 +205,7 @@ export default function ImportProductsPage() {
         <Card className="space-y-4">
           <p>{t('fileHelp', { max: IMPORT_MAX_ROWS })}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <input ref={fileInput} type="file" accept=".xlsx,.csv" className="field" disabled={busy || extraLoading} onChange={(e) => void chooseFile(e.target.files?.[0])} />
+            <input ref={fileInput} type="file" accept=".xlsx,.csv" className="field" disabled={busy} onChange={(e) => void chooseFile(e.target.files?.[0])} />
           </div>
           {busy && <p className="muted">{tApp('loading')}</p>}
           {fileError && (
@@ -218,7 +214,7 @@ export default function ImportProductsPage() {
             </div>
           )}
           <div>
-            <button type="button" className="btn btn-secondary" onClick={() => void downloadTemplate(extraFields, locale)}>
+            <button type="button" className="btn btn-secondary" onClick={() => void downloadTemplate(locale)}>
               {t('downloadTemplate')}
             </button>
             <p className="muted mt-1 text-sm">{t('templateHelp')}</p>
@@ -288,6 +284,7 @@ export default function ImportProductsPage() {
                               {fieldOptions.map((o) => (
                                 <option key={o.key} value={o.key} disabled={mapping.some((m, j) => j !== i && m === o.key)}>
                                   {o.label}
+                                  {o.required && ' *'}
                                 </option>
                               ))}
                             </select>
@@ -299,6 +296,18 @@ export default function ImportProductsPage() {
                 </div>
               </Card>
 
+              {needsType && (
+                <Card className="space-y-2">
+                  <h2 className="font-semibold">{t('typeTitle')}</h2>
+                  <div className="flex gap-2">
+                    {(['medicine', 'cosmetic'] as const).map((k) => (
+                      <button key={k} type="button" aria-pressed={defaultType === k} className={`btn flex-1 ${defaultType === k ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setDefaultType(k)}>
+                        {tP(k)}
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+              )}
               <Card className="space-y-3">
                 <fieldset className="space-y-2">
                   <legend className="font-semibold">{t('modeTitle')}</legend>

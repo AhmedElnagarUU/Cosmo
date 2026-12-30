@@ -1,3 +1,4 @@
+import { NEAR_EXPIRY_MONTHS } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import type { MovementType } from '../../core/schema';
 import { errors } from '../../core/errors';
@@ -6,6 +7,13 @@ import { notify, usersWithRoles } from '../../core/notifications';
 
 // The only module that changes stock (docs/technical/03-project-structure.md).
 // Every change writes the summary rows and a ledger row in the same transaction (C-09).
+
+// The last expiry date that counts as near (C-45)
+export function nearExpiryDate(today: string) {
+  const d = new Date(today + 'T00:00:00Z');
+  d.setUTCMonth(d.getUTCMonth() + NEAR_EXPIRY_MONTHS);
+  return d.toISOString().slice(0, 10);
+}
 
 export async function createStockFor(trx: Trx, wholesalerId: string, productId: string, trackBatches: boolean) {
   await trx.insertInto('product_stock').values({ product_id: productId, wholesaler_id: wholesalerId }).execute();
@@ -296,72 +304,13 @@ async function takeFromState(trx: Trx, productId: string, batchId: string, state
   return { stock, batch };
 }
 
-// C-65: while the owner decides, the units are held, so they cannot be sold or reserved
-export async function holdForSupplierReturn(
-  trx: Trx,
-  actor: Actor,
-  m: { productId: string; batchId: string; state: ReturnState; quantity: number; documentId: string },
-) {
-  const { stock, batch } = await takeFromState(trx, m.productId, m.batchId, m.state, m.quantity);
-  await trx
-    .updateTable('batches')
-    .set({ [stateColumn[m.state]]: batch[stateColumn[m.state]] - m.quantity, qty_held: batch.qty_held + m.quantity })
-    .where('id', '=', batch.id)
-    .execute();
-  await trx
-    .updateTable('product_stock')
-    .set({
-      held: stock.held + m.quantity,
-      ...(m.state === 'sellable' ? { on_hand_sellable: stock.on_hand_sellable - m.quantity } : {}),
-    })
-    .where('product_id', '=', m.productId)
-    .execute();
-  const doc = { documentType: 'supplier_return', documentId: m.documentId };
-  await movement(trx, actor, { productId: m.productId, batchId: batch.id, type: 'held', state: m.state, quantityChange: -m.quantity, ...doc });
-  await movement(trx, actor, { productId: m.productId, batchId: batch.id, type: 'held', state: 'held', quantityChange: m.quantity, ...doc });
-}
-
-// The owner rejected the return: held units go back to where they came from
-export async function releaseHold(
-  trx: Trx,
-  actor: Actor,
-  m: { productId: string; batchId: string; state: ReturnState; quantity: number; documentId: string },
-) {
-  const stock = await lockProductStock(trx, m.productId);
-  const batch = await lockBatch(trx, m.productId, m.batchId);
-  await trx
-    .updateTable('batches')
-    .set({ [stateColumn[m.state]]: batch[stateColumn[m.state]] + m.quantity, qty_held: batch.qty_held - m.quantity })
-    .where('id', '=', batch.id)
-    .execute();
-  await trx
-    .updateTable('product_stock')
-    .set({
-      held: stock.held - m.quantity,
-      ...(m.state === 'sellable' ? { on_hand_sellable: stock.on_hand_sellable + m.quantity } : {}),
-    })
-    .where('product_id', '=', m.productId)
-    .execute();
-  const doc = { documentType: 'supplier_return', documentId: m.documentId };
-  await movement(trx, actor, { productId: m.productId, batchId: batch.id, type: 'unheld', state: 'held', quantityChange: -m.quantity, ...doc });
-  await movement(trx, actor, { productId: m.productId, batchId: batch.id, type: 'unheld', state: m.state, quantityChange: m.quantity, ...doc });
-}
-
-// The goods leave for the supplier (C-42). From held stock if the owner approved, otherwise from their state.
+// The goods leave for the supplier (C-42)
 export async function removeForSupplierReturn(
   trx: Trx,
   actor: Actor,
-  m: { productId: string; batchId: string; state: ReturnState; quantity: number; fromHeld: boolean; documentId: string },
+  m: { productId: string; batchId: string; state: ReturnState; quantity: number; documentId: string },
 ) {
   const doc = { documentType: 'supplier_return', documentId: m.documentId };
-  if (m.fromHeld) {
-    const stock = await lockProductStock(trx, m.productId);
-    const batch = await lockBatch(trx, m.productId, m.batchId);
-    await trx.updateTable('batches').set({ qty_held: batch.qty_held - m.quantity }).where('id', '=', batch.id).execute();
-    await trx.updateTable('product_stock').set({ held: stock.held - m.quantity }).where('product_id', '=', m.productId).execute();
-    await movement(trx, actor, { productId: m.productId, batchId: batch.id, type: 'supplier_return', state: 'held', quantityChange: -m.quantity, ...doc });
-    return;
-  }
   const { stock, batch } = await takeFromState(trx, m.productId, m.batchId, m.state, m.quantity);
   await trx
     .updateTable('batches')

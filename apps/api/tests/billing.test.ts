@@ -59,7 +59,7 @@ beforeAll(async () => {
 describe('invoice on delivery, door payment, trip closing (C-27, C-44, C-47, C-58)', () => {
   it('runs a full day', async () => {
     const o = await prepared(10);
-    // Default timing is "on delivered": no invoice yet
+    // The invoice is made on delivery (C-58): no invoice yet
     expect(await invoiceFor(o.id)).toBeNull();
     const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: driverId, orderIds: [o.id] }).expect(201)).body;
     const started = (await driver.post(`/api/v1/trips/${trip.id}/start`).expect(200)).body;
@@ -84,11 +84,9 @@ describe('invoice on delivery, door payment, trip closing (C-27, C-44, C-47, C-5
     await accountant.post(`/api/v1/payments/${waiting[0].id}/confirm`).expect(409);
     expect((await invoiceFor(o.id)).status).toBe('paid');
 
-    // The trip closes only with the cash handed over and the paper in
+    // The trip closes only with the payments checked and the cash handed over
     await accountant.post(`/api/v1/trips/${trip.id}/cash-handover`, { cashReceived: '80.00' }).expect(400);
     await accountant.post(`/api/v1/trips/${trip.id}/cash-handover`, { cashReceived: '81.82' }).expect(200);
-    expect((await w.owner.get(`/api/v1/trips/${trip.id}`)).body.status).toBe('finished');
-    await w.owner.post(`/api/v1/trip-stops/${stop.id}/paper-received`).expect(200);
     expect((await w.owner.get(`/api/v1/trips/${trip.id}`)).body.status).toBe('closed');
 
     // The customer sees the invoice and the statement
@@ -100,35 +98,17 @@ describe('invoice on delivery, door payment, trip closing (C-27, C-44, C-47, C-5
   });
 });
 
-describe('invoice on acceptance follows the order (C-58)', () => {
-  it('is created at acceptance, corrected when a quantity is reduced, and cancelled with the order', async () => {
-    await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_accepted' }).expect(200);
-    const o = (await pharmacy.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: [{ productId: product, quantity: 5 }] }).expect(201)).body;
-    await keeper.post(`/api/v1/orders/${o.id}/accept`).expect(200);
-    expect((await invoiceFor(o.id)).total).toBe('50.00');
-    const v = (await keeper.post(`/api/v1/orders/${o.id}/start-preparing`)).body;
-    await keeper.post(`/api/v1/orders/${o.id}/lines/${v.lines[0].orderLineId}/reduce`, { newQuantity: 3, reason: 'damaged' }).expect(200);
-    expect((await invoiceFor(o.id)).total).toBe('30.00');
-    await keeper.post(`/api/v1/orders/${o.id}/cancel`, { reason: 'Customer closed' }).expect(200);
-    expect((await invoiceFor(o.id)).status).toBe('cancelled');
-    await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_delivered' }).expect(200);
-  });
-});
-
 describe('credit, office payments, overdue (C-26, C-33, C-36, ACC-04 to ACC-08, ACC-12)', () => {
   it('works end to end', async () => {
     await w.owner.patch(`/api/v1/customers/${customerId}/credit`, { creditAllowed: true, creditDays: 15 }).expect(200);
-    await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_prepared' }).expect(200);
     const o = await prepared(4, 'credit');
-    const inv = await invoiceFor(o.id);
-    expect(Date.parse(inv.dueDate) - Date.parse(inv.invoiceDate)).toBe(15 * 86_400_000);
-    expect(inv.paymentChoice).toBe('credit');
-
-    // C-80: the invoice exists, but the goods did not arrive yet
-    await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '15.00', method: 'bank_transfer', paidOn: '2026-11-20' }).expect(409);
     const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: driverId, orderIds: [o.id] }).expect(201)).body;
     const stop = (await driver.post(`/api/v1/trips/${trip.id}/start`)).body.stops[0];
     await driver.post(`/api/v1/trip-stops/${stop.id}/deliver`, {}).expect(200);
+
+    const inv = await invoiceFor(o.id);
+    expect(Date.parse(inv.dueDate) - Date.parse(inv.invoiceDate)).toBe(15 * 86_400_000);
+    expect(inv.paymentChoice).toBe('credit');
 
     await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '50.00', method: 'bank_transfer', paidOn: '2026-11-20' }).expect(409);
     const p1 = (await accountant.post('/api/v1/payments', { invoiceId: inv.id, amount: '15.00', method: 'bank_transfer', paidOn: '2026-11-20', reference: 'T1' }).expect(201)).body;
@@ -148,7 +128,6 @@ describe('credit, office payments, overdue (C-26, C-33, C-36, ACC-04 to ACC-08, 
   });
 
   it('a rejected door payment alerts the owner and leaves the invoice unpaid', async () => {
-    await w.owner.patch('/api/v1/settings', { invoiceTiming: 'on_delivered' }).expect(200);
     const o = await prepared(2);
     const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: driverId, orderIds: [o.id] }).expect(201)).body;
     const s = (await driver.post(`/api/v1/trips/${trip.id}/start`)).body.stops[0];

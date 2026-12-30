@@ -142,7 +142,7 @@ describe('supplier payments (ACC-09, ACC-10)', () => {
 });
 
 describe('supplier returns (C-42, C-65)', () => {
-  it('without approval: stock and the amount owed go down at once, and the owner is alerted', async () => {
+  it('stock and the amount owed go down at once, and the owner is alerted', async () => {
     const batches = (await keeper.get(`/api/v1/products/${tracked}/batches`)).body.items;
     const ret = await keeper.post('/api/v1/supplier-returns', {
       supplierId,
@@ -159,38 +159,6 @@ describe('supplier returns (C-42, C-65)', () => {
     expect(notes.some((n: { type: string }) => n.type === 'supplier_return_confirmed')).toBe(true);
   });
 
-  it('with approval: the units are held, then the owner approves or rejects', async () => {
-    await w.owner.patch('/api/v1/settings', { supplierReturnApproval: true }).expect(200);
-    const batchId = (await keeper.get(`/api/v1/products/${tracked}/batches`)).body.items[0].id;
-
-    const first = (await keeper.post('/api/v1/supplier-returns', { supplierId, reason: 'near_expiry', lines: [{ productId: tracked, batchId, stockState: 'sellable', quantity: 30 }] }).expect(201)).body;
-    expect(first.status).toBe('waiting_for_owner');
-    let p = (await keeper.get(`/api/v1/products/${tracked}`)).body;
-    expect(p.stock).toMatchObject({ onHand: 70, held: 30, available: 70 });
-    // Still owed, until the owner approves
-    expect((await accountant.get(`/api/v1/suppliers/${supplierId}`)).body.balance).toBe('1750.00');
-
-    await keeper.post(`/api/v1/supplier-returns/${first.id}/approve`).expect(403);
-    await w.owner.post(`/api/v1/supplier-returns/${first.id}/reject`, { reason: '' }).expect(400);
-    const rejected = (await w.owner.post(`/api/v1/supplier-returns/${first.id}/reject`, { reason: 'Supplier refuses' }).expect(200)).body;
-    expect(rejected).toMatchObject({ status: 'rejected', rejectionReason: 'Supplier refuses' });
-    p = (await keeper.get(`/api/v1/products/${tracked}`)).body;
-    expect(p.stock).toMatchObject({ onHand: 100, held: 0 });
-    // The stock manager is told
-    const keeperNotes = (await keeper.get('/api/v1/notifications')).body.items;
-    expect(keeperNotes[0].type).toBe('supplier_return_rejected');
-
-    const second = (await keeper.post('/api/v1/supplier-returns', { supplierId, reason: 'near_expiry', lines: [{ productId: tracked, batchId, stockState: 'sellable', quantity: 20 }] }).expect(201)).body;
-    await w.owner.post(`/api/v1/supplier-returns/${second.id}/approve`).expect(200);
-    await w.owner.post(`/api/v1/supplier-returns/${second.id}/approve`).expect(409);
-    p = (await keeper.get(`/api/v1/products/${tracked}`)).body;
-    expect(p.stock).toMatchObject({ onHand: 80, held: 0 });
-    expect((await accountant.get(`/api/v1/suppliers/${supplierId}`)).body.balance).toBe('1520.00');
-    const batch = (await keeper.get(`/api/v1/products/${tracked}/batches`)).body.items[0];
-    expect(batch).toMatchObject({ sellable: 80, held: 0 });
-    await w.owner.patch('/api/v1/settings', { supplierReturnApproval: false }).expect(200);
-  });
-
   it('returns damaged stock, refuses more than exists, and needs a note for "other"', async () => {
     const batchId = (await keeper.get(`/api/v1/products/${tracked}/batches`)).body.items[0].id;
     await keeper.post('/api/v1/stock/damaged', { productId: tracked, batchId, kind: 'damaged', quantity: 4, reason: 'Broken' }).expect(201);
@@ -199,7 +167,7 @@ describe('supplier returns (C-42, C-65)', () => {
     const ok = await keeper.post('/api/v1/supplier-returns', { supplierId, reason: 'damaged', lines: [{ productId: tracked, batchId, stockState: 'damaged', quantity: 4 }] }).expect(201);
     expect(ok.body.status).toBe('confirmed');
     const batch = (await keeper.get(`/api/v1/products/${tracked}/batches`)).body.items[0];
-    expect(batch).toMatchObject({ sellable: 76, damaged: 0 });
+    expect(batch).toMatchObject({ sellable: 96, damaged: 0 });
   });
 
   it('another wholesaler cannot see these suppliers', async () => {

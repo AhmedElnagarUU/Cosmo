@@ -17,8 +17,8 @@ interface Row extends Named {
   id: string;
   productType: 'medicine' | 'cosmetic';
   barcode: string | null;
-  brand: Named;
-  packSize: string;
+  brand: Named | null;
+  packSize: string | null;
   strength: string | null;
   sellingPrice: string;
   keepCold: boolean;

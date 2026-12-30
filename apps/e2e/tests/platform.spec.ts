@@ -94,15 +94,9 @@ test('a suggestion with a photo becomes a product that the pharmacy sees', async
   await k.getByRole('button', { name: names.ar }).click();
   await expect(k.getByLabel(p.nameAr)).toHaveValue(names.ar);
   await expect(k.getByLabel(p.nameEn)).toHaveValue(names.en);
-  await expect(k.getByLabel(p.barcode)).toHaveValue('');
-  await k.getByRole('button', { name: p.cosmetic }).or(k.getByLabel(p.cosmetic, { exact: true })).first().click();
-  await k.getByLabel(p.brand).selectOption({ index: 1 });
-  await k.getByLabel(p.category).selectOption({ index: 1 });
-  await k.getByLabel(p.unit).fill('علبة');
-  await k.getByLabel(p.packSize).fill('1');
-  await k.getByLabel(p.costPrice).fill('7');
+  await k.getByRole('button', { name: p.cosmetic }).click();
   await k.getByLabel(p.sellingPrice).fill('43.21');
-  await k.getByRole('button', { name: texts.ar.app.save }).click();
+  await k.getByRole('button', { name: texts.ar.app.save, exact: true }).click();
   await expect(k).toHaveURL(/products\/[0-9a-f-]{36}$/);
   await photoOpens(k, names.ar);
 

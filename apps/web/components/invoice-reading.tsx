@@ -88,7 +88,7 @@ export function ReadInvoiceCard({
       else onRead(reading, replace);
     } catch (e) {
       if (e instanceof InvoiceFileError) setError(t(e.reason));
-      else if (e instanceof ApiError && ['off', 'not_configured', 'over_limit'].includes(String(e.details?.reason))) setUnavailable(e.details!.reason as AiUnavailable);
+      else if (e instanceof ApiError && ['not_configured', 'over_limit'].includes(String(e.details?.reason))) setUnavailable(e.details!.reason as AiUnavailable);
       else setError(e instanceof ApiError && e.status >= 500 ? t('failed') : e);
     } finally {
       setWaiting(false);

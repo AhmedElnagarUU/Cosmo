@@ -1,18 +1,17 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { get, post } from '@/lib/api';
+import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface SupplierReturn {
   id: string;
   returnNumber: string;
-  status: 'waiting_for_owner' | 'confirmed' | 'rejected';
+  status: 'confirmed' | 'rejected';
   supplierName: string;
   reason: string;
   note: string | null;
@@ -24,32 +23,16 @@ interface SupplierReturn {
   lines: Array<{ id: string; product: Named; batchNumber: string | null; expiryDate: string | null; stockState: string; quantity: number; costPrice: string }>;
 }
 
-const tone = { waiting_for_owner: 'accent', confirmed: 'green', rejected: 'red' } as const;
+const tone = { confirmed: 'green', rejected: 'red' } as const;
 
-// OWN-14: the owner approves or rejects when approval is switched on (C-65)
+// Rejected returns are from before C-65 changed. New ones are confirmed at once.
 export default function SupplierReturnPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('supplierReturns');
   const tApp = useTranslations('app');
   const name = useName();
   const fmt = useDateFormat();
-  const { me } = useMe();
-  const { data, error, setData } = useLoad(() => get<SupplierReturn>(`/supplier-returns/${id}`), [id]);
-  const [actionError, setActionError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function decide(path: string, body?: object) {
-    setBusy(true);
-    setActionError(null);
-    try {
-      setData(await post<SupplierReturn>(`/supplier-returns/${id}/${path}`, body));
-    } catch (e) {
-      setActionError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const { data, error } = useLoad(() => get<SupplierReturn>(`/supplier-returns/${id}`), [id]);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   return (
@@ -57,7 +40,6 @@ export default function SupplierReturnPage({ params }: { params: Promise<{ id: s
       <PageTitle action={<Badge tone={tone[data.status]}>{t(data.status)}</Badge>}>
         <span dir="ltr">{data.returnNumber}</span> · {data.supplierName}
       </PageTitle>
-      <ErrorBox error={actionError} />
       <Card className="space-y-1 text-sm">
         <div>
           {t('reason')}: {t(data.reason)}
@@ -95,24 +77,6 @@ export default function SupplierReturnPage({ params }: { params: Promise<{ id: s
           <span><Money v={data.totalValue} /></span>
         </div>
       </Card>
-      {data.status === 'waiting_for_owner' && isOwner(me) && (
-        <Card className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide('approve')}>
-            {t('approve')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary text-red-700"
-            disabled={busy}
-            onClick={() => {
-              const reason = prompt(t('rejectReason'));
-              if (reason) void decide('reject', { reason });
-            }}
-          >
-            {t('reject')}
-          </button>
-        </Card>
-      )}
       <Link href="/app/supplier-returns" className="btn btn-secondary">
         {tApp('back')}
       </Link>

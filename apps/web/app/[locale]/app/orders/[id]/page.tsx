@@ -9,13 +9,13 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 import { OrderStatusBadge } from '@/components/order-status';
 
 interface Line {
   id: string;
   product: Named;
-  packSize: string;
+  packSize: string | null;
   keepCold: boolean;
   mustHave: boolean;
   orderedQty: number;
@@ -185,7 +185,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                     ))}
                   </select>
                   {ed.reason === 'other' && (
-                    <input className="field col-span-2" placeholder={t('reason')} value={ed.note} onChange={(e) => setEditing({ ...editing!, [l.id]: { ...ed, note: e.target.value } })} />
+                    <div className="col-span-2">
+                      <Field form="changes" label={t('reason')} required={ed.qty !== ''} value={ed.note} onChange={(e) => setEditing({ ...editing!, [l.id]: { ...ed, note: e.target.value } })} />
+                    </div>
                   )}
                 </div>
               )}
@@ -211,11 +213,14 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <Card className="flex flex-wrap gap-2">
           {editing ? (
             <>
+              <form id="changes" className="hidden" onSubmit={(e) => e.preventDefault()} />
               <button
                 type="button"
+                form="changes"
                 className="btn btn-primary"
                 disabled={busy}
-                onClick={() =>
+                onClick={(e) =>
+                  isFilled(e) &&
                   act('accept', {
                     changes: Object.entries(editing)
                       .filter(([, v]) => v.qty !== '')

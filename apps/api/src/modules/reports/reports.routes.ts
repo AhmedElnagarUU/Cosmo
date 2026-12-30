@@ -5,7 +5,7 @@ import { requireOwner, requireRoles } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { pageOf } from '../../core/http';
-import { todayIn } from '../stock/stock.service';
+import { nearExpiryDate, todayIn } from '../stock/stock.service';
 import { supplierBalances } from '../suppliers/suppliers.service';
 
 async function n(trx: Trx, build: (t: Trx) => { executeTakeFirst: () => Promise<{ n: string | number | bigint } | undefined> }) {
@@ -24,10 +24,7 @@ export function reportRoutes(): Router {
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
       const today = todayIn(w.time_zone);
-      const s = await trx.selectFrom('settings').select('near_expiry_months').executeTakeFirstOrThrow();
-      const near = new Date(today + 'T00:00:00Z');
-      near.setUTCMonth(near.getUTCMonth() + s.near_expiry_months);
-      const nearDate = near.toISOString().slice(0, 10);
+      const nearDate = nearExpiryDate(today);
       const orders = (status: string) => n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', status as never));
       const d: Record<string, unknown> = {};
 
@@ -56,7 +53,6 @@ export function reportRoutes(): Router {
         );
         d.tripsInProgress = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'in_progress'));
         d.failedDeliveries = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false));
-        d.missingPapers = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'delivered').where('signed_paper_received', '=', false));
       }
       if (has('accountant')) {
         d.paymentsWaiting = await n(trx, (t) => t.selectFrom('payments').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
@@ -81,9 +77,6 @@ export function reportRoutes(): Router {
         d.leftOverReturns = await n(trx, (t) =>
           t.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'completed').where('left_over', '>', '0').where('left_over_choice', 'is', null),
         );
-      }
-      if (ctx.roles.includes('owner')) {
-        d.supplierReturnsWaiting = await n(trx, (t) => t.selectFrom('supplier_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting_for_owner'));
       }
       if (has('sales')) {
         d.passwordRequests = await n(trx, (t) => t.selectFrom('password_reset_requests').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
@@ -203,19 +196,22 @@ export function reportRoutes(): Router {
         .innerJoin('product_stock as s', 's.product_id', 'p.id')
         .select(['p.id', 'p.name_ar', 'p.name_en', 'p.cost_price', 'p.selling_price', 's.on_hand_sellable'])
         .where('s.on_hand_sellable', '>', 0)
-        .orderBy(sql`p.cost_price * s.on_hand_sellable`, 'desc')
+        .orderBy(sql`p.cost_price * s.on_hand_sellable desc nulls last`)
         .execute(),
     );
     let cost = 0;
     let selling = 0;
+    let withoutCost = 0;
     const items = rows.map((p) => {
-      const c = toPiasters(p.cost_price) * p.on_hand_sellable;
+      // A cost that is not known is not counted as 0. The answer says how many products are missing (C-66).
+      const c = p.cost_price === null ? null : toPiasters(p.cost_price) * p.on_hand_sellable;
       const s = toPiasters(p.selling_price) * p.on_hand_sellable;
-      cost += c;
+      if (c === null) withoutCost++;
+      else cost += c;
       selling += s;
-      return { id: p.id, nameAr: p.name_ar, nameEn: p.name_en, quantity: p.on_hand_sellable, costValue: fromPiasters(c), sellingValue: fromPiasters(s) };
+      return { id: p.id, nameAr: p.name_ar, nameEn: p.name_en, quantity: p.on_hand_sellable, costValue: c === null ? null : fromPiasters(c), sellingValue: fromPiasters(s) };
     });
-    res.json({ items, costValue: fromPiasters(cost), sellingValue: fromPiasters(selling) });
+    res.json({ items, costValue: fromPiasters(cost), sellingValue: fromPiasters(selling), withoutCost });
   });
 
   return r;

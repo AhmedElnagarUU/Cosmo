@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { get } from '@/lib/api';
 import { useName, type Named } from '@/lib/catalog';
+import { Meta } from './ui';
 
 export interface PickedProduct extends Named {
   id: string;
   trackBatches?: boolean;
-  costPrice?: string;
+  costPrice?: string | null;
   barcode: string | null;
-  packSize: string;
+  packSize: string | null;
   productType?: 'medicine' | 'cosmetic';
   strength?: string | null;
   inStock?: boolean;
@@ -52,8 +53,7 @@ export function ProductPicker({ placeholder, onPick }: { placeholder: string; on
               >
                 <div className="font-medium">{name(p)}</div>
                 <div className="muted text-xs">
-                  {p.packSize}
-                  {p.barcode && <span dir="ltr"> · {p.barcode}</span>}
+                  <Meta items={[p.packSize, p.barcode]} />
                 </div>
               </button>
             </li>

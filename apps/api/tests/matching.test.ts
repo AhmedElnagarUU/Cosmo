@@ -60,7 +60,7 @@ describe('matching without the LLM', () => {
       { text: 'something else', barcode: '6221000000017' },
       ...rows('كونجستال ', 'بنادول', 'Panadol Extra 500 mg', 'زززز ققق', ''),
     ]);
-    expect(r.unavailable).toBe('off');
+    expect(r.unavailable).toBe('not_configured');
     expect(r.results[0]).toMatchObject({ status: 'found', via: 'barcode', product: { id: ids.extra } });
     expect(r.results[1]).toMatchObject({ status: 'found', via: 'name', product: { id: ids.cong } });
     expect(r.results[2]!.status).toBe('choose');
@@ -91,14 +91,11 @@ describe('matching without the LLM', () => {
 });
 
 describe('with the LLM (C-95)', () => {
-  it('is off until the owner switches it on, and only the owner can', async () => {
+  it('works for every wholesaler when the server has a key, and there is nothing to set', async () => {
     const { ai, asked } = fakeAi(() => ({ rows: [] }));
-    expect((await matchAll(db, ai, caller, 'shortage_list', owner, rows('بنادول'))).unavailable).toBe('off');
-    expect(asked).toHaveLength(0);
-    expect((await w.owner.get('/api/v1/settings')).body).toMatchObject({ aiEnabled: false, aiMonthlyLimitUsd: '5.00' });
-    await w.owner.patch('/api/v1/settings', { aiMonthlyLimitUsd: '0.50' }).expect(400);
-    await w.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '2' }).expect(200);
     expect((await matchAll(db, null, caller, 'shortage_list', owner, rows('بنادول'))).unavailable).toBe('not_configured');
+    expect((await matchAll(db, ai, caller, 'shortage_list', owner, rows('بنادول'))).unavailable).toBeNull();
+    expect(asked).toHaveLength(1);
   });
 
   it('can only choose an offered candidate, and sends no price or customer name', async () => {
@@ -135,9 +132,10 @@ describe('with the LLM (C-95)', () => {
   it('stops at the monthly limit, also for parallel requests, and last month does not count', async () => {
     const other = await newWholesaler(ownerDb, app);
     const them = { wholesalerId: other.wholesalerId, userId: (await other.owner.get('/api/v1/me')).body.userId };
-    await other.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '2' }).expect(200);
     const q = { system: 's', text: 't', schema: z4.object({}), effort: 'low' as const };
     await withTenant(db, them.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: them.wholesalerId, feature: 'shortage_list', model: 'm', cost_usd: '50', result: 'ok', requested_by: null, created_at: new Date(Date.now() - 40 * 86_400_000) }).execute());
+    // 2 of the 5 US dollars are left
+    await withTenant(db, them.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: them.wholesalerId, feature: 'shortage_list', model: 'm', cost_usd: '3', result: 'ok', requested_by: null }).execute());
     // The fake model has no price, so each request keeps the highest price aside: 0.80
     const { ai, asked } = fakeAi(() => ({}), 0.8);
     const parallel = await Promise.all([1, 2, 3, 4].map(() => askAi(db, ai, them, 'shortage_list', q)));

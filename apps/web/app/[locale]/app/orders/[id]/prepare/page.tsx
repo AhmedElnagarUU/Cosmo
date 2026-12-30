@@ -6,7 +6,7 @@ import { REDUCE_REASONS } from '@cosmo/shared';
 import { Link, useRouter } from '@/i18n/navigation';
 import { post, put } from '@/lib/api';
 import { useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Field, isFilled } from '@/components/ui';
 
 interface BatchOption {
   batchId: string;
@@ -167,8 +167,8 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
               </div>
             )}
             {r && (
-              <div className="grid grid-cols-2 gap-2">
-                <input className="field" type="number" min={0} max={l.quantity - 1} placeholder={t('newQty')} value={r.qty} onChange={(e) => setReduce({ ...reduce, [l.orderLineId]: { ...r, qty: e.target.value } })} />
+              <form className="grid grid-cols-2 items-end gap-2" onSubmit={(e) => e.preventDefault()}>
+                <Field label={t('newQty')} type="number" min={0} max={l.quantity - 1} required value={r.qty} onChange={(e) => setReduce({ ...reduce, [l.orderLineId]: { ...r, qty: e.target.value } })} />
                 <select className="field" value={r.reason} onChange={(e) => setReduce({ ...reduce, [l.orderLineId]: { ...r, reason: e.target.value } })}>
                   {REDUCE_REASONS.map((x) => (
                     <option key={x} value={x}>
@@ -176,12 +176,17 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
                     </option>
                   ))}
                 </select>
-                {r.reason === 'other' && <input className="field col-span-2" placeholder={tO('reason')} value={r.note} onChange={(e) => setReduce({ ...reduce, [l.orderLineId]: { ...r, note: e.target.value } })} />}
+                {r.reason === 'other' && (
+                  <div className="col-span-2">
+                    <Field label={tO('reason')} required value={r.note} onChange={(e) => setReduce({ ...reduce, [l.orderLineId]: { ...r, note: e.target.value } })} />
+                  </div>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary col-span-2"
-                  disabled={busy || r.qty === ''}
-                  onClick={() =>
+                  disabled={busy}
+                  onClick={(e) =>
+                    isFilled(e) &&
                     run(async () => {
                       const v = await post<View>(`/orders/${id}/lines/${l.orderLineId}/reduce`, { newQuantity: Number(r.qty), reason: r.reason, note: r.note || null });
                       setReduce({ ...reduce, [l.orderLineId]: undefined! });
@@ -192,7 +197,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
                 >
                   {tApp('save')}
                 </button>
-              </div>
+              </form>
             )}
           </Card>
         );

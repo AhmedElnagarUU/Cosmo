@@ -122,12 +122,6 @@ describe('trips (C-20, C-25, C-28)', () => {
     expect(await stock()).toMatchObject({ onHand: 89, reserved: 5 });
     expect((await manager.get('/api/v1/ready-orders')).body.items.map((o: { id: string }) => o.id)).toEqual([b.id]);
 
-    // Signed paper (C-44)
-    const missing = (await manager.get('/api/v1/trip-stops/missing-papers')).body.items;
-    expect(missing).toHaveLength(1);
-    await manager.post(`/api/v1/trip-stops/${stopA.id}/paper-received`).expect(200);
-    expect((await manager.get('/api/v1/trip-stops/missing-papers')).body.items).toHaveLength(0);
-
     // The customer sees the order as delivered
     expect((await pharmacy.get(`/api/v1/orders/${a.id}`)).body.status).toBe('delivered');
   });

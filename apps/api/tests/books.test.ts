@@ -108,12 +108,10 @@ async function fresh() {
 describe('the books after a long random day', () => {
   // How often each kind of work really happened. One that is refused by a rule is fine, but it must also work sometimes.
   const done: Record<string, number> = {};
-  // The moment of the invoice (C-58) changes the order in which money and goods are written
-  it.each(['on_delivered', 'on_accepted'])(`stay right after each of ${STEPS} steps, with invoices made %s (seed ${SEED})`, { timeout: 60_000 + STEPS * 500 }, async (invoiceTiming) => {
+  it(`stay right after each of ${STEPS} steps (seed ${SEED})`, { timeout: 60_000 + STEPS * 500 }, async () => {
     state = SEED;
     await fresh();
     const { as } = w;
-    await as.owner.patch('/api/v1/settings', { invoiceTiming }).expect(200);
     const s = steps(w);
     const work: Record<string, () => Promise<Array<{ status: number; body: unknown }>>> = {
       order: async () => {
@@ -243,10 +241,8 @@ describe('the books after a long random day', () => {
       if (last && last.status < 300) done[name] = (done[name] ?? 0) + 1;
       expect(await broken(), where).toEqual({});
     }
-    if (invoiceTiming === 'on_accepted') {
-      // The days were real ones: every kind of work happened
-      expect(Object.keys(work).filter((n) => !done[n])).toEqual([]);
-    }
+    // The day was a real one: every kind of work happened
+    expect(Object.keys(work).filter((n) => !done[n])).toEqual([]);
     // And an order still goes from start to end
     await s.delivered(products[1]!, 1);
     expect(await broken()).toEqual({});

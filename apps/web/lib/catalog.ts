@@ -22,27 +22,19 @@ export interface Offer {
   isActive?: boolean;
   isCurrent?: boolean;
 }
-export interface ExtraField extends Named {
-  id: string;
-  fieldType: 'text' | 'number' | 'yes_no' | 'date' | 'choice';
-  choices: string[];
-  appliesTo: 'medicine' | 'cosmetic' | 'both';
-  isRequired: boolean;
-  shownToCustomers: boolean;
-  isActive: boolean;
-}
 export interface Product extends Named {
   id: string;
   productType: 'medicine' | 'cosmetic';
   barcode: string | null;
-  brandId: string;
-  categoryId: string;
-  brand: Named;
-  category: Named;
-  unit: string;
-  packSize: string;
+  // null: not filled, so not known (C-66)
+  brandId: string | null;
+  categoryId: string | null;
+  brand: Named | null;
+  category: Named | null;
+  unit: string | null;
+  packSize: string | null;
   sellingPrice: string;
-  costPrice?: string;
+  costPrice?: string | null;
   description: string | null;
   trackBatches?: boolean;
   isActive?: boolean;
@@ -50,17 +42,16 @@ export interface Product extends Named {
   imageUrl: string | null;
   thumbUrl: string | null;
   medicine: null | {
-    activeIngredient: string;
-    strength: string;
-    dosageFormId: string;
-    dosageForm: Named;
-    storage: 'room' | 'fridge';
+    activeIngredient: string | null;
+    strength: string | null;
+    dosageFormId: string | null;
+    dosageForm: Named | null;
+    storage: 'room' | 'fridge' | null;
     publicPrice: string | null;
     registrationNumber?: string | null;
     needsPrescription: boolean | null;
   };
   cosmetic: null | { shadeName: string | null; shadeNumber: string | null; suitableFor: string | null; periodAfterOpeningMonths: number | null };
-  extraValues: Record<string, string>;
   inStock: boolean;
   stock?: { onHand: number; reserved: number; held: number; available: number };
   offer: Offer | null;

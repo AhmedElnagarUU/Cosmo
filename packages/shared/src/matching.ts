@@ -46,4 +46,4 @@ export function comparableName(text: string): string {
     .slice(0, 300);
 }
 
-export type AiUnavailable = 'off' | 'not_configured' | 'over_limit' | 'failed';
+export type AiUnavailable = 'not_configured' | 'over_limit' | 'failed';

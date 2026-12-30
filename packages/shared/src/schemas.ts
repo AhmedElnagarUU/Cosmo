@@ -76,29 +76,17 @@ export const customerCreditSchema = z.object({
   creditDays: z.number().int().min(1).max(365),
 });
 
-export const INVOICE_TIMINGS = ['on_accepted', 'on_prepared', 'on_delivered'] as const;
+// Fixed values that were settings before (C-40)
+export const DEFAULT_CREDIT_DAYS = 30; // C-26. The owner changes it for one customer.
+export const NEAR_EXPIRY_MONTHS = 6; // C-45
 
-// C-40 and the settings that followed it
-export const updateSettingsSchema = z
-  .object({
-    defaultCreditDays: z.number().int().min(1).max(365),
-    invoiceTiming: z.enum(INVOICE_TIMINGS),
-    nearExpiryMonths: z.number().int().min(1).max(36),
-    supplierReturnApproval: z.boolean(),
-    // Money is sent as text with two decimals. null switches it off (C-76)
-    minimumOrderValue: z
-      .string()
-      .regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money')
-      .nullable(),
-    // OWN-16: AI is off until the owner switches it on. The limit is US dollars a month
-    aiEnabled: z.boolean(),
-    aiMonthlyLimitUsd: z
-      .string()
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, 'invalid_money')
-      .refine((v) => Number(v) >= 1 && Number(v) <= 100, 'invalid_ai_limit'),
-  })
-  .partial()
-  .refine((v) => Object.keys(v).length > 0, 'nothing_to_change');
+export const updateSettingsSchema = z.object({
+  // Money is sent as text with two decimals. null switches it off (C-76)
+  minimumOrderValue: z
+    .string()
+    .regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money')
+    .nullable(),
+});
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'invalid_time');
 

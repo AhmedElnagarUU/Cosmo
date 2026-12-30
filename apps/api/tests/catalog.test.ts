@@ -97,11 +97,34 @@ describe('products (C-66, C-67, OWN-06)', () => {
     expect(byBarcode.body.total).toBe(1);
   });
 
-  it('refuses a category of the wrong type and a missing medicine field', async () => {
+  it('refuses a category of the wrong type', async () => {
     await stockManager.post('/api/v1/products', medicine({ categoryId: cosCategory })).expect(409);
-    const res = await stockManager.post('/api/v1/products', medicine({ medicine: { strength: '1 mg', dosageFormId: tabletForm, storage: 'room' } }));
-    expect(res.status).toBe(400);
-    expect(res.body.error.details.fields['medicine.activeIngredient']).toBeDefined();
+  });
+
+  it('needs only the two names and the selling price (C-66)', async () => {
+    const least = { productType: 'medicine', nameAr: 'منتج بسيط', nameEn: 'Simple product', sellingPrice: '20' };
+    for (const field of ['nameAr', 'nameEn', 'sellingPrice'] as const) {
+      const res = await stockManager.post('/api/v1/products', { ...least, [field]: undefined }).expect(400);
+      expect(Object.keys(res.body.error.details.fields)).toEqual([field]);
+    }
+    const p = (await stockManager.post('/api/v1/products', least).expect(201)).body;
+    // What is not filled is "not known": never 0, never "room"
+    expect(p).toMatchObject({ costPrice: null, brand: null, category: null, unit: null, packSize: null, trackBatches: true, keepCold: false });
+    expect(p.medicine).toMatchObject({ activeIngredient: null, strength: null, dosageForm: null, storage: null });
+    const seen = (await pharmacy.get('/api/v1/products?q=simple').expect(200)).body;
+    expect(seen.items[0]).toMatchObject({ id: p.id, sellingPrice: '20.00', brand: null });
+    expect((await w.owner.get(`/api/v1/products/${p.id}/price-history`)).body.items).toHaveLength(1);
+
+    // The same three are enough on edit too
+    const { productType: _type, sellingPrice: _price, ...edit } = least;
+    await stockManager.patch(`/api/v1/products/${p.id}`, { ...edit, nameEn: 'Simple product 2', medicine: { activeIngredient: 'Zinc' } }).expect(200);
+    expect((await pharmacy.get('/api/v1/products?q=zinc')).body.total).toBe(1);
+    // Details that are not sent stay
+    expect((await stockManager.patch(`/api/v1/products/${p.id}`, edit).expect(200)).body.medicine.activeIngredient).toBe('Zinc');
+    expect((await pharmacy.get('/api/v1/products?q=zinc')).body.total).toBe(1);
+
+    // A cost of 0 is a real cost, not the same as an empty one
+    expect((await w.owner.patch(`/api/v1/products/${p.id}/price`, { costPrice: '0' }).expect(200)).body.costPrice).toBe('0.00');
   });
 
   it('creates a cosmetic shade without batch tracking, with a default batch', async () => {
@@ -145,28 +168,6 @@ describe('products (C-66, C-67, OWN-06)', () => {
     await pharmacy.get(`/api/v1/products/${p.id}`).expect(404);
     const list = await pharmacy.get('/api/v1/products?q=hidden').expect(200);
     expect(list.body.total).toBe(0);
-  });
-});
-
-describe('extra fields (C-71)', () => {
-  it('the owner adds a field, values are checked, and customers see only visible fields', async () => {
-    await stockManager.post('/api/v1/extra-fields', { nameAr: 'بلد المنشأ', nameEn: 'Origin', fieldType: 'text', appliesTo: 'both', isRequired: false, shownToCustomers: true }).expect(403);
-    const origin = await w.owner.post('/api/v1/extra-fields', { nameAr: 'بلد المنشأ', nameEn: 'Origin', fieldType: 'choice', choices: ['Egypt', 'Imported'], appliesTo: 'both', isRequired: true, shownToCustomers: true }).expect(201);
-    const internal = await w.owner.post('/api/v1/extra-fields', { nameAr: 'رف', nameEn: 'Shelf', fieldType: 'number', appliesTo: 'medicine', isRequired: false, shownToCustomers: false }).expect(201);
-
-    // Required field missing
-    const missing = await stockManager.post('/api/v1/products', medicine({ nameEn: 'Needs origin' }));
-    expect(missing.status).toBe(400);
-    // Wrong choice
-    const wrong = await stockManager.post('/api/v1/products', medicine({ nameEn: 'Bad', extraValues: { [origin.body.id]: 'Mars' } }));
-    expect(wrong.status).toBe(400);
-
-    const ok = await stockManager.post('/api/v1/products', medicine({ nameEn: 'With fields', extraValues: { [origin.body.id]: 'Egypt', [internal.body.id]: '12' } })).expect(201);
-    const forPharmacy = await pharmacy.get(`/api/v1/products/${ok.body.id}`).expect(200);
-    expect(forPharmacy.body.extraFields.map((f: { nameEn: string }) => f.nameEn)).toEqual(['Origin']);
-
-    // Switch the required field off so other tests are not affected
-    await w.owner.patch(`/api/v1/extra-fields/${origin.body.id}`, { isActive: false }).expect(200);
   });
 });
 
@@ -258,17 +259,18 @@ describe('stock (C-08 to C-10, STK-14 to STK-16)', () => {
     expect(again.expired).toBe(20);
   });
 
-  it('near-expiry list uses the setting', async () => {
+  it('the near-expiry list covers six months (C-45)', async () => {
     const p = (await stockManager.post('/api/v1/products', medicine({ nameEn: 'Soon' }))).body;
     const soon = new Date();
     soon.setUTCMonth(soon.getUTCMonth() + 2);
     await stockManager.post('/api/v1/stock/adjustments', { productId: p.id, newBatch: { batchNumber: 'SOON', expiryDate: soon.toISOString().slice(0, 10) }, countedQuantity: 5, reason: 'Opening' }).expect(201);
+    const later = new Date();
+    later.setUTCMonth(later.getUTCMonth() + 8);
+    await stockManager.post('/api/v1/stock/adjustments', { productId: p.id, newBatch: { batchNumber: 'LATER', expiryDate: later.toISOString().slice(0, 10) }, countedQuantity: 5, reason: 'Opening' }).expect(201);
     const list = (await stockManager.get('/api/v1/stock/near-expiry').expect(200)).body;
     expect(list.months).toBe(6);
     expect(list.nearExpiry.some((b: { batchNumber: string }) => b.batchNumber === 'SOON')).toBe(true);
-    await w.owner.patch('/api/v1/settings', { nearExpiryMonths: 1 }).expect(200);
-    const shorter = (await stockManager.get('/api/v1/stock/near-expiry').expect(200)).body;
-    expect(shorter.nearExpiry.some((b: { batchNumber: string }) => b.batchNumber === 'SOON')).toBe(false);
+    expect(list.nearExpiry.some((b: { batchNumber: string }) => b.batchNumber === 'LATER')).toBe(false);
   });
 
   it('another wholesaler cannot read or change this stock', async () => {

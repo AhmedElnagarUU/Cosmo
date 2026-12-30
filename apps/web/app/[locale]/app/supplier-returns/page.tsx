@@ -11,14 +11,14 @@ import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/u
 interface Row {
   id: string;
   number: string;
-  status: 'waiting_for_owner' | 'confirmed' | 'rejected';
+  status: 'confirmed' | 'rejected';
   reason: string;
   total: string;
   supplierName: string;
   at: string;
 }
 
-const statusTone = { waiting_for_owner: 'accent', confirmed: 'green', rejected: 'red' } as const;
+const statusTone = { confirmed: 'green', rejected: 'red' } as const;
 
 export default function SupplierReturnsPage() {
   const t = useTranslations('supplierReturns');

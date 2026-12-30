@@ -22,7 +22,7 @@ import { downloadShortageTemplate, toReview, type Review } from '@/lib/shortage-
 import { useLoad } from '@/lib/use-load';
 import { CartConflict } from './cart-conflict';
 import { Icon, type IconName } from './icon';
-import { Card, ErrorBox, PageTitle } from './ui';
+import { Card, ErrorBox, PageTitle, Star } from './ui';
 
 function InputCard({ icon, title, help, children }: { icon: IconName; title: string; help: string; children: ReactNode }) {
   return (
@@ -210,7 +210,10 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
       {!isCustomer && (
         <Card className="space-y-3">
           <label className="block space-y-1">
-            <span className="font-medium">{t('customer')}</span>
+            <span className="font-medium">
+              {t('customer')}
+              <Star />
+            </span>
             <select className="field" value={wanted ?? cart.customerId ?? ''} disabled={!!busy} onChange={(e) => chooseCustomer(e.target.value)}>
               <option value="">…</option>
               {customers.data?.items.map((c) => (
@@ -264,6 +267,7 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
           </InputCard>
         </div>
       </div>
+      {status.data?.available && <p className="muted text-xs">{t('aiNote')}</p>}
     </div>
   );
 }

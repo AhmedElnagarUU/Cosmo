@@ -6,7 +6,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, PageTitle, Money, Star } from '@/components/ui';
 
 interface Ready {
   id: string;
@@ -17,7 +17,7 @@ interface Ready {
   customer: { businessName: string; address: string; area: string | null };
 }
 
-// DM-01 to DM-06: ready orders, trips, and signed papers
+// DM-01 to DM-05: ready orders and trips
 export default function DeliveryPage() {
   const t = useTranslations('delivery');
   const fmt = useDateFormat();
@@ -25,7 +25,6 @@ export default function DeliveryPage() {
   const ready = useLoad(() => get<{ items: Ready[] }>('/ready-orders'));
   const people = useLoad(() => get<{ items: Array<{ userId: string; name: string }> }>('/delivery-people'));
   const trips = useLoad(() => get<{ items: Array<{ id: string; tripNumber: string; status: string; deliveryPerson: string; stops: number; done: number; createdAt: string }> }>('/trips'));
-  const papers = useLoad(() => get<{ items: Array<{ stopId: string; orderNumber: string; customerName: string; tripNumber: string; deliveryPerson: string | null }> }>('/trip-stops/missing-papers'));
   const [selected, setSelected] = useState<string[]>([]);
   const [person, setPerson] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -59,7 +58,10 @@ export default function DeliveryPage() {
         {!!ready.data?.items.length && (
           <div className="flex flex-wrap items-end gap-2">
             <label className="block flex-1 space-y-1">
-              <span className="text-sm font-medium">{t('person')}</span>
+              <span className="text-sm font-medium">
+                {t('person')}
+                <Star />
+              </span>
               <select className="field" value={person} onChange={(e) => setPerson(e.target.value)}>
                 <option value="">…</option>
                 {people.data?.items.map((p) => (
@@ -89,29 +91,6 @@ export default function DeliveryPage() {
             </button>
           </div>
         )}
-      </Card>
-
-      <Card className="space-y-2">
-        <h2 className="font-bold">{t('papers')}</h2>
-        {papers.data?.items.length === 0 && <p className="muted text-sm">{t('noPapers')}</p>}
-        {papers.data?.items.map((p) => (
-          <div key={p.stopId} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] py-2 text-sm last:border-0">
-            <span>
-              {p.customerName} · <span dir="ltr">{p.orderNumber}</span> · {p.deliveryPerson}
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={async () => {
-                await post(`/trip-stops/${p.stopId}/paper-received`).catch(setError);
-                await papers.reload();
-              }}
-            >
-              ✓ {t('paperIn')}
-            </button>
-          </div>
-        ))}
       </Card>
 
       <Card className="space-y-2">

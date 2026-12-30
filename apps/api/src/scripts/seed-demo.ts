@@ -257,7 +257,6 @@ async function main() {
   const waiting = (await accountant.get('/payments?status=waiting')).items as Body[];
   const first = waiting.find((x) => x.invoiceNumber === i1.invoiceNumber);
   if (first) await accountant.post(`/payments/${first.id}/confirm`);
-  await owner.post(`/trip-stops/${stopOf(o1.id).id}/paper-received`);
 
   const i2 = await inv(o2.id);
   await withTenant(db, w.wholesalerId, (trx) => trx.updateTable('invoices').set({ invoice_date: '2026-10-20', due_date: '2026-11-19' }).where('id', '=', i2.id).execute());

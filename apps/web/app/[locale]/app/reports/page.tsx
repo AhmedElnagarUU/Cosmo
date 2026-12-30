@@ -28,7 +28,7 @@ export default function ReportsPage() {
   const [to, setTo] = useState(today);
   const [by, setBy] = useState<'day' | 'product' | 'customer'>('day');
   const sales = useLoad(() => get<Sales>(`/reports/sales?by=${by}&from=${from}&to=${to}`), [by, from, to]);
-  const value = useLoad(() => get<{ costValue: string; sellingValue: string; items: Array<{ id: string; nameAr: string; nameEn: string; quantity: number; costValue: string }> }>('/reports/stock-value'));
+  const value = useLoad(() => get<{ costValue: string; sellingValue: string; withoutCost: number; items: Array<{ id: string; nameAr: string; nameEn: string; quantity: number; costValue: string | null }> }>('/reports/stock-value'));
   const max = Math.max(1, ...(sales.data?.rows.map((r) => Number(r.amount)) ?? [1]));
 
   return (
@@ -100,13 +100,14 @@ export default function ReportsPage() {
                 <div className="muted text-xs">{t('atSelling')}</div>
               </div>
             </div>
+            {value.data.withoutCost > 0 && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{t('withoutCost', { n: value.data.withoutCost })}</p>}
             <ul className="text-sm">
               {value.data.items.slice(0, 10).map((p) => (
                 <li key={p.id} className="flex justify-between border-b border-[var(--line)] py-1 last:border-0">
                   <span>
                     {name(p)} <span className="muted">· {p.quantity}</span>
                   </span>
-                  <span><Money v={p.costValue} /></span>
+                  <span>{p.costValue === null ? <span className="muted">{t('noCost')}</span> : <Money v={p.costValue} />}</span>
                 </li>
               ))}
             </ul>

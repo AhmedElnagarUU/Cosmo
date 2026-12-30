@@ -14,7 +14,6 @@ import {
   deliveryPeople,
   failStop,
   loadTrip,
-  paperReceived,
   recordDoorPayment,
   reorderStops,
   startTrip,
@@ -182,32 +181,6 @@ export function deliveryRoutes(): Router {
     const id = param(req, 'id');
     await withTenant(res.locals.db, ctx.wholesalerId, (trx) => confirmGoodsBack(trx, ctx, id));
     res.json({ ok: true });
-  });
-
-  r.post('/trip-stops/:id/paper-received', managers, async (req, res) => {
-    const ctx = auth(req);
-    const id = param(req, 'id');
-    await withTenant(res.locals.db, ctx.wholesalerId, (trx) => paperReceived(trx, ctx, id));
-    res.json({ ok: true });
-  });
-
-  // DM-06: delivered orders whose signed paper has not come back (C-44)
-  r.get('/trip-stops/missing-papers', managers, async (req, res) => {
-    const ctx = auth(req);
-    const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
-      trx
-        .selectFrom('trip_stops as s')
-        .innerJoin('trips as t', 't.id', 's.trip_id')
-        .innerJoin('orders as o', 'o.id', 's.order_id')
-        .innerJoin('customers as c', 'c.id', 'o.customer_id')
-        .leftJoin('employees as e', 'e.user_id', 't.delivery_person_id')
-        .select(['s.id', 's.result_at', 'o.order_number', 'c.business_name', 't.trip_number', 'e.name'])
-        .where('s.result', '=', 'delivered')
-        .where('s.signed_paper_received', '=', false)
-        .orderBy('s.result_at')
-        .execute(),
-    );
-    res.json({ items: rows.map((s) => ({ stopId: s.id, deliveredAt: s.result_at, orderNumber: s.order_number, customerName: s.business_name, tripNumber: s.trip_number, deliveryPerson: s.name })) });
   });
 
   // STK-12: failed stops whose goods must be confirmed back

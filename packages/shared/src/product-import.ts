@@ -40,45 +40,40 @@ export type ImportFieldKey =
 export interface ImportField {
   key: ImportFieldKey;
   label: Bilingual;
-  // 'always': every row. 'new': new products only. 'medicine': new medicines only. 'no': never.
-  required: 'always' | 'new' | 'medicine' | 'no';
+  // Needed for a new product (C-66)
+  required: boolean;
   // Other header names this field recognizes, in Arabic and English
   aliases: string[];
 }
 
 // Column order of the template and of the export
 export const IMPORT_FIELDS: readonly ImportField[] = [
-  { key: 'productType', label: { en: 'Product type', ar: 'نوع المنتج' }, required: 'always', aliases: ['type', 'kind', 'النوع', 'نوع', 'نوع الصنف'] },
-  { key: 'nameAr', label: { en: 'Name in Arabic', ar: 'الاسم بالعربي' }, required: 'always', aliases: ['name (arabic)', 'arabic name', 'name ar', 'name_ar', 'الاسم بالعربية', 'الاسم العربي', 'اسم المنتج بالعربي', 'اسم الصنف', 'اسم الصنف بالعربي', 'الاسم', 'اسم المنتج'] },
-  { key: 'nameEn', label: { en: 'Name in English', ar: 'الاسم بالإنجليزي' }, required: 'always', aliases: ['name (english)', 'english name', 'name en', 'name_en', 'name', 'product name', 'item name', 'الاسم بالانجليزية', 'الاسم الانجليزي', 'اسم الصنف بالانجليزي', 'اسم المنتج بالانجليزي'] },
-  { key: 'barcode', label: { en: 'Barcode', ar: 'الباركود' }, required: 'no', aliases: ['bar code', 'ean', 'upc', 'gtin', 'item code', 'باركود', 'كود', 'الكود'] },
-  { key: 'brand', label: { en: 'Brand', ar: 'العلامة التجارية' }, required: 'always', aliases: ['manufacturer', 'company', 'maker', 'brand name', 'الماركة', 'الشركة', 'الشركة المصنعة', 'المصنع', 'الشركه'] },
-  { key: 'category', label: { en: 'Category', ar: 'الفئة' }, required: 'always', aliases: ['group', 'section', 'التصنيف', 'القسم', 'المجموعة'] },
-  { key: 'unit', label: { en: 'Selling unit', ar: 'وحدة البيع' }, required: 'always', aliases: ['unit', 'uom', 'الوحدة', 'وحده', 'وحدة'] },
-  { key: 'packSize', label: { en: 'Pack size', ar: 'حجم العبوة' }, required: 'always', aliases: ['pack', 'package size', 'size', 'pack/size', 'العبوة', 'الحجم', 'عبوة'] },
-  { key: 'costPrice', label: { en: 'Cost price', ar: 'سعر التكلفة' }, required: 'new', aliases: ['cost', 'purchase price', 'buy price', 'التكلفة', 'سعر الشراء'] },
-  { key: 'sellingPrice', label: { en: 'Selling price', ar: 'سعر البيع' }, required: 'new', aliases: ['price', 'sale price', 'wholesale price', 'السعر', 'سعر الجملة'] },
-  { key: 'description', label: { en: 'Description', ar: 'الوصف' }, required: 'no', aliases: ['details', 'notes', 'التفاصيل', 'ملاحظات'] },
-  { key: 'trackBatches', label: { en: 'Batch tracking', ar: 'تتبع التشغيلات' }, required: 'no', aliases: ['track batches', 'batches', 'تتبع التشغيلة', 'التشغيلات'] },
-  { key: 'activeIngredient', label: { en: 'Active ingredient', ar: 'المادة الفعالة' }, required: 'medicine', aliases: ['ingredient', 'scientific name', 'generic name', 'الاسم العلمي'] },
-  { key: 'strength', label: { en: 'Strength', ar: 'التركيز' }, required: 'medicine', aliases: ['dose', 'concentration', 'القوة', 'الجرعة'] },
-  { key: 'dosageForm', label: { en: 'Dosage form', ar: 'الشكل الدوائي' }, required: 'medicine', aliases: ['form', 'الشكل'] },
-  { key: 'storage', label: { en: 'Storage', ar: 'الحفظ' }, required: 'medicine', aliases: ['storage condition', 'التخزين', 'طريقة الحفظ'] },
-  { key: 'publicPrice', label: { en: 'Public price', ar: 'سعر الجمهور' }, required: 'no', aliases: ['consumer price', 'retail price', 'pharmacy price', 'سعر المستهلك'] },
-  { key: 'registrationNumber', label: { en: 'Registration number', ar: 'رقم التسجيل' }, required: 'no', aliases: ['reg no', 'registration no', 'رقم التسجيل بالهيئة'] },
-  { key: 'needsPrescription', label: { en: 'Needs prescription', ar: 'يحتاج روشتة' }, required: 'no', aliases: ['prescription', 'rx', 'روشتة', 'وصفة طبية'] },
-  { key: 'shadeName', label: { en: 'Shade name', ar: 'اسم اللون' }, required: 'no', aliases: ['shade', 'color', 'colour', 'اللون', 'الدرجة'] },
-  { key: 'shadeNumber', label: { en: 'Shade number', ar: 'رقم اللون' }, required: 'no', aliases: ['color number', 'colour number', 'رقم الدرجة'] },
-  { key: 'suitableFor', label: { en: 'Suitable for', ar: 'مناسب لـ' }, required: 'no', aliases: ['skin type', 'hair type', 'نوع البشرة', 'نوع الشعر'] },
-  { key: 'periodAfterOpening', label: { en: 'Months after opening', ar: 'شهور بعد الفتح' }, required: 'no', aliases: ['period after opening', 'pao', 'الصلاحية بعد الفتح', 'مدة الاستخدام بعد الفتح'] },
+  { key: 'productType', label: { en: 'Product type', ar: 'نوع المنتج' }, required: false, aliases: ['type', 'kind', 'النوع', 'نوع', 'نوع الصنف'] },
+  { key: 'nameAr', label: { en: 'Name in Arabic', ar: 'الاسم بالعربي' }, required: true, aliases: ['name (arabic)', 'arabic name', 'name ar', 'name_ar', 'الاسم بالعربية', 'الاسم العربي', 'اسم المنتج بالعربي', 'اسم الصنف', 'اسم الصنف بالعربي', 'الاسم', 'اسم المنتج'] },
+  { key: 'nameEn', label: { en: 'Name in English', ar: 'الاسم بالإنجليزي' }, required: true, aliases: ['name (english)', 'english name', 'name en', 'name_en', 'name', 'product name', 'item name', 'الاسم بالانجليزية', 'الاسم الانجليزي', 'اسم الصنف بالانجليزي', 'اسم المنتج بالانجليزي'] },
+  { key: 'barcode', label: { en: 'Barcode', ar: 'الباركود' }, required: false, aliases: ['bar code', 'ean', 'upc', 'gtin', 'item code', 'باركود', 'كود', 'الكود'] },
+  { key: 'brand', label: { en: 'Brand', ar: 'العلامة التجارية' }, required: false, aliases: ['manufacturer', 'company', 'maker', 'brand name', 'الماركة', 'الشركة', 'الشركة المصنعة', 'المصنع', 'الشركه'] },
+  { key: 'category', label: { en: 'Category', ar: 'الفئة' }, required: false, aliases: ['group', 'section', 'التصنيف', 'القسم', 'المجموعة'] },
+  { key: 'unit', label: { en: 'Selling unit', ar: 'وحدة البيع' }, required: false, aliases: ['unit', 'uom', 'الوحدة', 'وحده', 'وحدة'] },
+  { key: 'packSize', label: { en: 'Pack size', ar: 'حجم العبوة' }, required: false, aliases: ['pack', 'package size', 'size', 'pack/size', 'العبوة', 'الحجم', 'عبوة'] },
+  { key: 'costPrice', label: { en: 'Cost price', ar: 'سعر التكلفة' }, required: false, aliases: ['cost', 'purchase price', 'buy price', 'التكلفة', 'سعر الشراء'] },
+  { key: 'sellingPrice', label: { en: 'Selling price', ar: 'سعر البيع' }, required: true, aliases: ['price', 'sale price', 'wholesale price', 'السعر', 'سعر الجملة'] },
+  { key: 'description', label: { en: 'Description', ar: 'الوصف' }, required: false, aliases: ['details', 'notes', 'التفاصيل', 'ملاحظات'] },
+  { key: 'trackBatches', label: { en: 'Batch tracking', ar: 'تتبع التشغيلات' }, required: false, aliases: ['track batches', 'batches', 'تتبع التشغيلة', 'التشغيلات'] },
+  { key: 'activeIngredient', label: { en: 'Active ingredient', ar: 'المادة الفعالة' }, required: false, aliases: ['ingredient', 'scientific name', 'generic name', 'الاسم العلمي'] },
+  { key: 'strength', label: { en: 'Strength', ar: 'التركيز' }, required: false, aliases: ['dose', 'concentration', 'القوة', 'الجرعة'] },
+  { key: 'dosageForm', label: { en: 'Dosage form', ar: 'الشكل الدوائي' }, required: false, aliases: ['form', 'الشكل'] },
+  { key: 'storage', label: { en: 'Storage', ar: 'الحفظ' }, required: false, aliases: ['storage condition', 'التخزين', 'طريقة الحفظ'] },
+  { key: 'publicPrice', label: { en: 'Public price', ar: 'سعر الجمهور' }, required: false, aliases: ['consumer price', 'retail price', 'pharmacy price', 'سعر المستهلك'] },
+  { key: 'registrationNumber', label: { en: 'Registration number', ar: 'رقم التسجيل' }, required: false, aliases: ['reg no', 'registration no', 'رقم التسجيل بالهيئة'] },
+  { key: 'needsPrescription', label: { en: 'Needs prescription', ar: 'يحتاج روشتة' }, required: false, aliases: ['prescription', 'rx', 'روشتة', 'وصفة طبية'] },
+  { key: 'shadeName', label: { en: 'Shade name', ar: 'اسم اللون' }, required: false, aliases: ['shade', 'color', 'colour', 'اللون', 'الدرجة'] },
+  { key: 'shadeNumber', label: { en: 'Shade number', ar: 'رقم اللون' }, required: false, aliases: ['color number', 'colour number', 'رقم الدرجة'] },
+  { key: 'suitableFor', label: { en: 'Suitable for', ar: 'مناسب لـ' }, required: false, aliases: ['skin type', 'hair type', 'نوع البشرة', 'نوع الشعر'] },
+  { key: 'periodAfterOpening', label: { en: 'Months after opening', ar: 'شهور بعد الفتح' }, required: false, aliases: ['period after opening', 'pao', 'الصلاحية بعد الفتح', 'مدة الاستخدام بعد الفتح'] },
 ];
 
 export const IMPORT_FIELD_KEYS = IMPORT_FIELDS.map((f) => f.key);
-
-// A column for an extra field the owner added (C-71) is keyed "extra:<field id>"
-export const extraKey = (fieldId: string) => `extra:${fieldId}`;
-export const isExtraKey = (key: string) => key.startsWith('extra:');
-export const extraIdOf = (key: string) => key.slice('extra:'.length);
 
 // The header written in the template and the export, for example "Brand / العلامة التجارية"
 export const sheetHeader = (label: Bilingual) => `${label.en} / ${label.ar}`;
@@ -88,35 +83,28 @@ export function normalizeHeader(text: string): string {
   return normalizeSearch(text).replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-// Finds the field a sheet header means, or null. Extra fields are matched by their name.
-export function matchHeader(header: string, extraFields: Array<{ id: string; nameEn: string; nameAr: string }> = []): string | null {
+// Finds the field a sheet header means, or null.
+export function matchHeader(header: string): ImportFieldKey | null {
   const parts = [header, ...header.split(/[/|]/)].map(normalizeHeader).filter(Boolean);
   if (!parts.length) return null;
   for (const f of IMPORT_FIELDS) {
     const names = [f.key, f.label.en, f.label.ar, sheetHeader(f.label), ...f.aliases].map(normalizeHeader);
     if (parts[0] && names.includes(parts[0])) return f.key;
   }
-  for (const e of extraFields) {
-    const names = [e.nameEn, e.nameAr, `${e.nameEn} / ${e.nameAr}`].map(normalizeHeader);
-    if (parts[0] && names.includes(parts[0])) return extraKey(e.id);
-  }
   // "Brand / العلامة التجارية" written differently: try each half
   for (const p of parts.slice(1)) {
     for (const f of IMPORT_FIELDS) {
       if ([f.key, f.label.en, f.label.ar, ...f.aliases].map(normalizeHeader).includes(p)) return f.key;
-    }
-    for (const e of extraFields) {
-      if ([e.nameEn, e.nameAr].map(normalizeHeader).includes(p)) return extraKey(e.id);
     }
   }
   return null;
 }
 
 // Matches every header at once. A field is used by one column only: the first that matches.
-export function matchHeaders(headers: string[], extraFields: Array<{ id: string; nameEn: string; nameAr: string }> = []): Array<string | null> {
+export function matchHeaders(headers: string[]): Array<ImportFieldKey | null> {
   const used = new Set<string>();
   return headers.map((h) => {
-    const key = matchHeader(h, extraFields);
+    const key = matchHeader(h);
     if (!key || used.has(key)) return null;
     used.add(key);
     return key;
@@ -183,29 +171,6 @@ export function readWholeNumber(v: string | undefined | null): number | null | u
   return m ? Number(m[1]) : null;
 }
 
-// "2026-12-31", "31/12/2026", "31-12-2026" -> "2026-12-31"
-export function readDate(v: string | undefined | null): string | null | undefined {
-  const s = toLatinDigits(cellText(v));
-  if (!s) return undefined;
-  let y: number, m: number, d: number;
-  let match = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-  if (match) [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  else {
-    match = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-    if (!match) return null;
-    [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  }
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
-  return date.toISOString().slice(0, 10);
-}
-
-export function readNumber(v: string | undefined | null): string | null | undefined {
-  const s = toLatinDigits(cellText(v)).replace(/٫/g, '.').replace(/[٬,]/g, '');
-  if (!s) return undefined;
-  return /^-?\d+(\.\d+)?$/.test(s) ? s : null;
-}
-
 // Excel cells that hold numbers come with float noise, for example 52.49999999999 -> "52.5"
 // Whole numbers stay exact, so a 13-digit barcode keeps every digit.
 export function numberCellText(n: number): string {
@@ -226,6 +191,8 @@ export type ImportMode = (typeof IMPORT_MODES)[number];
 export const importRequestSchema = z.object({
   fileName: z.string().trim().max(200).optional().default(''),
   mode: z.enum(IMPORT_MODES),
+  // The type of rows that have none. The type of a product cannot change later, so it is never guessed.
+  defaultType: z.enum(['medicine', 'cosmetic']).optional(),
   createMissingLists: z.boolean(),
   skipBadRows: z.boolean(),
   rows: z
@@ -233,7 +200,7 @@ export const importRequestSchema = z.object({
       z.object({
         // The row number in the sheet, shown in problems
         row: z.number().int().min(1).max(1_000_000),
-        // Cell text by field key, or by extraKey(fieldId)
+        // Cell text by field key
         values: z.record(z.string().max(60), z.string().max(2000)),
       }),
     )
@@ -246,7 +213,7 @@ export type ImportRowStatus = 'added' | 'updated' | 'exists' | 'problem';
 
 export interface ImportProblem {
   row: number;
-  // A field key, extraKey(id), or null for the whole row
+  // A field key, or null for the whole row
   field: string | null;
   message: Bilingual;
 }
@@ -262,8 +229,7 @@ export interface ImportReport {
   newLists: { brands: string[]; categories: string[]; dosageForms: string[] };
 }
 
-// The export answer: one row per product, cell text by field key, in IMPORT_FIELDS order then extra fields
+// The export answer: one row per product, cell text by field key, in IMPORT_FIELDS order
 export interface ProductExport {
-  extraFields: Array<{ id: string; nameEn: string; nameAr: string }>;
   rows: Array<Record<string, string>>;
 }

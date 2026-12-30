@@ -95,7 +95,7 @@ describe('product import', () => {
     const before = await productCount(w.owner);
     const rows = [
       cosmeticRow({ nameEn: 'Conditioner', nameAr: 'بلسم' }),
-      medicineRow({ barcode: '6221000000024', sellingPrice: 'free', storage: '' }),
+      medicineRow({ barcode: '6221000000024', sellingPrice: 'free', storage: 'warm' }),
       cosmeticRow({ nameEn: 'Conditioner', nameAr: 'بلسم' }),
       { productType: 'food', nameEn: 'x' },
     ];
@@ -131,7 +131,7 @@ describe('product import', () => {
       stock: { onHand: 0 },
     });
     const shampoo = await w.owner.get(`/api/v1/products/${r.body.rows[1].productId}`).expect(200);
-    expect(shampoo.body.trackBatches).toBe(false);
+    expect(shampoo.body.trackBatches).toBe(true);
     expect(shampoo.body.cosmetic.periodAfterOpeningMonths).toBe(12);
 
     const log = await w.owner.get('/api/v1/activity?limit=50').expect(200);
@@ -164,6 +164,33 @@ describe('product import', () => {
 
     const typeChange = await w.owner.post('/api/v1/products/import', body([medicineRow({ productType: 'cosmetic' })], { mode: 'update' })).expect(200);
     expect(typeChange.body.problems[0].field).toBe('productType');
+  });
+
+  it('a sheet of names and prices is enough (C-66)', async () => {
+    const least = { nameAr: 'فيتامين', nameEn: 'Vitamin', sellingPrice: '30' };
+    // The type is never guessed
+    const noType = await stockManager.post('/api/v1/products/import', body([least])).expect(200);
+    expect(noType.body.problems).toEqual([expect.objectContaining({ row: 2, field: 'productType' })]);
+    const r = await stockManager.post('/api/v1/products/import', body([least], { defaultType: 'medicine' })).expect(200);
+    expect(r.body).toMatchObject({ saved: true, counts: { added: 1 } });
+    const id = r.body.rows[0].productId;
+    const p = (await w.owner.get(`/api/v1/products/${id}`)).body;
+    expect(p).toMatchObject({ productType: 'medicine', costPrice: null, brand: null, packSize: null, trackBatches: true, medicine: { storage: null } });
+
+    // Found again by its name, also when the new sheet knows the pack size
+    const again = await w.owner.post('/api/v1/products/import', body([{ ...least, packSize: '20', sellingPrice: '31', costPrice: '25' }], { mode: 'update', defaultType: 'cosmetic' })).expect(200);
+    expect(again.body.rows).toEqual([{ row: 2, status: 'updated', productId: id }]);
+    expect((await w.owner.get(`/api/v1/products/${id}`)).body).toMatchObject({ productType: 'medicine', packSize: '20', sellingPrice: '31.00', costPrice: '25.00' });
+
+    // Another pack size is another product. Then the name alone is not clear any more.
+    const two = await stockManager.post('/api/v1/products/import', body([{ ...least, packSize: '60' }], { defaultType: 'medicine' })).expect(200);
+    expect(two.body.counts.added).toBe(1);
+    const unclear = await stockManager.post('/api/v1/products/import', body([least], { mode: 'update', defaultType: 'medicine' })).expect(200);
+    expect(unclear.body.problems[0].field).toBe('barcode');
+
+    // The same new product twice in one file, once without its pack size
+    const twice = await stockManager.post('/api/v1/products/import/preview', body([{ ...least, nameEn: 'Zinc' }, { ...least, nameEn: 'zinc', packSize: '10' }], { defaultType: 'medicine' })).expect(200);
+    expect(twice.body.counts).toMatchObject({ added: 1, problems: 1 });
   });
 
   it('refuses unknown lists when creating them is off', async () => {

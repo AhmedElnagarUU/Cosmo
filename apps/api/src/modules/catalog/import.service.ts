@@ -4,13 +4,8 @@ import {
   IMPORT_FIELDS,
   cellText,
   createProductSchema,
-  extraIdOf,
-  extraKey,
-  isExtraKey,
   normalizeSearch,
-  readDate,
   readMoney,
-  readNumber,
   readProductType,
   readStorage,
   readWholeNumber,
@@ -27,7 +22,7 @@ import {
 import type { Trx } from '../../core/db';
 import type { Actor } from '../../core/activity';
 import { AppError } from '../../core/errors';
-import { changePrices, createProduct, getProduct, updateProduct } from './products.service';
+import { changePrices, createProduct, getProduct, sameMoney, updateProduct } from './products.service';
 
 // Product import (docs/workflows/12-product-import-and-export.md).
 // Every row goes through the same code as the product form. Each row has its own savepoint,
@@ -45,16 +40,12 @@ const TEXT: Record<string, Bilingual> = {
   invalid_yes_no: { en: 'Write yes or no', ar: 'اكتب نعم أو لا' },
   invalid_type: { en: 'Write medicine or cosmetic', ar: 'اكتب دواء أو تجميل' },
   invalid_storage: { en: 'Write room or fridge', ar: 'اكتب عادي أو ثلاجة' },
-  invalid_number: { en: 'Write a number', ar: 'اكتب رقماً' },
   invalid_months: { en: 'Write a number of months from 1 to 120', ar: 'اكتب عدد شهور من ١ إلى ١٢٠' },
-  invalid_date: { en: 'Write a date like 2026-12-31', ar: 'اكتب التاريخ بهذا الشكل: 2026-12-31' },
-  invalid_choice: { en: 'This is not one of the choices of this field', ar: 'هذه القيمة ليست من اختيارات هذا الحقل' },
   invalid_barcode: { en: 'A barcode has only digits, letters, and -', ar: 'الباركود أرقام وحروف و - فقط' },
   too_long: { en: 'This text is too long', ar: 'هذا النص طويل جداً' },
-  unknown_field: { en: 'This field is not used for this product type', ar: 'هذا الحقل غير مستخدم لهذا النوع' },
   ambiguous: {
-    en: 'More than one product has this English name and pack size. Add the barcode',
-    ar: 'يوجد أكثر من منتج بنفس الاسم الإنجليزي وحجم العبوة. أضف الباركود',
+    en: 'More than one product has this English name. Add the barcode or the pack size',
+    ar: 'يوجد أكثر من منتج بنفس الاسم الإنجليزي. أضف الباركود أو حجم العبوة',
   },
   prices_ignored: {
     en: 'Prices were not changed: only the owner can change prices',
@@ -99,7 +90,6 @@ function columnOf(path: string): string | null {
     'cosmetic.periodAfterOpeningMonths': 'periodAfterOpening',
   };
   if (map[path]) return map[path];
-  if (path.startsWith('extraValues.')) return extraKey(path.slice('extraValues.'.length));
   return FIELD_LABEL.has(path as ImportFieldKey) ? path : null;
 }
 
@@ -136,14 +126,6 @@ interface Parsed {
   storage?: 'room' | 'fridge';
   needsPrescription?: boolean;
   periodAfterOpening?: number;
-  extras: Record<string, string>;
-}
-
-interface ExtraField {
-  id: string;
-  field_type: 'text' | 'number' | 'yes_no' | 'date' | 'choice';
-  choices: unknown;
-  applies_to: 'medicine' | 'cosmetic' | 'both';
 }
 
 const TEXT_KEYS: ImportFieldKey[] = [
@@ -151,19 +133,23 @@ const TEXT_KEYS: ImportFieldKey[] = [
   'registrationNumber', 'shadeName', 'shadeNumber', 'suitableFor',
 ];
 
-function parseRow(values: Record<string, string>, extraFields: ExtraField[]): { parsed?: Parsed; problems: ReturnType<typeof problem>[] } {
+// The Arabic digits of a barcode are read too. A ' in front comes from a sheet that keeps numbers as text.
+const barcodeOf = (values: Record<string, string>) => cellText(values.barcode).replace(/^'/, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+
+// fallbackType: for a row without a type. The type the product has in Cosmo, or the one chosen for the whole file.
+function parseRow(values: Record<string, string>, fallbackType: ProductType | undefined): { parsed?: Parsed; problems: ReturnType<typeof problem>[] } {
   const problems: ReturnType<typeof problem>[] = [];
-  const type = readProductType(values.productType);
+  const type = readProductType(values.productType) ?? (cellText(values.productType) ? null : fallbackType);
   if (type === undefined) return { problems: [problem('productType', 'required')] };
   if (type === null) return { problems: [problem('productType', 'invalid_type')] };
 
-  const p: Parsed = { productType: type, text: {}, extras: {} };
+  const p: Parsed = { productType: type, text: {} };
   for (const k of TEXT_KEYS) {
     const v = cellText(values[k]);
     if (v) p.text[k] = v;
   }
 
-  const barcode = cellText(values.barcode).replace(/^'/, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const barcode = barcodeOf(values);
   if (barcode) {
     if (!/^[0-9A-Za-z-]{1,64}$/.test(barcode)) problems.push(problem('barcode', 'invalid_barcode'));
     else p.barcode = barcode;
@@ -190,36 +176,11 @@ function parseRow(values: Record<string, string>, extraFields: ExtraField[]): { 
     else if (months !== undefined) p.periodAfterOpening = months;
   }
 
-  for (const [key, raw] of Object.entries(values)) {
-    if (!isExtraKey(key)) continue;
-    const f = extraFields.find((x) => x.id === extraIdOf(key));
-    if (!f || (f.applies_to !== 'both' && f.applies_to !== type)) continue;
-    const v = cellText(raw);
-    if (!v) continue;
-    let out: string | null | undefined = v;
-    if (f.field_type === 'number') out = readNumber(v);
-    if (f.field_type === 'date') out = readDate(v);
-    if (f.field_type === 'yes_no') {
-      const yn = readYesNo(v);
-      out = yn === null ? null : yn ? 'yes' : 'no';
-    }
-    if (f.field_type === 'choice') out = (f.choices as string[]).find((c) => normalizeSearch(c) === normalizeSearch(v)) ?? null;
-    if (out === null || out === undefined) problems.push(problem(key, `invalid_${f.field_type === 'yes_no' ? 'yes_no' : f.field_type}`));
-    else p.extras[f.id] = out;
-  }
   return { parsed: p, problems };
 }
 
 function missingForNew(p: Parsed) {
-  const out: ReturnType<typeof problem>[] = [];
-  for (const f of IMPORT_FIELDS) {
-    const needed = f.required === 'always' || f.required === 'new' || (f.required === 'medicine' && p.productType === 'medicine');
-    if (!needed || f.key === 'productType') continue;
-    const has =
-      f.key === 'costPrice' || f.key === 'sellingPrice' ? p[f.key] !== undefined : f.key === 'storage' ? p.storage !== undefined : p.text[f.key] !== undefined;
-    if (!has) out.push(problem(f.key, 'required'));
-  }
-  return out;
+  return IMPORT_FIELDS.filter((f) => f.required && (f.key === 'sellingPrice' ? p.sellingPrice === undefined : p.text[f.key] === undefined)).map((f) => problem(f.key, 'required'));
 }
 
 // ---- Lists: brands, categories, dosage forms
@@ -302,28 +263,21 @@ class Lists {
 interface Existing {
   id: string;
   productType: ProductType;
+  pack: string; // '' when it is not known
 }
-
-const namePackKey = (nameEn: string, packSize: string) => `${normalizeSearch(nameEn)}|${normalizeSearch(packSize)}`;
 
 export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: ImportInput): Promise<Omit<ImportReport, 'saved'>> {
   const isOwner = roles.includes('owner');
   const lists = new Lists(trx, actor.wholesalerId, input.createMissingLists);
   await lists.load();
-  const extraFields = (await trx
-    .selectFrom('extra_fields')
-    .select(['id', 'field_type', 'choices', 'applies_to'])
-    .where('is_active', '=', true)
-    .execute()) as ExtraField[];
-
   const byBarcode = new Map<string, Existing>();
-  const byNamePack = new Map<string, Existing[]>();
+  const byName = new Map<string, Existing[]>();
   const products = await trx.selectFrom('products').select(['id', 'barcode', 'name_en', 'pack_size', 'product_type']).execute();
-  const remember = (p: { id: string; barcode: string | null; name_en: string; pack_size: string; product_type: ProductType }) => {
-    const e = { id: p.id, productType: p.product_type };
+  const remember = (p: { id: string; barcode: string | null; name_en: string; pack_size: string | null; product_type: ProductType }) => {
+    const e = { id: p.id, productType: p.product_type, pack: normalizeSearch(p.pack_size ?? '') };
     if (p.barcode) byBarcode.set(p.barcode, e);
-    const k = namePackKey(p.name_en, p.pack_size);
-    byNamePack.set(k, [...(byNamePack.get(k) ?? []), e]);
+    const k = normalizeSearch(p.name_en);
+    byName.set(k, [...(byName.get(k) ?? []), e]);
   };
   products.forEach(remember);
 
@@ -335,7 +289,7 @@ export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: Im
     newLists: { brands: [], categories: [], dosageForms: [] },
   };
   const seenBarcode = new Map<string, number>();
-  const seenNamePack = new Map<string, number>();
+  const seenName = new Map<string, Array<{ row: number; pack: string }>>();
   const setStatus = (row: number, status: ImportRowStatus, productId?: string) => {
     report.rows.push({ row, status, ...(productId && { productId }) });
     if (status === 'problem') report.counts.problems += 1;
@@ -347,22 +301,32 @@ export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: Im
   };
 
   for (const { row, values } of input.rows) {
-    const { parsed: p, problems } = parseRow(values, extraFields);
+    // Find the product in Cosmo: by barcode, or by English name + pack size when there is no barcode.
+    // A pack size that is not known, in the row or in Cosmo, does not make it another product.
+    const barcode = barcodeOf(values);
+    const nameKey = barcode ? '' : normalizeSearch(cellText(values.nameEn));
+    const pack = normalizeSearch(cellText(values.packSize));
+    const sameName = nameKey ? (byName.get(nameKey) ?? []) : [];
+    const samePack = sameName.filter((x) => x.pack === pack);
+    const matches = samePack.length ? samePack : pack ? sameName.filter((x) => !x.pack) : sameName;
+    const existing = barcode ? byBarcode.get(barcode) : matches[0];
+
+    const { parsed: p, problems } = parseRow(values, existing?.productType ?? input.defaultType);
     if (!p) {
       fail(row, problems);
       continue;
     }
     if (problems.length) {
       // Show every problem of the row at once: also the empty columns a new product needs
-      const known = p.barcode ? byBarcode.has(p.barcode) : false;
-      const extra = known ? [] : missingForNew(p).filter((m) => !problems.some((x) => x.field === m.field));
+      const extra = existing ? [] : missingForNew(p).filter((m) => !problems.some((x) => x.field === m.field));
       fail(row, [...problems, ...extra]);
       continue;
     }
 
     // The same product twice in one file
-    const npKey = p.text.nameEn && p.text.packSize ? namePackKey(p.text.nameEn, p.text.packSize) : null;
-    const twin = p.barcode ? seenBarcode.get(p.barcode) : npKey ? seenNamePack.get(npKey) : undefined;
+    const twin = barcode
+      ? seenBarcode.get(barcode)
+      : (seenName.get(nameKey) ?? []).find((x) => x.pack === pack || (!samePack.length && (!x.pack || !pack)))?.row;
     if (twin !== undefined) {
       fail(row, [
         problem(p.barcode ? 'barcode' : 'nameEn', {
@@ -372,19 +336,12 @@ export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: Im
       ]);
       continue;
     }
-    if (p.barcode) seenBarcode.set(p.barcode, row);
-    else if (npKey) seenNamePack.set(npKey, row);
+    if (barcode) seenBarcode.set(barcode, row);
+    else if (nameKey) seenName.set(nameKey, [...(seenName.get(nameKey) ?? []), { row, pack }]);
 
-    // Find the product in Cosmo: by barcode, or by English name + pack size when there is no barcode
-    let existing: Existing | undefined;
-    if (p.barcode) existing = byBarcode.get(p.barcode);
-    else if (npKey) {
-      const matches = byNamePack.get(npKey) ?? [];
-      if (matches.length > 1) {
-        fail(row, [problem('barcode', 'ambiguous')]);
-        continue;
-      }
-      existing = matches[0];
+    if (matches.length > 1) {
+      fail(row, [problem('barcode', 'ambiguous')]);
+      continue;
     }
 
     if (existing && input.mode === 'add') {
@@ -419,7 +376,7 @@ export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: Im
         const id = await addNew(trx, actor, p, lists);
         await sql`release savepoint import_row`.execute(trx);
         lists.keep();
-        remember({ id, barcode: p.barcode ?? null, name_en: p.text.nameEn!, pack_size: p.text.packSize!, product_type: p.productType });
+        remember({ id, barcode: p.barcode ?? null, name_en: p.text.nameEn!, pack_size: p.text.packSize ?? null, product_type: p.productType });
         setStatus(row, 'added', id);
       }
     } catch (e) {
@@ -436,8 +393,8 @@ export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: Im
 
 async function addNew(trx: Trx, actor: Actor, p: Parsed, lists: Lists): Promise<string> {
   const t = p.text;
-  const brandId = await lists.resolve('brands', 'brand', t.brand!, p.productType);
-  const categoryId = await lists.resolve('categories', 'category', t.category!, p.productType);
+  const brandId = t.brand ? await lists.resolve('brands', 'brand', t.brand, p.productType) : null;
+  const categoryId = t.category ? await lists.resolve('categories', 'category', t.category, p.productType) : null;
   const common = {
     nameAr: t.nameAr,
     nameEn: t.nameEn,
@@ -447,11 +404,9 @@ async function addNew(trx: Trx, actor: Actor, p: Parsed, lists: Lists): Promise<
     unit: t.unit,
     packSize: t.packSize,
     description: t.description ?? null,
-    // Medicines usually have batches and expiry dates; cosmetics are often sold without
-    trackBatches: p.trackBatches ?? p.productType === 'medicine',
+    trackBatches: p.trackBatches,
     costPrice: p.costPrice,
     sellingPrice: p.sellingPrice,
-    extraValues: p.extras,
   };
   const raw =
     p.productType === 'medicine'
@@ -461,7 +416,7 @@ async function addNew(trx: Trx, actor: Actor, p: Parsed, lists: Lists): Promise<
           medicine: {
             activeIngredient: t.activeIngredient,
             strength: t.strength,
-            dosageFormId: await lists.resolve('dosage_forms', 'dosageForm', t.dosageForm!, p.productType),
+            dosageFormId: t.dosageForm ? await lists.resolve('dosage_forms', 'dosageForm', t.dosageForm, p.productType) : null,
             storage: p.storage,
             publicPrice: p.publicPrice ?? null,
             registrationNumber: t.registrationNumber ?? null,
@@ -505,7 +460,6 @@ async function updateExisting(
     packSize: t.packSize ?? cur.packSize,
     description: t.description ?? cur.description,
     ...(p.trackBatches !== undefined && { trackBatches: p.trackBatches }),
-    extraValues: { ...cur.extraValues, ...p.extras },
     ...(cur.medicine && {
       medicine: {
         activeIngredient: t.activeIngredient ?? cur.medicine.activeIngredient,
@@ -533,8 +487,8 @@ async function updateExisting(
   // Prices: only the owner (C-64), through the price screen's code so price history is kept
   const prices = { sellingPrice: p.sellingPrice, costPrice: p.costPrice };
   const differs =
-    (prices.sellingPrice !== undefined && Number(prices.sellingPrice) !== Number(cur.sellingPrice)) ||
-    (prices.costPrice !== undefined && Number(prices.costPrice) !== Number(cur.costPrice));
+    (prices.sellingPrice !== undefined && !sameMoney(prices.sellingPrice, cur.sellingPrice)) ||
+    (prices.costPrice !== undefined && !sameMoney(prices.costPrice, cur.costPrice ?? null));
   if (!differs) return;
   if (isOwner) await changePrices(trx, actor, id, prices);
   else notice(problem('sellingPrice', 'prices_ignored'));

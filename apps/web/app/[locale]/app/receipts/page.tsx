@@ -7,7 +7,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, SelectField, Money } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -48,17 +48,16 @@ export default function ReceiptsPage() {
               }
             }}
           >
-            <label className="block flex-1 space-y-1">
-              <span className="text-sm font-medium">{t('supplier')}</span>
-              <select className="field" required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+            <div className="flex-1">
+              <SelectField label={t('supplier')} required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
                 <option value="">…</option>
                 {suppliers.data?.items.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-              </select>
-            </label>
+              </SelectField>
+            </div>
             <button className="btn btn-primary">{t('new')}</button>
           </form>
           <ErrorBox error={createError} />

@@ -8,7 +8,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
 interface Ret {
   id: string;
@@ -187,8 +187,8 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
             </div>
           ) : (
             leftToRefund > 0 && (
-              <div className="grid gap-2 md:grid-cols-3">
-                <input className="field" dir="ltr" inputMode="decimal" placeholder={leftToRefund.toFixed(2)} value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
+              <form className="grid items-end gap-2 md:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
+                <Field label={t('amount')} dir="ltr" inputMode="decimal" required placeholder={leftToRefund.toFixed(2)} value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
                 <select className="field" value={refund.method} onChange={(e) => setRefund({ ...refund, method: e.target.value })}>
                   {DOOR_PAYMENT_METHODS.map((m) => (
                     <option key={m} value={m}>
@@ -199,12 +199,12 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={busy || !refund.amount}
-                  onClick={() => run(() => post<Ret>(`/returns/${id}/refund`, { amount: refund.amount, method: refund.method, reference: refund.reference || null, refundedOn: today }))}
+                  disabled={busy}
+                  onClick={(e) => isFilled(e) && run(() => post<Ret>(`/returns/${id}/refund`, { amount: refund.amount, method: refund.method, reference: refund.reference || null, refundedOn: today }))}
                 >
                   {t('payBack')}
                 </button>
-              </div>
+              </form>
             )
           )}
           {r.refunds.map((x) => (

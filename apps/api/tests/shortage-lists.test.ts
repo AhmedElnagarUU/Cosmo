@@ -73,9 +73,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   asked.length = 0;
   reply = () => ({ rows: [] });
-  await w.owner.patch('/api/v1/settings', { aiEnabled: false, aiMonthlyLimitUsd: '5' }).expect(200);
 });
-const aiOn = () => w.owner.patch('/api/v1/settings', { aiEnabled: true }).expect(200);
 
 describe('who may use it', () => {
   it('customers, sales, and the owner. Nobody else', async () => {
@@ -130,7 +128,7 @@ describe('matching a sheet or text without AI', () => {
         { text: 'كونجستال', barcode: null, quantity: 5 },
       ] })
       .expect(200);
-    expect(r.body).toMatchObject({ unavailable: 'off', truncated: false });
+    expect(r.body).toMatchObject({ unavailable: null, truncated: false });
     const [a, b, c, d] = r.body.rows;
     expect(a).toMatchObject({ status: 'found', via: 'barcode', quantity: 10, product: { id: ids.extra, inStock: true } });
     expect(b).toMatchObject({ status: 'choose', quantity: 3, product: null });
@@ -163,7 +161,6 @@ describe('matching a sheet or text without AI', () => {
 
 describe('with AI', () => {
   it('the LLM picks for a row that is still open, and is told nothing private', async () => {
-    await aiOn();
     reply = () => ({ rows: [{ row: 1, candidate: 1, sure: true }] });
     const r = await customer.post(MATCH, { rows: [{ text: 'بنادول', quantity: 3 }, { text: 'Congestal', quantity: 9871 }] }).expect(200);
     expect(r.body.unavailable).toBeNull();
@@ -175,7 +172,6 @@ describe('with AI', () => {
   });
 
   it('no key, over the limit, or a failed request: the rows still come back', async () => {
-    await aiOn();
     const c = client(noKey.app);
     await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: customerPhone, password: NEW_PASSWORD }).expect(200);
     expect((await c.post(MATCH, rows('بنادول'))).body).toMatchObject({ unavailable: 'not_configured', rows: [{ status: 'choose' }] });
@@ -191,16 +187,15 @@ describe('with AI', () => {
 });
 
 describe('a photo', () => {
-  it('is refused with a clear message in both languages when AI is off', async () => {
+  it('is refused with a clear message in both languages when it could not be read', async () => {
+    reply = () => null;
     const en = await customer.post(IMAGE, photo).expect(409);
-    expect(en.body.error).toMatchObject({ code: 'RULE_BROKEN', message: expect.stringContaining('switched off'), details: { reason: 'off' } });
+    expect(en.body.error).toMatchObject({ code: 'RULE_BROKEN', message: expect.stringContaining('could not read'), details: { reason: 'failed' } });
     const ar = await customer.agent.post(IMAGE).set('Origin', ORIGIN).set('Accept-Language', 'ar').send(photo);
-    expect(ar.body.error.message).toContain('الصور');
-    expect(asked).toHaveLength(0);
+    expect(ar.body.error.message).toContain('الصورة');
   });
 
   it('is read, checked by the code, and matched like a sheet', async () => {
-    await aiOn();
     reply = (q) =>
       isPhoto(q)
         ? { rows: [
@@ -223,7 +218,6 @@ describe('a photo', () => {
   });
 
   it('gives at most 200 rows, and says so. No products is an answer too', async () => {
-    await aiOn();
     reply = (q) => ({ rows: isPhoto(q) ? Array(230).fill({ text: 'Congestal', quantity: 1 }) : [] });
     const r = await customer.post(IMAGE, photo).expect(200);
     expect(r.body.rows).toHaveLength(200);
@@ -233,7 +227,6 @@ describe('a photo', () => {
   });
 
   it('refuses a PDF, a file with a false type, and a file that is too large', async () => {
-    await aiOn();
     const pdf = Buffer.from('%PDF-1.7 test').toString('base64');
     await customer.post(IMAGE, { file: { mediaType: 'application/pdf', data: pdf } }).expect(400);
     await customer.post(IMAGE, { file: { mediaType: 'image/jpeg', data: pdf } }).expect(400);
@@ -247,7 +240,6 @@ describe('a photo', () => {
   });
 
   it('a wrong customer is refused before the LLM is asked', async () => {
-    await aiOn();
     await staff.sales!.post(IMAGE, photo).expect(400);
     await staff.sales!.post(IMAGE, { customerId: '00000000-0000-4000-8000-000000000000', ...photo }).expect(404);
     expect(asked).toHaveLength(0);
@@ -256,7 +248,6 @@ describe('a photo', () => {
 
 describe('names the person confirmed (C-97)', () => {
   it('are found the next time, without the LLM, for this customer only', async () => {
-    await aiOn();
     await staff.sales!.post(CONFIRM, { customerId, names: [{ text: 'بنادول الأزرق', productId: ids.advance }] }).expect(200);
     const r = await customer.post(MATCH, { rows: [{ text: 'بنادول  الازرق', quantity: 2 }] }).expect(200);
     expect(r.body.rows[0]).toMatchObject({ status: 'found', via: 'remembered', product: { id: ids.advance } });
@@ -265,7 +256,6 @@ describe('names the person confirmed (C-97)', () => {
   });
 
   it('matching alone remembers nothing, and bad input is refused', async () => {
-    await aiOn();
     reply = () => ({ rows: [{ row: 1, candidate: 1, sure: true }] });
     expect((await customer.post(MATCH, rows('بنادول جديد'))).body.rows[0].via).toBe('ai');
     expect((await customer.post(MATCH, rows('بنادول جديد'))).body.rows[0].via).toBe('ai');
@@ -275,46 +265,33 @@ describe('names the person confirmed (C-97)', () => {
   });
 });
 
-describe('status and use (OWN-16)', () => {
+describe('status and use (C-95)', () => {
   it('says whether AI can help, without any cost', async () => {
     for (const who of [customer, staff.sales!, staff.stock_manager!, w.owner]) {
-      expect((await who.get('/api/v1/ai/status').expect(200)).body).toEqual({ available: false, reason: 'off' });
+      expect((await who.get('/api/v1/ai/status').expect(200)).body).toEqual({ available: true, reason: null });
     }
-    await aiOn();
-    expect((await customer.get('/api/v1/ai/status')).body).toEqual({ available: true, reason: null });
     for (const role of ['accountant', 'delivery_manager', 'delivery']) await staff[role]!.get('/api/v1/ai/status').expect(403);
     await client(app).get('/api/v1/ai/status').expect(401);
   });
 
-  it('only the owner sees this month’s use, and the limit stops new requests', async () => {
-    for (const who of [customer, ...Object.values(staff)]) await who.get('/api/v1/ai/usage').expect(403);
+  it('the limit of the month stops new requests', async () => {
     const o = await newWholesaler(ownerDb, app);
-    await o.owner.patch('/api/v1/settings', { aiEnabled: true, aiMonthlyLimitUsd: '2' }).expect(200);
     const c = await addCustomer(o.owner, o.loginCode, 'A');
-    const spend = (feature: 'shortage_list' | 'supplier_invoice', cost: string, daysAgo: number, result: 'ok' | 'failed' | 'over_limit' = 'ok') =>
-      withTenant(db, o.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: o.wholesalerId, feature, model: 'm', cost_usd: cost, result, requested_by: null, created_at: new Date(Date.now() - daysAgo * 86_400_000) }).execute());
-    await spend('shortage_list', '0.25', 0);
-    await spend('shortage_list', '0.5', 0, 'failed');
-    await spend('shortage_list', '0', 0, 'over_limit');
-    await spend('supplier_invoice', '1.5', 0);
-    await spend('supplier_invoice', '40', 40);
-    const u = (await o.owner.get('/api/v1/ai/usage').expect(200)).body;
-    expect(u).toEqual({
-      enabled: true, configured: true, monthStart: expect.stringMatching(/^\d{4}-\d{2}-01$/), limitUsd: '2.00', usedUsd: '2.2500',
-      features: [{ feature: 'shortage_list', requests: 2, costUsd: '0.7500' }, { feature: 'supplier_invoice', requests: 1, costUsd: '1.5000' }],
-    });
+    const spend = (cost: string, daysAgo: number, result: 'ok' | 'failed' = 'ok') =>
+      withTenant(db, o.wholesalerId, (trx) => trx.insertInto('ai_requests').values({ wholesaler_id: o.wholesalerId, feature: 'shortage_list', model: 'm', cost_usd: cost, result, requested_by: null, created_at: new Date(Date.now() - daysAgo * 86_400_000) }).execute());
+    await spend('40', 40);
+    await spend('3.5', 0);
+    expect((await c.client.get('/api/v1/ai/status')).body).toEqual({ available: true, reason: null });
+    await spend('1.5', 0, 'failed');
     expect((await c.client.get('/api/v1/ai/status')).body).toEqual({ available: false, reason: 'over_limit' });
     const r = await c.client.post(IMAGE, photo).expect(409);
     expect(r.body.error).toMatchObject({ message: expect.stringContaining('limit'), details: { reason: 'over_limit' } });
     await c.client.post(MATCH, rows('x')).expect(200);
     expect(asked).toHaveLength(0);
-    // Another wholesaler's use is not in ours
-    expect(Number((await w.owner.get('/api/v1/ai/usage')).body.usedUsd)).toBeLessThan(1);
   });
 });
 
 it('nothing here ever creates an order', async () => {
-  await aiOn();
   await customer.post(MATCH, { rows: [{ text: 'Panadol Extra', quantity: 5 }] }).expect(200);
   expect(await orders()).toHaveLength(0);
 });

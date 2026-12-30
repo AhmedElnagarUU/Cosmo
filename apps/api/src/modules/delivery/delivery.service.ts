@@ -6,9 +6,9 @@ import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { returnShippedOrder, shipOrder, todayIn } from '../stock/stock.service';
-import { createInvoiceIfMoment, invoiceOf, tryCloseTrip } from '../billing/billing.service';
+import { createInvoice, invoiceOf, tryCloseTrip } from '../billing/billing.service';
 
-// Delivery (docs/workflows/04-delivery.md): C-20, C-21, C-25, C-27, C-28, C-44, C-47, C-61, C-81
+// Delivery (docs/workflows/04-delivery.md): C-20, C-21, C-25, C-27, C-28, C-47, C-61, C-81
 
 const changed = (en: string, ar: string) => new AppError(409, 'STATUS_CHANGED', { en, ar });
 
@@ -239,7 +239,7 @@ export async function deliverStop(trx: Trx, ctx: AuthContext, stopId: string, in
   await trx.updateTable('trip_stops').set({ result: 'delivered', result_at: new Date(), trip_active: false }).where('id', '=', s.id).execute();
   await trx.updateTable('orders').set({ status: 'delivered', updated_at: new Date() }).where('id', '=', o.id).execute();
   await history(trx, ctx, o.id, 'out_for_delivery', 'delivered');
-  await createInvoiceIfMoment(trx, ctx, o.id, 'on_delivered');
+  await createInvoice(trx, ctx, o.id);
   await logActivity(trx, ctx, { action: 'order_delivered', entityType: 'order', entityId: o.id, details: { number: o.order_number } });
   const customer = await trx.selectFrom('customers').select('user_id').where('id', '=', o.customer_id).executeTakeFirstOrThrow();
   await notify(trx, ctx.wholesalerId, [customer.user_id], {
@@ -361,16 +361,6 @@ export async function confirmGoodsBack(trx: Trx, ctx: AuthContext, stopId: strin
   await logActivity(trx, ctx, { action: 'goods_back_confirmed', entityType: 'order', entityId: o.id, details: { number: o.order_number } });
 }
 
-// DM-06: the signed paper came back (C-44)
-export async function paperReceived(trx: Trx, ctx: AuthContext, stopId: string) {
-  const { s } = await lockStop(trx, ctx, stopId);
-  if (s.result !== 'delivered') throw changed('Only delivered stops have a signed paper', 'المحطات المسلمة فقط لها ورقة موقعة');
-  if (s.signed_paper_received) return;
-  await trx.updateTable('trip_stops').set({ signed_paper_received: true, paper_received_by: ctx.userId, paper_received_at: new Date() }).where('id', '=', s.id).execute();
-  await logActivity(trx, ctx, { action: 'signed_paper_received', entityType: 'order', entityId: s.order_id });
-  await tryCloseTrip(trx, ctx, s.trip_id);
-}
-
 // The trip with its stops, for the delivery manager and the delivery person's phone
 export async function loadTrip(trx: Trx, id: string) {
   const t = await trx
@@ -425,7 +415,6 @@ export async function loadTrip(trx: Trx, id: string) {
       failureReason: s.failure_reason,
       failureNote: s.failure_note,
       goodsBackConfirmed: s.goods_back_confirmed,
-      signedPaperReceived: s.signed_paper_received,
       keepCold: lines.some((l) => l.order_id === s.order_id && l.storage === 'fridge'),
       lines: lines
         .filter((l) => l.order_id === s.order_id)

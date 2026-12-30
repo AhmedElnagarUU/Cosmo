@@ -49,7 +49,7 @@ export interface Catalog {
 export async function loadCatalog(trx: Trx): Promise<Catalog> {
   const rows = await trx
     .selectFrom('products as p')
-    .innerJoin('brands as b', 'b.id', 'p.brand_id')
+    .leftJoin('brands as b', 'b.id', 'p.brand_id')
     .innerJoin('product_stock as s', 's.product_id', 'p.id')
     .leftJoin('medicine_details as m', 'm.product_id', 'p.id')
     .select([

@@ -10,8 +10,8 @@ import { ProductVisual } from './product-visual';
 export interface CatalogRow extends Named {
   id: string;
   productType: 'medicine' | 'cosmetic';
-  brand: Named;
-  packSize: string;
+  brand: Named | null;
+  packSize: string | null;
   strength: string | null;
   sellingPrice: string;
   publicPrice: string | null;

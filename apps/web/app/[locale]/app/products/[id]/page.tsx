@@ -8,7 +8,7 @@ import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, SelectField, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
 import { ProductPhoto } from '@/components/product-photo';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
@@ -163,12 +163,12 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             {p.medicine && (
               <>
                 <Row label={t('activeIngredient')}>{p.medicine.activeIngredient}</Row>
-                <Row label={t('strength')}><bdi>{p.medicine.strength}</bdi></Row>
+                <Row label={t('strength')}>{p.medicine.strength && <bdi>{p.medicine.strength}</bdi>}</Row>
                 <Row label={t('dosageForm')}>{name(p.medicine.dosageForm)}</Row>
-                <Row label={t('storage')}>{t(p.medicine.storage)}</Row>
+                <Row label={t('storage')}>{t(p.medicine.storage ?? 'notKnown')}</Row>
                 <Row label={t('publicPrice')}>{p.medicine.publicPrice}</Row>
                 <Row label={t('registrationNumber')}>{p.medicine.registrationNumber}</Row>
-                <Row label={t('needsPrescription')}>{p.medicine.needsPrescription ? tApp('yes') : tApp('no')}</Row>
+                <Row label={t('needsPrescription')}>{p.medicine.needsPrescription === null ? null : tApp(p.medicine.needsPrescription ? 'yes' : 'no')}</Row>
               </>
             )}
             {p.cosmetic && (
@@ -193,11 +193,11 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             className="grid gap-3 md:grid-cols-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (await run('prices', () => patch(`/products/${id}/price`, prices))) setPrices(null);
+              if (await run('prices', () => patch(`/products/${id}/price`, { sellingPrice: prices.sellingPrice, ...(prices.costPrice.trim() && { costPrice: prices.costPrice }) }))) setPrices(null);
             }}
           >
             <Field label={t('sellingPrice')} dir="ltr" inputMode="decimal" required value={prices.sellingPrice} onChange={(e) => setPrices({ ...prices, sellingPrice: e.target.value })} error={section === 'prices' ? fieldError(error, 'sellingPrice', tErr) : undefined} />
-            <Field label={t('costPrice')} dir="ltr" inputMode="decimal" required value={prices.costPrice} onChange={(e) => setPrices({ ...prices, costPrice: e.target.value })} error={section === 'prices' ? fieldError(error, 'costPrice', tErr) : undefined} />
+            <Field label={t('costPrice')} dir="ltr" inputMode="decimal" required={!!p.costPrice} value={prices.costPrice} onChange={(e) => setPrices({ ...prices, costPrice: e.target.value })} error={section === 'prices' ? fieldError(error, 'costPrice', tErr) : undefined} />
             <div className="flex gap-2">
               <button className="btn btn-primary" disabled={busy}>
                 {tApp('save')}
@@ -215,12 +215,11 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 <Money v={p.sellingPrice} />
               </div>
             </div>
-            {p.costPrice && (
+            {p.costPrice !== undefined && (
               <div>
                 <div className="muted text-sm">{t('costPrice')}</div>
-                <div className="text-lg">
-                  <Money v={p.costPrice} />
-                </div>
+                <div className="text-lg">{p.costPrice === null ? <span className="muted">{t('notKnown')}</span> : <Money v={p.costPrice} />}</div>
+                {p.costPrice === null && <div className="muted text-xs">{t('costHint')}</div>}
               </div>
             )}
             {owner && (
@@ -348,9 +347,8 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               }}
             >
               {p.trackBatches && (
-                <label className="block space-y-1 md:col-span-2">
-                  <span className="text-sm font-medium">{t('batchNumber')}</span>
-                  <select className="field" required value={adjust.batchId} onChange={(e) => setAdjust({ ...adjust, batchId: e.target.value })}>
+                <div className="md:col-span-2">
+                  <SelectField label={t('batchNumber')} required value={adjust.batchId} onChange={(e) => setAdjust({ ...adjust, batchId: e.target.value })}>
                     <option value="">{t('choose')}</option>
                     {batches.data?.items.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -358,8 +356,8 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                       </option>
                     ))}
                     <option value="new">+ {t('newBatch')}</option>
-                  </select>
-                </label>
+                  </SelectField>
+                </div>
               )}
               {newBatchMode && (
                 <>
@@ -391,19 +389,16 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 if (ok) setDamage({ batchId: '', kind: 'damaged', quantity: '', reason: '' });
               }}
             >
-              <label className="block space-y-1">
-                <span className="text-sm font-medium">{t('batchNumber')}</span>
-                <select className="field" required value={damage.batchId} onChange={(e) => setDamage({ ...damage, batchId: e.target.value })}>
-                  <option value="">{t('choose')}</option>
-                  {batches.data?.items
-                    .filter((b) => b.sellable > 0)
-                    .map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {(b.batchNumber ?? '—') + ' · ' + b.sellable}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <SelectField label={t('batchNumber')} required value={damage.batchId} onChange={(e) => setDamage({ ...damage, batchId: e.target.value })}>
+                <option value="">{t('choose')}</option>
+                {batches.data?.items
+                  .filter((b) => b.sellable > 0)
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {(b.batchNumber ?? '—') + ' · ' + b.sellable}
+                    </option>
+                  ))}
+              </SelectField>
               <label className="block space-y-1">
                 <span className="text-sm font-medium">{t('damageKind')}</span>
                 <select className="field" value={damage.kind} onChange={(e) => setDamage({ ...damage, kind: e.target.value as 'damaged' | 'lost' })}>

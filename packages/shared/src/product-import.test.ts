@@ -3,7 +3,6 @@ import {
   IMPORT_FIELDS,
   matchHeaders,
   numberCellText,
-  readDate,
   readMoney,
   readProductType,
   readStorage,
@@ -22,10 +21,8 @@ describe('matchHeaders', () => {
     expect(matchHeaders(['  PACK SIZE ', 'Selling-Price'])).toEqual(['packSize', 'sellingPrice']);
   });
 
-  it('uses a field once, and matches extra fields by name', () => {
-    expect(matchHeaders(['Name', 'Name', 'Country of origin / بلد المنشأ'], [{ id: 'f1', nameEn: 'Country of origin', nameAr: 'بلد المنشأ' }])).toEqual([
-      'nameEn', null, 'extra:f1',
-    ]);
+  it('uses a field once', () => {
+    expect(matchHeaders(['Name', 'Name', 'Country of origin'])).toEqual(['nameEn', null, null]);
   });
 });
 
@@ -42,7 +39,7 @@ describe('cell readers', () => {
     expect(readMoney('1.234')).toBeNull();
   });
 
-  it('reads yes/no, type, storage, months, and dates', () => {
+  it('reads yes/no, type, storage, and months', () => {
     expect(readYesNo('نعم')).toBe(true);
     expect(readYesNo('NO')).toBe(false);
     expect(readYesNo('maybe')).toBeNull();
@@ -52,8 +49,6 @@ describe('cell readers', () => {
     expect(readStorage('ثلاجة')).toBe('fridge');
     expect(readStorage('Room')).toBe('room');
     expect(readWholeNumber('١٢ شهر')).toBe(12);
-    expect(readDate('31/12/2026')).toBe('2026-12-31');
-    expect(readDate('2026-02-30')).toBeNull();
   });
 
   it('keeps every digit of a long barcode and cleans float noise', () => {

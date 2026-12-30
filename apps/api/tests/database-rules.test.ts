@@ -64,6 +64,6 @@ describe('the user of the app', () => {
   it('can delete only things that are not history', async () => {
     const found = await rows<{ t: string }>(`select relname as t from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and has_table_privilege('cosmo_app', oid, 'DELETE') order by 1`);
     // Adding a table here means that its rows may disappear. Documents, money, and stock never do (C-09).
-    expect(found.map((r) => r.t)).toEqual(['closed_days', 'employee_roles', 'extra_field_values', 'invoice_lines', 'picks', 'platform_sessions', 'receipt_lines', 'sessions', 'trip_stops', 'trips', 'working_hours']);
+    expect(found.map((r) => r.t)).toEqual(['closed_days', 'employee_roles', 'invoice_lines', 'picks', 'platform_sessions', 'receipt_lines', 'sessions', 'trip_stops', 'trips', 'working_hours']);
   });
 });

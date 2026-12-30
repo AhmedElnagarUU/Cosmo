@@ -51,15 +51,6 @@ export interface AiStatus {
   available: boolean;
   reason: AiUnavailable | null;
 }
-export interface AiUsageReport {
-  enabled: boolean;
-  // false: the server has no key, so nothing can be sent
-  configured: boolean;
-  monthStart: string;
-  limitUsd: string;
-  usedUsd: string;
-  features: Array<{ feature: 'shortage_list' | 'supplier_invoice'; requests: number; costUsd: string }>;
-}
 
 // ---- Reading a quantity out of written text
 

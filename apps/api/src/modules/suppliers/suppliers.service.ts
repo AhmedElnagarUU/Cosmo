@@ -5,8 +5,9 @@ import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
 import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
+import { sameMoney } from '../catalog/products.service';
 import { rememberNames } from '../matching/matching.service';
-import { batchByNumber, holdForSupplierReturn, receiveIntoBatch, releaseHold, removeForSupplierReturn } from '../stock/stock.service';
+import { batchByNumber, receiveIntoBatch, removeForSupplierReturn } from '../stock/stock.service';
 import type { SupplierReturnReason } from '../../core/schema';
 
 // A supplier's balance is calculated, never typed (idea 9 of the database design):
@@ -228,7 +229,7 @@ export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: 
   if (actor.userId) await rememberNames(trx, { wholesalerId: actor.wholesalerId, userId: actor.userId }, { type: 'supplier', id: r.supplier_id }, onlyClearNames(names));
 
   const number = await nextNumber(trx, actor.wholesalerId, 'receipt', 'REC');
-  const newCost = new Map<string, { old: string; next: string }>();
+  const newCost = new Map<string, { old: string | null; next: string }>();
   for (const l of lines) {
     let batchId: string;
     if (l.track_batches) {
@@ -238,7 +239,7 @@ export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: 
     }
     await trx.updateTable('receipt_lines').set({ batch_id: batchId }).where('id', '=', l.id).execute();
     await receiveIntoBatch(trx, actor, { productId: l.product_id, batchId, quantity: l.quantity, documentId: id });
-    if (Number(l.cost_price) !== Number(l.product_cost)) newCost.set(l.product_id, { old: l.product_cost, next: l.cost_price });
+    if (!sameMoney(l.cost_price, l.product_cost)) newCost.set(l.product_id, { old: l.product_cost, next: l.cost_price });
   }
   for (const [productId, c] of newCost) {
     await trx.updateTable('products').set({ cost_price: c.next, updated_at: new Date() }).where('id', '=', productId).execute();
@@ -319,7 +320,15 @@ async function unitCost(trx: Trx, productId: string, batchId: string) {
     .orderBy('r.confirmed_at', 'desc')
     .executeTakeFirst();
   if (fromReceipt) return fromReceipt.cost_price;
-  const p = await trx.selectFrom('products').select('cost_price').where('id', '=', productId).executeTakeFirstOrThrow();
+  const p = await trx.selectFrom('products').select(['cost_price', 'name_ar', 'name_en']).where('id', '=', productId).executeTakeFirst();
+  if (!p) throw errors.notFound();
+  // Without a cost we cannot know what the supplier owes us. It is never counted as 0.
+  if (p.cost_price === null) {
+    throw errors.rule(
+      { en: `${p.name_en} has no cost price yet. The owner writes it on the product page first`, ar: `${p.name_ar} بدون سعر تكلفة. يكتبه المالك في صفحة المنتج أولاً` },
+      { productId },
+    );
+  }
   return p.cost_price;
 }
 
@@ -334,8 +343,6 @@ export async function createSupplierReturn(
   },
 ) {
   const supplier = await activeSupplier(trx, input.supplierId);
-  const settings = await trx.selectFrom('settings').select('supplier_return_approval').executeTakeFirstOrThrow();
-  const needsApproval = settings.supplier_return_approval;
   const number = await nextNumber(trx, actor.wholesalerId, 'supplier_return', 'SRT');
 
   const priced = [];
@@ -350,12 +357,12 @@ export async function createSupplierReturn(
       wholesaler_id: actor.wholesalerId,
       return_number: number,
       supplier_id: supplier.id,
-      status: needsApproval ? 'waiting_for_owner' : 'confirmed',
+      status: 'confirmed',
       reason: input.reason,
       note: input.note,
       total_value: total,
       created_by: actor.userId,
-      confirmed_at: needsApproval ? null : new Date(),
+      confirmed_at: new Date(),
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -376,79 +383,25 @@ export async function createSupplierReturn(
 
   for (const l of priced) {
     const m = { productId: l.productId, batchId: l.batchId, state: l.stockState, quantity: l.quantity, documentId: r.id };
-    if (needsApproval) await holdForSupplierReturn(trx, actor, m);
-    else await removeForSupplierReturn(trx, actor, { ...m, fromHeld: false });
+    await removeForSupplierReturn(trx, actor, m);
   }
 
   const owners = (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId);
   await logActivity(trx, actor, {
-    action: needsApproval ? 'supplier_return_submitted' : 'supplier_return_confirmed',
+    action: 'supplier_return_confirmed',
     entityType: 'supplier_return',
     entityId: r.id,
     reason: input.note ?? input.reason,
     details: { number, supplier: supplier.name, total },
-    important: !needsApproval,
+    important: true,
   });
-  // C-65: approval on -> the owner must decide. Approval off -> the owner gets an alert.
+  // C-65: nobody has to approve it, and the owner gets an alert
   await notify(trx, actor.wholesalerId, owners, {
-    type: needsApproval ? 'supplier_return_waiting' : 'supplier_return_confirmed',
-    title: needsApproval
-      ? { en: `Supplier return ${number} waits for your approval`, ar: `مرتجع المورد ${number} ينتظر موافقتك` }
-      : { en: `Goods returned to ${supplier.name}`, ar: `تم إرجاع بضاعة إلى ${supplier.name}` },
+    type: 'supplier_return_confirmed',
+    title: { en: `Goods returned to ${supplier.name}`, ar: `تم إرجاع بضاعة إلى ${supplier.name}` },
     body: { en: `${number} · ${total} EGP`, ar: `${number} · ${total} جنيه` },
     entityType: 'supplier_return',
     entityId: r.id,
   });
   return r.id;
-}
-
-async function waiting(trx: Trx, id: string) {
-  const r = await trx.selectFrom('supplier_returns').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
-  if (!r) throw errors.notFound();
-  if (r.status !== 'waiting_for_owner') {
-    throw new AppError(409, 'STATUS_CHANGED', {
-      en: 'This return was already decided',
-      ar: 'تم اتخاذ قرار في هذا المرتجع بالفعل',
-    });
-  }
-  const lines = await trx.selectFrom('supplier_return_lines').selectAll().where('supplier_return_id', '=', id).execute();
-  return { r, lines };
-}
-
-export async function decideSupplierReturn(trx: Trx, actor: Actor, id: string, decision: { approve: true } | { approve: false; reason: string }) {
-  const { r, lines } = await waiting(trx, id);
-  for (const l of lines) {
-    const m = { productId: l.product_id, batchId: l.batch_id, state: l.stock_state, quantity: l.quantity, documentId: id };
-    if (decision.approve) await removeForSupplierReturn(trx, actor, { ...m, fromHeld: true });
-    else await releaseHold(trx, actor, m);
-  }
-  await trx
-    .updateTable('supplier_returns')
-    .set({
-      status: decision.approve ? 'confirmed' : 'rejected',
-      decided_by: actor.userId,
-      decided_at: new Date(),
-      confirmed_at: decision.approve ? new Date() : null,
-      rejection_reason: decision.approve ? null : decision.reason,
-    })
-    .where('id', '=', id)
-    .execute();
-  await logActivity(trx, actor, {
-    action: decision.approve ? 'supplier_return_approved' : 'supplier_return_rejected',
-    entityType: 'supplier_return',
-    entityId: id,
-    reason: decision.approve ? null : decision.reason,
-    details: { number: r.return_number },
-  });
-  if (r.created_by && r.created_by !== actor.userId) {
-    await notify(trx, actor.wholesalerId, [r.created_by], {
-      type: decision.approve ? 'supplier_return_approved' : 'supplier_return_rejected',
-      title: decision.approve
-        ? { en: `Supplier return ${r.return_number} approved`, ar: `تمت الموافقة على مرتجع المورد ${r.return_number}` }
-        : { en: `Supplier return ${r.return_number} rejected`, ar: `تم رفض مرتجع المورد ${r.return_number}` },
-      body: decision.approve ? undefined : { en: decision.reason, ar: decision.reason },
-      entityType: 'supplier_return',
-      entityId: id,
-    });
-  }
 }

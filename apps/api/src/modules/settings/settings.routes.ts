@@ -9,26 +9,8 @@ import { errors } from '../../core/errors';
 import { param } from '../../core/http';
 import { currentOpenStatus } from './open-status';
 
-function toSettings(row: {
-  default_credit_days: number;
-  invoice_timing: string;
-  near_expiry_months: number;
-  supplier_return_approval: boolean;
-  minimum_order_value: string | null;
-  max_extra_fields: number;
-  ai_enabled: boolean;
-  ai_monthly_limit_usd: string;
-}) {
-  return {
-    defaultCreditDays: row.default_credit_days,
-    invoiceTiming: row.invoice_timing,
-    nearExpiryMonths: row.near_expiry_months,
-    supplierReturnApproval: row.supplier_return_approval,
-    minimumOrderValue: row.minimum_order_value,
-    maxExtraFields: row.max_extra_fields,
-    aiEnabled: row.ai_enabled,
-    aiMonthlyLimitUsd: row.ai_monthly_limit_usd,
-  };
+function toSettings(row: { minimum_order_value: string | null }) {
+  return { minimumOrderValue: row.minimum_order_value };
 }
 
 export function settingsRoutes(): Router {
@@ -51,13 +33,7 @@ export function settingsRoutes(): Router {
       const after = await trx
         .updateTable('settings')
         .set({
-          ...(input.defaultCreditDays !== undefined && { default_credit_days: input.defaultCreditDays }),
-          ...(input.invoiceTiming !== undefined && { invoice_timing: input.invoiceTiming }),
-          ...(input.nearExpiryMonths !== undefined && { near_expiry_months: input.nearExpiryMonths }),
-          ...(input.supplierReturnApproval !== undefined && { supplier_return_approval: input.supplierReturnApproval }),
-          ...(input.minimumOrderValue !== undefined && { minimum_order_value: input.minimumOrderValue }),
-          ...(input.aiEnabled !== undefined && { ai_enabled: input.aiEnabled }),
-          ...(input.aiMonthlyLimitUsd !== undefined && { ai_monthly_limit_usd: input.aiMonthlyLimitUsd }),
+          minimum_order_value: input.minimumOrderValue,
           updated_at: new Date(),
         })
         .where('wholesaler_id', '=', ctx.wholesalerId)

@@ -7,7 +7,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useName, type Named } from '@/lib/catalog';
-import { Card, ErrorBox, Field, PageTitle } from '@/components/ui';
+import { Card, ErrorBox, Field, PageTitle, SelectField, isFilled } from '@/components/ui';
 import { ProductPicker } from '@/components/product-picker';
 
 interface Batch {
@@ -44,21 +44,18 @@ export default function NewSupplierReturnPage() {
   const setLine = (i: number, p: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
 
   return (
-    <div className="space-y-4">
+    <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
       <PageTitle>{t('new')}</PageTitle>
       <ErrorBox error={error} />
       <Card className="grid gap-3 md:grid-cols-2">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">{tR('supplier')}</span>
-          <select className="field" required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">…</option>
-            {suppliers.data?.items.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField label={tR('supplier')} required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          <option value="">…</option>
+          {suppliers.data?.items.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </SelectField>
         <label className="block space-y-1">
           <span className="text-sm font-medium">{t('reason')}</span>
           <select className="field" value={reason} onChange={(e) => setReason(e.target.value as typeof reason)}>
@@ -113,7 +110,7 @@ export default function NewSupplierReturnPage() {
                     ))}
                   </select>
                 </label>
-                <Field label={tR('quantity')} type="number" min={1} max={batch ? batch[l.stockState] : undefined} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
+                <Field label={tR('quantity')} type="number" min={1} required max={batch ? batch[l.stockState] : undefined} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
               </div>
             </div>
           );
@@ -123,8 +120,9 @@ export default function NewSupplierReturnPage() {
         <button
           type="button"
           className="btn btn-primary"
-          disabled={busy || !supplierId || lines.length === 0}
-          onClick={async () => {
+          disabled={busy || lines.length === 0}
+          onClick={async (e) => {
+            if (!isFilled(e)) return;
             setBusy(true);
             setError(null);
             try {
@@ -147,6 +145,6 @@ export default function NewSupplierReturnPage() {
           {tApp('cancel')}
         </Link>
       </div>
-    </div>
+    </form>
   );
 }

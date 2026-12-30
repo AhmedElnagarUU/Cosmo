@@ -209,7 +209,6 @@
     "products": "Products",
     "stock": "Expiry",
     "lists": "Lists",
-    "extraFields": "Extra fields",
     "suppliers": "Suppliers",
     "receipts": "Receiving",
     "supplierReturns": "Supplier returns",
@@ -309,27 +308,28 @@
   },
   "settings": {
     "title": "Settings",
-    "general": "General",
-    "defaultCreditDays": "Default credit period (days)",
-    "invoiceTiming": "Create invoices",
-    "on_accepted": "When the order is accepted",
-    "on_prepared": "When preparation is confirmed",
-    "on_delivered": "When the order is delivered",
-    "nearExpiryMonths": "Near expiry (months before expiry)",
-    "supplierReturnApproval": "Supplier returns need my approval",
-    "minimumOrderValue": "Minimum order value (EGP)",
-    "minimumOrderOff": "Leave empty to switch off",
     "workingHours": "Working hours",
-    "open": "Open",
     "from": "From",
     "to": "To",
     "closedDays": "Closed days",
     "addClosedDay": "Add closed day",
     "closedToday": "Closed today",
-    "date": "Date",
     "note": "Note",
     "remove": "Remove",
-    "noClosedDays": "No closed days"
+    "noClosedDays": "No closed days",
+    "openDays": "Open days",
+    "daysRange": "{from} to {to}",
+    "comma": ", ",
+    "noHours": "No working hours yet",
+    "differentDay": "Different hours for one day",
+    "whichDay": "Which day?",
+    "nextClosed": "Next: {date}",
+    "chooseDate": "Choose a date",
+    "minimumOrder": "Minimum order",
+    "minimumOff": "Off",
+    "minimumHelp": "A customer cannot send an order below this amount.",
+    "minimumAmount": "Amount (EGP)",
+    "switchOff": "Switch off"
   },
   "resets": {
     "title": "Password requests",
@@ -351,7 +351,8 @@
   "errors": {
     "invalid_phone": "Enter an Egyptian mobile number, for example 01012345678",
     "password_too_short": "At least 8 characters",
-    "generic": "Please check this field"
+    "generic": "Please check this field",
+    "required": "This field is required"
   },
   "products": {
     "title": "Products",
@@ -397,7 +398,6 @@
     "keepCold": "Keep cold",
     "edit": "Edit product",
     "details": "Details",
-    "extra": "Extra fields",
     "prices": "Prices",
     "pricesOwner": "Only the owner can change prices. New orders use the new price.",
     "priceHistory": "Price history",
@@ -439,7 +439,14 @@
     "import": "Import",
     "download": "Download",
     "downloadExcel": "Excel",
-    "downloadCsv": "CSV"
+    "downloadCsv": "CSV",
+    "sellingPriceEgp": "Selling price (EGP)",
+    "costPriceEgp": "Cost price (EGP)",
+    "costHint": "If you leave it empty, the first receipt fills it.",
+    "moreDetails": "More details",
+    "optional": "optional",
+    "notKnown": "Not known",
+    "saveAndAdd": "Save and add another"
   },
   "movement": {
     "opening": "Opening",
@@ -467,23 +474,6 @@
     "both": "Both",
     "hide": "Hide",
     "show": "Show"
-  },
-  "extraFields": {
-    "title": "Extra product fields",
-    "help": "Fields you add here appear on the product form. Up to {max} fields.",
-    "add": "Add field",
-    "fieldType": "Type",
-    "text": "Text",
-    "number": "Number",
-    "yes_no": "Yes or no",
-    "date": "Date",
-    "choice": "Choice from a list",
-    "choices": "Choices (one per line)",
-    "required": "Required",
-    "shown": "Shown to customers",
-    "off": "Switched off",
-    "switchOff": "Switch off",
-    "switchOn": "Switch on"
   },
   "expiry": {
     "title": "Expiry",
@@ -566,9 +556,8 @@
     "replaceTyped": "Replace them",
     "cancel": "Cancel",
     "unavailable": {
-      "off": "Reading invoices is switched off. The owner can switch AI on in the settings. Type the invoice below as usual.",
       "not_configured": "Reading invoices is not available yet. Type the invoice below as usual.",
-      "over_limit": "The AI limit for this month is reached. The owner can change the limit in the settings. Type the invoice below as usual.",
+      "over_limit": "Reading invoices has reached this month’s limit. Type the invoice below as usual.",
       "failed": "Reading invoices is not working now. Type the invoice below as usual."
     },
     "wrongType": "Choose a photo or a PDF file.",
@@ -643,12 +632,8 @@
     "reason": "Reason",
     "note": "Note",
     "state": "From stock",
-    "waiting_for_owner": "Waiting for owner",
     "confirmed": "Confirmed",
     "rejected": "Rejected",
-    "approve": "Approve",
-    "reject": "Reject",
-    "rejectReason": "Why do you reject it?",
     "value": "Value",
     "expired": "Expired",
     "near_expiry": "Close to expiry",
@@ -656,7 +641,6 @@
     "wrong_product": "Wrong product",
     "other": "Other",
     "sellable": "Sellable",
-    "approvalOn": "Owner approval is switched on. The goods are held until the owner decides.",
     "submit": "Send"
   },
   "catalog": {
@@ -778,9 +762,6 @@
     "createTrip": "Create trip",
     "trips": "Trips",
     "noTrips": "No trips",
-    "papers": "Signed papers not received",
-    "noPapers": "Every signed paper is in",
-    "paperIn": "Paper received",
     "stops": "{done} of {n} stops",
     "toCollect": "To collect",
     "nothingToCollect": "No payment to collect",
@@ -906,7 +887,8 @@
     "reason_wrong_quantity": "Wrong quantity",
     "reason_expired": "Expired",
     "reason_other": "Other",
-    "reason_refused_at_door": "Refused at the door"
+    "reason_refused_at_door": "Refused at the door",
+    "amount": "Amount (EGP)"
   },
   "dash": {
     "ordersToAccept": "Orders to accept",
@@ -921,7 +903,6 @@
     "ordersReady": "Ready for a trip",
     "tripsInProgress": "Trips on the way",
     "failedDeliveries": "Failed deliveries",
-    "missingPapers": "Signed papers missing",
     "paymentsWaiting": "Payments to confirm",
     "unpaidTotal": "Unpaid invoices",
     "overdueTotal": "Overdue",
@@ -929,7 +910,6 @@
     "owedToSuppliers": "Owed to suppliers",
     "tripsToClose": "Trips to close",
     "leftOverReturns": "Returns to settle",
-    "supplierReturnsWaiting": "Supplier returns to approve",
     "passwordRequests": "Password requests",
     "myTrips": "My trips",
     "actions": "Needs action",
@@ -1052,7 +1032,9 @@
     "customerBalances": "Customer balances",
     "supplierBalances": "Supplier balances",
     "nearExpiry": "Stock close to expiry",
-    "invoices": "invoices"
+    "invoices": "invoices",
+    "noCost": "No cost price",
+    "withoutCost": "{n, plural, one {# product has no cost price, so it is} other {# products have no cost price, so they are}} not counted in the value at cost."
   },
   "productImport": {
     "title": "Import products",
@@ -1063,7 +1045,7 @@
     "stepPreview": "Check and import",
     "fileHelp": "Choose an Excel (.xlsx) or CSV file with your products. The first row must have the column names. Up to {max} products at a time. The file stays on your device; only the product data is sent.",
     "downloadTemplate": "Download template",
-    "templateHelp": "An Excel file with all the columns and two examples.",
+    "templateHelp": "An Excel file with all the columns and three examples. Only the columns with the names and the selling price are required.",
     "errTooBig": "This file is bigger than {mb} MB. Split it into smaller files.",
     "errTooMany": "This sheet has more than {max} products. Split it into smaller files.",
     "errEmpty": "No products found. Check that the first row has column names and the next rows have products.",
@@ -1108,7 +1090,8 @@
     "doneAdded": "Added",
     "doneUpdated": "Updated",
     "doneSkipped": "Skipped",
-    "importAnother": "Import another file"
+    "importAnother": "Import another file",
+    "typeTitle": "Your file has no product type. What is in it?"
   },
   "shortageList": {
     "title": "Shortage list",
@@ -1130,7 +1113,6 @@
     "photoHelp": "Written by hand or printed. The photo is sent to an AI service to be read, and it is not kept.",
     "takePhoto": "Take a photo",
     "choosePhoto": "Choose a photo",
-    "photo_off": "Reading photos is switched off here. Use a sheet or paste the text.",
     "photo_not_configured": "Reading photos is not ready yet. Use a sheet or paste the text.",
     "photo_over_limit": "Reading photos has reached this month’s limit. Use a sheet or paste the text.",
     "photo_failed": "We could not check if photos can be read now. Reload the page to try again.",
@@ -1200,28 +1182,11 @@
     "rowLabel": "Row: {name}",
     "addToCart": "Add to cart ({n})",
     "leftOver": "{n, plural, one {# row still needs you. It stays} other {# rows still need you. They stay}} here after you add the rest.",
-    "cartFull": "A cart can have at most {max} products. Remove some first."
-  },
-  "ai": {
-    "title": "AI help",
-    "intro": "AI can read photos of shortage lists and supplier invoices, and find products with unclear names. It only suggests. A person always checks, and it never sets prices, moves stock, or places orders.",
-    "whatIsSent": "What is sent outside",
-    "sentHelp": "When it is on, photos, invoices, written product names, and the names of similar products in your catalog are sent to Anthropic, an outside AI service. We do not store the photos or invoice files.",
-    "neverSent": "We never add customer names, balances, or your selling prices. But the service sees everything written in a photo or an invoice.",
-    "enable": "Use AI",
-    "limit": "Monthly limit (US dollars)",
-    "limitHelp": "From 1 to 100. When it is reached, everything works without AI until next month.",
-    "limitError": "Write an amount from 1 to 100.",
-    "notConfigured": "AI is not ready on this server yet. The platform owner has to add the AI key first.",
-    "usage": "Use since {date}",
-    "usedOf": "{used} of {limit} used",
-    "feature_shortage_list": "Shortage lists",
-    "feature_supplier_invoice": "Supplier invoices",
-    "requests": "Requests: {n}"
+    "cartFull": "A cart can have at most {max} products. Remove some first.",
+    "aiNote": "Names we cannot match by ourselves are sent to an AI service, with the names of similar products."
   },
   "photo": {
     "label": "Product photo",
-    "own": "Your own photo (optional)",
     "choose": "Choose photo",
     "change": "Change photo",
     "clear": "Cancel this photo",

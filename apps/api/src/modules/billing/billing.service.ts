@@ -72,6 +72,7 @@ async function attachLoose(trx: Trx, orderId: string, invoiceId: string) {
   await recalcInvoice(trx, invoiceId);
 }
 
+// C-58: called when the order is delivered
 export async function createInvoice(trx: Trx, actor: Actor, orderId: string) {
   const existing = await invoiceOf(trx, orderId);
   if (existing) {
@@ -109,15 +110,7 @@ export async function createInvoice(trx: Trx, actor: Actor, orderId: string) {
   return inv.id;
 }
 
-// C-58: the invoice is created at the moment the owner chose
-export async function createInvoiceIfMoment(trx: Trx, actor: Actor, orderId: string, moment: 'on_accepted' | 'on_prepared' | 'on_delivered') {
-  const s = await trx.selectFrom('settings').select('invoice_timing').executeTakeFirstOrThrow();
-  // A later moment always has an invoice too, so nothing is left without one
-  const order = ['on_accepted', 'on_prepared', 'on_delivered'];
-  if (order.indexOf(s.invoice_timing) <= order.indexOf(moment)) await createInvoice(trx, actor, orderId);
-}
-
-// A quantity changed after the invoice was created: the invoice follows the order
+// Invoices are made on delivery (C-58). Older orders can have one from before that rule: it follows the order.
 export async function syncInvoice(trx: Trx, orderId: string) {
   const inv = await invoiceOf(trx, orderId);
   if (!inv) return;
@@ -188,7 +181,7 @@ export async function recordOfficePayment(
   return p.id;
 }
 
-// A trip closes when every payment is checked, every signed paper is in, and the cash was handed over (C-27, C-44)
+// A trip closes when every payment is checked and the cash was handed over (C-27, C-44)
 export async function tryCloseTrip(trx: Trx, actor: Actor, tripId: string) {
   const t = await trx.selectFrom('trips').selectAll().where('id', '=', tripId).executeTakeFirstOrThrow();
   if (t.status !== 'finished' || t.cash_received === null) return false;
@@ -199,8 +192,7 @@ export async function tryCloseTrip(trx: Trx, actor: Actor, tripId: string) {
     .where('s.trip_id', '=', tripId)
     .where('p.status', '=', 'waiting')
     .executeTakeFirst();
-  const paper = await trx.selectFrom('trip_stops').select('id').where('trip_id', '=', tripId).where('result', '=', 'delivered').where('signed_paper_received', '=', false).executeTakeFirst();
-  if (waiting || paper) return false;
+  if (waiting) return false;
   await trx.updateTable('trips').set({ status: 'closed', closed_at: new Date() }).where('id', '=', tripId).execute();
   await logActivity(trx, actor, { action: 'trip_closed', entityType: 'trip', entityId: tripId, details: { number: t.trip_number } });
   return true;

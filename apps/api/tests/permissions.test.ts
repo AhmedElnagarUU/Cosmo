@@ -55,9 +55,6 @@ const ACCESS: Record<string, string> = {
   'GET /dosage-forms': 'all',
   'POST /dosage-forms': 'O K',
   'PATCH /dosage-forms/:id': 'O K',
-  'GET /extra-fields': 'O K',
-  'POST /extra-fields': 'O',
-  'PATCH /extra-fields/:id': 'O',
 
   'GET /products': 'all',
   'GET /products/:id': 'all',
@@ -96,8 +93,6 @@ const ACCESS: Record<string, string> = {
   'GET /supplier-returns': 'O K A',
   'GET /supplier-returns/:id': 'O K A',
   'POST /supplier-returns': 'O K',
-  'POST /supplier-returns/:id/approve': 'O',
-  'POST /supplier-returns/:id/reject': 'O',
   'POST /supplier-payments': 'O A',
   'POST /supplier-payments/:id/cancel': 'O A',
 
@@ -131,9 +126,7 @@ const ACCESS: Record<string, string> = {
   'POST /trip-stops/:id/fail': 'O D',
   'POST /trip-stops/:id/payments': 'O D',
   'POST /trip-stops/:id/goods-back': 'O K',
-  'POST /trip-stops/:id/paper-received': 'O M',
   'GET /trip-stops/goods-to-return': 'O K M',
-  'GET /trip-stops/missing-papers': 'O M',
 
   'GET /invoices': 'O A S C',
   'GET /invoices/:id': 'O A S C',
@@ -163,7 +156,6 @@ const ACCESS: Record<string, string> = {
   'POST /shortage-lists/match-image': 'C S O',
   'POST /shortage-lists/confirm': 'C S O',
   'GET /ai/status': 'C O S K',
-  'GET /ai/usage': 'O',
 };
 const LETTER: Record<Who, string> = { owner: 'O', sales: 'S', stock_manager: 'K', delivery_manager: 'M', accountant: 'A', delivery: 'D', customer: 'C' };
 

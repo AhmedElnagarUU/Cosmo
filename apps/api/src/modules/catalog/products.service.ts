@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { normalizeSearch, type CreateProductInput, type Role, type UpdateProductInput } from '@cosmo/shared';
+import { normalizeSearch, toPiasters, type CreateProductInput, type Role, type UpdateProductInput } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
@@ -19,12 +19,16 @@ function searchText(p: { nameAr: string; nameEn: string; barcode: string | null 
   return normalizeSearch([p.nameAr, p.nameEn, p.barcode ?? '', activeIngredient ?? ''].join(' '));
 }
 
-async function checkLists(trx: Trx, input: { brandId: string; categoryId: string; productType: 'medicine' | 'cosmetic'; dosageFormId?: string }) {
-  const brand = await trx.selectFrom('brands').select('id').where('id', '=', input.brandId).where('is_active', '=', true).executeTakeFirst();
-  if (!brand) throw errors.rule({ en: 'Choose an active brand', ar: 'اختر علامة تجارية نشطة' }, { field: 'brandId' });
-  const cat = await trx.selectFrom('categories').select(['id', 'applies_to']).where('id', '=', input.categoryId).where('is_active', '=', true).executeTakeFirst();
-  if (!cat || (cat.applies_to !== 'both' && cat.applies_to !== input.productType)) {
-    throw errors.rule({ en: 'Choose a category for this product type', ar: 'اختر فئة مناسبة لنوع المنتج' }, { field: 'categoryId' });
+async function checkLists(trx: Trx, input: { brandId: string | null; categoryId: string | null; productType: 'medicine' | 'cosmetic'; dosageFormId?: string | null }) {
+  if (input.brandId) {
+    const brand = await trx.selectFrom('brands').select('id').where('id', '=', input.brandId).where('is_active', '=', true).executeTakeFirst();
+    if (!brand) throw errors.rule({ en: 'Choose an active brand', ar: 'اختر علامة تجارية نشطة' }, { field: 'brandId' });
+  }
+  if (input.categoryId) {
+    const cat = await trx.selectFrom('categories').select(['id', 'applies_to']).where('id', '=', input.categoryId).where('is_active', '=', true).executeTakeFirst();
+    if (!cat || (cat.applies_to !== 'both' && cat.applies_to !== input.productType)) {
+      throw errors.rule({ en: 'Choose a category for this product type', ar: 'اختر فئة مناسبة لنوع المنتج' }, { field: 'categoryId' });
+    }
   }
   if (input.dosageFormId) {
     const df = await trx.selectFrom('dosage_forms').select('id').where('id', '=', input.dosageFormId).where('is_active', '=', true).executeTakeFirst();
@@ -39,45 +43,6 @@ async function barcodeIsFree(trx: Trx, barcode: string | null, exceptId?: string
   if (await q.executeTakeFirst()) {
     throw errors.rule({ en: 'Another product has this barcode', ar: 'يوجد منتج آخر بنفس الباركود' }, { field: 'barcode' });
   }
-}
-
-// C-71: values are checked against each field's type. Required fields must be filled on create and edit.
-async function saveExtraValues(
-  trx: Trx,
-  wholesalerId: string,
-  productId: string,
-  productType: 'medicine' | 'cosmetic',
-  values: Record<string, string>,
-) {
-  const fields = await trx
-    .selectFrom('extra_fields')
-    .selectAll()
-    .where('is_active', '=', true)
-    .where('applies_to', 'in', [productType, 'both'])
-    .execute();
-  const problems: Record<string, string> = {};
-  for (const id of Object.keys(values)) {
-    if (!fields.some((f) => f.id === id)) problems[`extraValues.${id}`] = 'unknown_field';
-  }
-  for (const f of fields) {
-    const v = (values[f.id] ?? '').trim();
-    const key = `extraValues.${f.id}`;
-    if (!v) {
-      if (f.is_required) problems[key] = 'required';
-      continue;
-    }
-    if (f.field_type === 'number' && !/^-?\d+(\.\d+)?$/.test(v)) problems[key] = 'invalid_number';
-    if (f.field_type === 'yes_no' && v !== 'yes' && v !== 'no') problems[key] = 'invalid_yes_no';
-    if (f.field_type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems[key] = 'invalid_date';
-    if (f.field_type === 'choice' && !(f.choices as string[]).includes(v)) problems[key] = 'invalid_choice';
-  }
-  if (Object.keys(problems).length > 0) throw errors.validation({ fields: problems });
-
-  await trx.deleteFrom('extra_field_values').where('product_id', '=', productId).execute();
-  const rows = fields
-    .filter((f) => (values[f.id] ?? '').trim())
-    .map((f) => ({ product_id: productId, extra_field_id: f.id, wholesaler_id: wholesalerId, value: values[f.id]!.trim() }));
-  if (rows.length) await trx.insertInto('extra_field_values').values(rows).execute();
 }
 
 // opts.log: false when an import writes one log entry for many products
@@ -148,12 +113,13 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
       })
       .execute();
   }
-  await saveExtraValues(trx, actor.wholesalerId, product.id, input.productType, input.extraValues);
   await trx
     .insertInto('price_history')
     .values([
-      { wholesaler_id: actor.wholesalerId, product_id: product.id, price_type: 'selling', old_price: null, new_price: input.sellingPrice, changed_by: actor.userId },
-      { wholesaler_id: actor.wholesalerId, product_id: product.id, price_type: 'cost', old_price: null, new_price: input.costPrice, changed_by: actor.userId },
+      { wholesaler_id: actor.wholesalerId, product_id: product.id, price_type: 'selling' as const, old_price: null, new_price: input.sellingPrice, changed_by: actor.userId },
+      ...(input.costPrice === null
+        ? []
+        : [{ wholesaler_id: actor.wholesalerId, product_id: product.id, price_type: 'cost' as const, old_price: null, new_price: input.costPrice, changed_by: actor.userId }]),
     ])
     .execute();
   await createStockFor(trx, actor.wholesalerId, product.id, input.trackBatches);
@@ -168,7 +134,6 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
 export async function updateProduct(trx: Trx, actor: Actor, id: string, input: UpdateProductInput, opts: { log?: boolean } = {}) {
   const before = await trx.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst();
   if (!before) throw errors.notFound();
-  if (before.product_type === 'medicine' && !input.medicine) throw errors.validation({ fields: { medicine: 'required' } });
   await checkLists(trx, {
     brandId: input.brandId,
     categoryId: input.categoryId,
@@ -194,7 +159,13 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
     }
   }
 
-  const activeIngredient = before.product_type === 'medicine' ? input.medicine!.activeIngredient : null;
+  // Details that were not sent stay as they are
+  const activeIngredient =
+    before.product_type !== 'medicine'
+      ? null
+      : input.medicine
+        ? input.medicine.activeIngredient
+        : (await trx.selectFrom('medicine_details').select('active_ingredient').where('product_id', '=', id).executeTakeFirst())?.active_ingredient;
   await trx
     .updateTable('products')
     .set({
@@ -213,8 +184,8 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
     .where('id', '=', id)
     .execute();
 
-  if (before.product_type === 'medicine') {
-    const m = input.medicine!;
+  if (before.product_type === 'medicine' && input.medicine) {
+    const m = input.medicine;
     await trx
       .updateTable('medicine_details')
       .set({
@@ -228,7 +199,7 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
       })
       .where('product_id', '=', id)
       .execute();
-  } else if (input.cosmetic) {
+  } else if (before.product_type === 'cosmetic' && input.cosmetic) {
     const c = input.cosmetic;
     await trx
       .updateTable('cosmetic_details')
@@ -241,17 +212,19 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
       .where('product_id', '=', id)
       .execute();
   }
-  await saveExtraValues(trx, actor.wholesalerId, id, before.product_type, input.extraValues);
   if (opts.log !== false) await logActivity(trx, actor, { action: 'product_changed', entityType: 'product', entityId: id, details: { nameEn: input.nameEn } });
 }
+
+// null is "not known", which is not the same as 0
+export const sameMoney = (a: string, b: string | null) => b !== null && toPiasters(a) === toPiasters(b);
 
 // OWN-07: only the owner. New orders use the new price. Old orders keep theirs.
 export async function changePrices(trx: Trx, actor: Actor, id: string, input: { sellingPrice?: string; costPrice?: string }) {
   const p = await trx.selectFrom('products').select(['selling_price', 'cost_price', 'name_en', 'name_ar']).where('id', '=', id).executeTakeFirst();
   if (!p) throw errors.notFound();
-  const changes: Array<{ type: 'selling' | 'cost'; old: string; next: string }> = [];
+  const changes: Array<{ type: 'selling' | 'cost'; old: string | null; next: string }> = [];
   if (input.sellingPrice !== undefined && Number(input.sellingPrice) !== Number(p.selling_price)) changes.push({ type: 'selling', old: p.selling_price, next: input.sellingPrice });
-  if (input.costPrice !== undefined && Number(input.costPrice) !== Number(p.cost_price)) changes.push({ type: 'cost', old: p.cost_price, next: input.costPrice });
+  if (input.costPrice !== undefined && !sameMoney(input.costPrice, p.cost_price)) changes.push({ type: 'cost', old: p.cost_price, next: input.costPrice });
   if (!changes.length) return;
   await trx
     .updateTable('products')
@@ -291,6 +264,9 @@ function offerOut(o: { id: string; offer_type: 'discount' | 'bonus'; discount_pe
   };
 }
 
+// A brand, category, or dosage form that may be empty
+const named = (nameAr: string | null, nameEn: string | null) => (nameAr !== null && nameEn !== null ? { nameAr, nameEn } : null);
+
 export async function listProducts(
   trx: Trx,
   wholesalerId: string,
@@ -301,8 +277,8 @@ export async function listProducts(
   const today = todayIn(w.time_zone);
   let base = trx
     .selectFrom('products as p')
-    .innerJoin('brands as b', 'b.id', 'p.brand_id')
-    .innerJoin('categories as c', 'c.id', 'p.category_id')
+    .leftJoin('brands as b', 'b.id', 'p.brand_id')
+    .leftJoin('categories as c', 'c.id', 'p.category_id')
     .innerJoin('product_stock as s', 's.product_id', 'p.id')
     .leftJoin('medicine_details as m', 'm.product_id', 'p.id');
   // Customers see only active products (C-56)
@@ -344,8 +320,8 @@ export async function listProducts(
         nameAr: r.name_ar,
         nameEn: r.name_en,
         barcode: r.barcode,
-        brand: { nameAr: r.brand_ar, nameEn: r.brand_en },
-        category: { nameAr: r.category_ar, nameEn: r.category_en },
+        brand: named(r.brand_ar, r.brand_en),
+        category: named(r.category_ar, r.category_en),
         unit: r.unit,
         packSize: r.pack_size,
         strength: r.strength,
@@ -368,8 +344,8 @@ export async function listProducts(
 export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer, id: string) {
   const p = await trx
     .selectFrom('products as p')
-    .innerJoin('brands as b', 'b.id', 'p.brand_id')
-    .innerJoin('categories as c', 'c.id', 'p.category_id')
+    .leftJoin('brands as b', 'b.id', 'p.brand_id')
+    .leftJoin('categories as c', 'c.id', 'p.category_id')
     .innerJoin('product_stock as s', 's.product_id', 'p.id')
     .selectAll('p')
     .select(['b.name_ar as brand_ar', 'b.name_en as brand_en', 'c.name_ar as category_ar', 'c.name_en as category_en', 's.on_hand_sellable', 's.reserved', 's.held'])
@@ -381,23 +357,13 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
     p.product_type === 'medicine'
       ? await trx
           .selectFrom('medicine_details as m')
-          .innerJoin('dosage_forms as d', 'd.id', 'm.dosage_form_id')
+          .leftJoin('dosage_forms as d', 'd.id', 'm.dosage_form_id')
           .selectAll('m')
           .select(['d.name_ar as form_ar', 'd.name_en as form_en'])
           .where('m.product_id', '=', id)
           .executeTakeFirst()
       : undefined;
   const cosmetic = p.product_type === 'cosmetic' ? await trx.selectFrom('cosmetic_details').selectAll().where('product_id', '=', id).executeTakeFirst() : undefined;
-
-  let extraQ = trx
-    .selectFrom('extra_field_values as v')
-    .innerJoin('extra_fields as f', 'f.id', 'v.extra_field_id')
-    .select(['f.id', 'f.name_ar', 'f.name_en', 'f.field_type', 'v.value'])
-    .where('v.product_id', '=', id)
-    .where('f.is_active', '=', true)
-    .orderBy('f.sort_order');
-  if (viewer.kind === 'customer') extraQ = extraQ.where('f.shown_to_customers', '=', true);
-  const extras = await extraQ.execute();
 
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', wholesalerId).executeTakeFirstOrThrow();
   const today = todayIn(w.time_zone);
@@ -415,8 +381,8 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
     barcode: p.barcode,
     brandId: p.brand_id,
     categoryId: p.category_id,
-    brand: { nameAr: p.brand_ar, nameEn: p.brand_en },
-    category: { nameAr: p.category_ar, nameEn: p.category_en },
+    brand: named(p.brand_ar, p.brand_en),
+    category: named(p.category_ar, p.category_en),
     unit: p.unit,
     packSize: p.pack_size,
     sellingPrice: p.selling_price,
@@ -430,7 +396,7 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
           activeIngredient: medicine.active_ingredient,
           strength: medicine.strength,
           dosageFormId: medicine.dosage_form_id,
-          dosageForm: { nameAr: medicine.form_ar, nameEn: medicine.form_en },
+          dosageForm: named(medicine.form_ar, medicine.form_en),
           storage: medicine.storage,
           publicPrice: medicine.public_price,
           registrationNumber: viewer.kind === 'employee' ? medicine.registration_number : undefined,
@@ -445,8 +411,6 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
           periodAfterOpeningMonths: cosmetic.period_after_opening_months,
         }
       : null,
-    extraValues: Object.fromEntries(extras.map((e) => [e.id, e.value])),
-    extraFields: extras.map((e) => ({ id: e.id, nameAr: e.name_ar, nameEn: e.name_en, fieldType: e.field_type, value: e.value })),
     inStock: available > 0,
     ...(showNumbers && { stock: { onHand: p.on_hand_sellable, reserved: p.reserved, held: p.held, available } }),
     offer: current ? offerOut(current) : null,

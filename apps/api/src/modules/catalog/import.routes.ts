@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { sql } from 'kysely';
-import { IMPORT_FIELDS, extraKey, importRequestSchema, normalizeSearch, type ImportReport, type ProductExport } from '@cosmo/shared';
+import { IMPORT_FIELDS, importRequestSchema, normalizeSearch, type ImportReport, type ProductExport } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { requireRoles } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
@@ -87,8 +87,8 @@ export function productSheetRoutes(): Router {
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx): Promise<ProductExport> => {
       let q = trx
         .selectFrom('products as p')
-        .innerJoin('brands as b', 'b.id', 'p.brand_id')
-        .innerJoin('categories as c', 'c.id', 'p.category_id')
+        .leftJoin('brands as b', 'b.id', 'p.brand_id')
+        .leftJoin('categories as c', 'c.id', 'p.category_id')
         .leftJoin('medicine_details as m', 'm.product_id', 'p.id')
         .leftJoin('dosage_forms as d', 'd.id', 'm.dosage_form_id')
         .leftJoin('cosmetic_details as k', 'k.product_id', 'p.id');
@@ -112,42 +112,19 @@ export function productSheetRoutes(): Router {
         .limit(EXPORT_MAX_ROWS)
         .execute();
 
-      const fields = await trx
-        .selectFrom('extra_fields')
-        .select(['id', 'name_en', 'name_ar'])
-        .where('is_active', '=', true)
-        .orderBy('sort_order')
-        .orderBy('created_at')
-        .execute();
-      const values = rows.length
-        ? await trx
-            .selectFrom('extra_field_values as v')
-            .innerJoin('extra_fields as f', 'f.id', 'v.extra_field_id')
-            .select(['v.product_id', 'v.extra_field_id', 'v.value'])
-            .where('f.is_active', '=', true)
-            .execute()
-        : [];
-      const byProduct = new Map<string, Record<string, string>>();
-      for (const v of values) {
-        const m = byProduct.get(v.product_id) ?? {};
-        m[extraKey(v.extra_field_id)] = v.value;
-        byProduct.set(v.product_id, m);
-      }
-
       const yesNo = (b: boolean | null) => (b === null ? '' : b ? 'yes' : 'no');
       return {
-        extraFields: fields.map((f) => ({ id: f.id, nameEn: f.name_en, nameAr: f.name_ar })),
         rows: rows.map((p) => {
           const cells: Record<string, string> = {
             productType: p.product_type,
             nameAr: p.name_ar,
             nameEn: p.name_en,
             barcode: p.barcode ?? '',
-            brand: p.brand,
-            category: p.category,
-            unit: p.unit,
-            packSize: p.pack_size,
-            costPrice: p.cost_price,
+            brand: p.brand ?? '',
+            category: p.category ?? '',
+            unit: p.unit ?? '',
+            packSize: p.pack_size ?? '',
+            costPrice: p.cost_price ?? '',
             sellingPrice: p.selling_price,
             description: p.description ?? '',
             trackBatches: yesNo(p.track_batches),
@@ -163,10 +140,9 @@ export function productSheetRoutes(): Router {
             suitableFor: p.suitable_for ?? '',
             periodAfterOpening: p.period_after_opening_months === null ? '' : String(p.period_after_opening_months),
           };
-          // Every column of the template, in order, then the extra fields
+          // Every column of the template, in order
           const out: Record<string, string> = {};
           for (const f of IMPORT_FIELDS) out[f.key] = cells[f.key] ?? '';
-          for (const f of fields) out[extraKey(f.id)] = byProduct.get(p.id)?.[extraKey(f.id)] ?? '';
           return out;
         }),
       };
