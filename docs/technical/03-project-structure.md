@@ -116,12 +116,12 @@ Each business area is one **module**. Each module is built in the phase shown.
 | auth | Login, logout, passwords | 1 |
 | settings | Settings, working hours, closed days | 1 |
 | people | Employees, roles, customers | 1 |
-| catalog | Products, lists, extra fields, offers, search | 2 |
+| catalog | Products, lists, offers, search | 2 |
 | stock | Batches, stock summaries, movements, adjustments | 2 |
 | suppliers | Suppliers, receipts, supplier returns, supplier payments | 3 |
 | orders | Placing, accepting, changing, cancelling | 4 |
 | preparation | Batch recommendation, picking, confirming | 5 |
-| delivery | Trips, stops, signed papers, cash handover | 6 |
+| delivery | Trips, stops, cash handover | 6 |
 | billing | Invoices, payments, statements | 7 |
 | returns | Customer returns and refunds | 8 |
 | reports | Dashboard, activity screen, reports | 9 |

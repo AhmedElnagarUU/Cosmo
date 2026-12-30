@@ -48,8 +48,8 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 
 | Flow | Server tests (`apps/api/tests`) | Other tests |
 |---|---|---|
-| Login, employees, customers, settings | `foundation` | `e2e/login` |
-| Products, offers, stock | `catalog` | |
+| Login, employees, customers, settings | `foundation` | `e2e/login`, `e2e/simple`, `web/working-hours` |
+| Products, offers, stock | `catalog`, `simple-product` | `e2e/simple` |
 | Import and export | `import` | `shared/product-import`, `web/product-sheet` |
 | Photos and storage | `images`, `storage` | `e2e/platform` |
 | Receiving, supplier payments and returns | `suppliers` | |

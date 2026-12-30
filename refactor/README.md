@@ -1,14 +1,14 @@
 # Refactor list
 
-Things to change later. Nothing here is done yet. No code changes until the owner of the project says to start.
+Items 1 and 3 were done in phase 1 (2026-12-30). The others wait until the owner of the project says to start.
 
 The full plan, with the order of work and the questions to answer, is in [refactor.md](refactor.md). It includes these four changes.
 
 | # | Change | Status |
 |---|---|---|
-| 1 | Remove extra fields (C-71, OWN-15) | Not started |
+| 1 | Remove extra fields (C-71, OWN-15) | Done. The saved values were deleted |
 | 2 | Lock the owner role: one owner, never edited or removed (C-22, OWN-01) | Not started |
-| 3 | Remove the "AI help" part from the wholesaler's settings (C-95, OWN-16) | Not started |
+| 3 | Remove the "AI help" part from the wholesaler's settings (C-95, OWN-16) | Done |
 | 4 | Show a small number on "Orders": how many orders wait for approval (OWN-09) | Not started |
 
 ## 1. Remove extra fields

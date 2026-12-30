@@ -26,7 +26,7 @@ As an accountant, I want to see the cash each delivery person should hand over, 
 - For each finished trip, I see the total cash the delivery person recorded.
 - I enter the cash I actually received.
 - A difference is highlighted and needs a note.
-- The trip closes when every payment in it is confirmed or rejected, and the delivery manager has every signed paper (C-44).
+- The trip closes when every payment in it is confirmed or rejected and the cash is handed over (C-44).
 
 ### ACC-04 Record a payment directly
 As an accountant, I want to record a payment a customer made to the office, so that credit customers and bank transfers are covered.

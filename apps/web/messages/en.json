@@ -329,7 +329,8 @@
     "minimumOff": "Off",
     "minimumHelp": "A customer cannot send an order below this amount.",
     "minimumAmount": "Amount (EGP)",
-    "switchOff": "Switch off"
+    "switchOff": "Switch off",
+    "everyDay": "Every day"
   },
   "resets": {
     "title": "Password requests",

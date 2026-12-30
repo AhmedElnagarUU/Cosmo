@@ -83,14 +83,14 @@ flowchart TD
 
 - One real wholesaler runs its daily orders in Cosmo for two weeks.
 - At the end, stock in Cosmo matches the shelf, and balances match the accountant's.
-- If AI is on: at least 9 of 10 rows of real shortage lists are found or offered correctly.
+- If AI is used: at least 9 of 10 rows of real shortage lists are found or offered correctly.
 
 ## Still open
 
 | Question | ID |
 |---|---|
 | Where the app is hosted | [Release checklist](RELEASE-CHECKLIST.md) |
-| Which AI model, the monthly limit, and real samples to test with | A-32, A-33, O-11, O-12 |
+| Which AI model, and real samples to test with | A-32, A-33, O-12 |
 | Details of product photos | A-34 to A-38 |
 
 ## What we are not building in the first version
@@ -143,5 +143,5 @@ flowchart TD
 | Supplier return | Goods the wholesaler sends back to a supplier, with a reason |
 | Shortage list | A pharmacy's list of products that ran out (النواقص), used to order again |
 | LLM | A language model, such as Claude, that can read text and images. In Cosmo it only suggests; a person confirms |
-| Signed paper | The delivery paper the customer signs as proof of delivery. It is kept outside the app |
+| Signed paper | The delivery paper the customer signs as proof of delivery. It is kept outside the app (C-44) |
 | Balance | What a customer owes the wholesaler, or what the wholesaler owes a supplier |

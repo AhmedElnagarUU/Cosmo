@@ -43,7 +43,7 @@ flowchart TD
     B -- No --> M{This customer confirmed<br/>this name before?}
     M -- Yes --> OK
     M -- No --> S[Code searches the catalog<br/>for the 10 closest products]
-    S --> L{AI switched on<br/>and under the monthly limit?}
+    S --> L{AI available<br/>and under the monthly limit?}
     L -- No --> Q[Shown with the search results<br/>the person chooses]
     L -- Yes --> AI[LLM picks one of the 10, or none,<br/>with a confidence level]
     AI --> V{Code: is the answer<br/>one of the 10 offered?}
@@ -74,7 +74,7 @@ sequenceDiagram
         B->>L: The photo
         L-->>B: Names and quantities, checked by code
     end
-    opt Rows still unmatched, and AI is on
+    opt Rows still unmatched, and AI is available
         B->>B: Find up to 10 catalog candidates per row
         B->>L: Rows and candidates only, no prices or customer data
         L-->>B: For each row: one candidate id, or none, and confidence
@@ -176,7 +176,7 @@ The marks are in two levels, always in words: **Fix** (missing or wrong, the rec
 | One photo or PDF for each read, up to 6 MB. Photos are made smaller on the device first. Another page adds its lines | C-103 |
 | The filled form stays in the browser tab, so a refresh does not lose it. It is removed after confirming | C-103 |
 | One name used for two products on the same invoice is not remembered | C-97 |
-| When AI is off, over the limit, or fails, the page says why, and typing the receipt works as before | C-95 |
+| When AI is not available, over the limit, or fails, the page says why, and typing the receipt works as before | C-95 |
 
 ---
 
@@ -184,8 +184,9 @@ The marks are in two levels, always in words: **Fix** (missing or wrong, the rec
 
 | Rule | Why |
 |---|---|
-| The owner switches AI on or off in the settings. It is off by default | The wholesaler chooses whether data goes to an outside service |
-| A monthly cost limit per wholesaler. When it is reached, the app works without the LLM until next month | No surprise bills |
+| AI is on when the server has a key. The wholesaler has no switch, limit, or cost screen | It is a small helper, and the platform owner pays for it |
+| The page says that a photo, an invoice, or an unclear product name is sent to an outside AI service | People know before they send it |
+| A fixed limit of 5 US dollars a month per wholesaler. When it is reached, the app works without the LLM until next month | No surprise bills |
 | Only what is needed is sent: row text, candidate product names, invoice pages. Never customer names, balances, or selling prices | Privacy |
 | If the LLM service is down or slow, the feature still works without it, with more rows to fix by hand | The app never depends on the LLM |
 | Every LLM request is logged: feature, size, cost, result. No file contents | To see cost and accuracy |
@@ -195,5 +196,4 @@ The marks are in two levels, always in words: **Fix** (missing or wrong, the rec
 
 - **A-32** — Which model: test Claude Haiku 5.5 (cheaper) and Claude Opus 5.5 (stronger) on real samples, and choose by measured accuracy and cost.
 - **A-33** — Both steps of the shortage list were built together. Still to do: measure on real sheets how many rows need the LLM.
-- **O-11** — How much the monthly cost limit is. 5 US dollars is only a starting value; each owner can change it from 1 to 100.
 - **O-12** — Real sample sheets, photos, and supplier invoices, with private details removed, to test with.

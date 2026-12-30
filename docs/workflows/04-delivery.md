@@ -9,7 +9,7 @@ stateDiagram-v2
     [*] --> Planned: Delivery manager creates the trip and assigns a delivery person
     Planned --> InProgress: Delivery person starts the trip
     InProgress --> Finished: Every stop has a result
-    Finished --> Closed: Every payment is checked and every signed paper is received
+    Finished --> Closed: Cash is handed over and every payment is checked
     Planned --> [*]: Delivery manager deletes the trip
     Closed --> [*]
 ```
@@ -32,16 +32,7 @@ If the customer refuses some items, the stop is still Delivered. The refused ite
 
 ## Proof of delivery (C-44)
 
-```mermaid
-flowchart LR
-    A[Customer signs<br/>the delivery paper] --> B[Delivery person marks<br/>the stop as delivered]
-    B --> C[Delivery person brings<br/>the paper back]
-    C --> D{Delivery manager<br/>has the paper?}
-    D -- Yes --> E[Marks signed paper received]
-    D -- No --> F[Order stays on the missing papers list<br/>Owner gets an alert]
-```
-
-The paper is not photographed or uploaded. The wholesaler keeps it in their own way. The app only records that the delivery manager received it.
+The customer signs the delivery paper, and the wholesaler keeps it in their own way. The app does not follow it.
 
 ## Planning a trip
 
@@ -90,8 +81,6 @@ sequenceDiagram
     end
     D->>K: Bring back goods from failed stops and refused items
     K->>S: Confirm the goods are back and their condition
-    D->>M: Hand over the signed papers
-    M->>S: Mark signed paper received for each order
     D->>A: Hand over cash
     A->>S: Confirm or reject each payment
     S->>S: Close the trip
@@ -112,8 +101,8 @@ sequenceDiagram
 | A payment recorded by the delivery person waits for the accountant. It does not count as paid yet | C-27 |
 | A credit order has nothing to collect at the door | C-26 |
 | Items refused at the door become a return with a reason. The customer pays only for what they kept | C-47 |
-| A delivered order needs a signed paper. The delivery manager confirms it arrived | C-44 |
-| A trip closes only when every payment is checked and every signed paper is received | C-27, C-44 |
+| The customer signs a paper. The app does not follow it | C-44 |
+| A trip closes when its cash is handed over and every payment is checked | C-27, C-44 |
 | The delivery person can change the order of stops during the trip. The change is recorded | C-81 |
 | No GPS, no live tracking, no automatic route | |
 

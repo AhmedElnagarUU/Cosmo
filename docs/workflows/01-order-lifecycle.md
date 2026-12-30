@@ -178,7 +178,7 @@ flowchart TD
 
 A cancellation by an employee or the owner needs a reason. The customer gets a notification with the reason, and the owner gets an alert (C-30, C-35).
 
-If an invoice already exists when an order is cancelled, the invoice is cancelled too. This can only happen when invoice timing is set to "on accepted" or "on prepared" (C-58).
+An order has no invoice before it is delivered (C-58). Only an old order from before this rule can have one, and then the invoice is cancelled too.
 
 ## Orders that wait too long (C-35)
 

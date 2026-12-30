@@ -65,7 +65,7 @@ A uuid is a random identifier that is safe to create anywhere, even on a deliver
 
 ### 4. Nothing important is deleted
 
-Products, customers, employees, suppliers, and extra fields are switched off with `is_active = false`. Payments and returns are cancelled with a reason. The row stays, so the history always explains itself (C-10).
+Products, customers, employees, and suppliers are switched off with `is_active = false`. Payments and returns are cancelled with a reason. The row stays, so the history always explains itself (C-10).
 
 ### 5. Stock is a ledger, with summaries kept next to it (C-09)
 
@@ -107,7 +107,6 @@ erDiagram
 
     PRODUCTS ||--o| MEDICINE_DETAILS : "has if medicine"
     PRODUCTS ||--o| COSMETIC_DETAILS : "has if cosmetic"
-    PRODUCTS ||--o{ EXTRA_FIELD_VALUES : has
     PRODUCTS ||--o{ OFFERS : has
     PRODUCTS ||--|| PRODUCT_STOCK : "has summary"
     PRODUCTS ||--o{ BATCHES : "is stocked as"
@@ -165,12 +164,7 @@ erDiagram
     }
     SETTINGS {
         uuid wholesaler_id PK, FK
-        int default_credit_days "starts at 30"
-        enum invoice_timing "on_accepted, on_prepared, on_delivered"
-        int near_expiry_months "starts at 6"
-        bool supplier_return_approval "starts off"
         numeric minimum_order_value "empty means off"
-        int max_extra_fields "starts at 20"
     }
     WORKING_HOURS {
         uuid id PK
@@ -305,7 +299,7 @@ erDiagram
         text name_ar
         text name_en
         text barcode "unique per wholesaler when filled"
-        uuid brand_id FK
+        uuid brand_id FK "empty means not known, also the next four"
         uuid category_id FK
         text unit
         text pack_size
@@ -337,24 +331,6 @@ erDiagram
         text suitable_for
         int period_after_opening_months
     }
-    EXTRA_FIELDS {
-        uuid id PK
-        uuid wholesaler_id FK
-        text name_ar
-        text name_en
-        enum field_type "text, number, yes_no, date, choice"
-        jsonb choices "list for choice type"
-        enum applies_to "medicine, cosmetic, both"
-        bool is_required
-        bool shown_to_customers
-        bool is_active
-        int sort_order
-    }
-    EXTRA_FIELD_VALUES {
-        uuid product_id PK, FK
-        uuid extra_field_id PK, FK
-        text value
-    }
     PRICE_HISTORY {
         uuid id PK
         uuid product_id FK
@@ -383,19 +359,15 @@ erDiagram
     PRODUCTS ||--o| MEDICINE_DETAILS : "has if medicine"
     PRODUCTS ||--o| COSMETIC_DETAILS : "has if cosmetic"
     DOSAGE_FORMS ||--o{ MEDICINE_DETAILS : describes
-    EXTRA_FIELDS ||--o{ EXTRA_FIELD_VALUES : "is filled by"
-    PRODUCTS ||--o{ EXTRA_FIELD_VALUES : has
     PRODUCTS ||--o{ PRICE_HISTORY : "changed price"
     PRODUCTS ||--o{ OFFERS : has
 ```
 
 **categories, brands, dosage_forms** — The lists that the owner and stock manager manage (C-74). Products choose from them, so "Panadol" and "panadol " never become two brands.
 
-**products** — The fields every product has (C-66). Each shade or size is its own row (C-67).
+**products** — The fields every product has. Most can be empty (C-66). Each shade or size is its own row (C-67).
 
-**medicine_details** and **cosmetic_details** — The extra fields per product type, in their own tables. A medicine has one `medicine_details` row and no `cosmetic_details` row. This keeps the `products` table short and clear, without many empty columns. A product with `storage = fridge` shows the "keep cold" mark (C-68).
-
-**extra_fields** and **extra_field_values** — The fields the owner adds (C-71). `extra_fields` describes the field. `extra_field_values` holds one value per product per field. The value is saved as text and checked against `field_type` by the app. The limit of 20 is in `settings.max_extra_fields`.
+**medicine_details** and **cosmetic_details** — The fields per product type, in their own tables. All can be empty. A medicine has one `medicine_details` row and no `cosmetic_details` row. This keeps the `products` table short and clear, without many empty columns. A product with `storage = fridge` shows the "keep cold" mark (C-68).
 
 **price_history** — Every change of selling price or cost price, with who and when (OWN-07, C-75).
 
@@ -418,7 +390,7 @@ erDiagram
         int qty_sellable
         int qty_damaged
         int qty_expired
-        int qty_held "waiting for a supplier return approval"
+        int qty_held "not used since C-65 changed"
         timestamptz created_at
     }
     PRODUCT_STOCK {
@@ -599,7 +571,7 @@ erDiagram
 
 **receipts** and **receipt_lines** — Goods and the supplier's invoice, recorded in one step (C-43). A receipt is a draft while the stock manager types it. Confirming it adds stock and creates movements in one transaction. A confirmed receipt cannot be edited (C-09).
 
-**supplier_returns** and **supplier_return_lines** — Goods sent back (C-42). `stock_state` says whether the units come from sellable, damaged, or expired stock. When owner approval is on, the status is `waiting_for_owner` and the units are moved to `qty_held` until the owner decides (C-65).
+**supplier_returns** and **supplier_return_lines** — Goods sent back (C-42). `stock_state` says whether the units come from sellable, damaged, or expired stock. A new return is always `confirmed`. The other statuses are only in old rows (C-65).
 
 **document_counters** — Gives readable numbers per wholesaler and year, such as `REC-2026-00001` for receipts and `SRT-2026-00001` for supplier returns. The row is locked while a number is taken, so numbers never repeat.
 
@@ -746,22 +718,18 @@ erDiagram
         text failure_note
         timestamptz result_at
         bool goods_back_confirmed "after a failed stop"
-        bool signed_paper_received
-        uuid paper_received_by FK
-        timestamptz paper_received_at
         text idempotency_key UK
     }
 
     TRIPS ||--|{ TRIP_STOPS : includes
 ```
 
-**trips** — One delivery person's outing (C-20, C-28). The cash columns support the cash handover to the accountant (ACC-03). A trip becomes `closed` only when every payment is checked and every signed paper is received (C-44).
+**trips** — One delivery person's outing (C-20, C-28). The cash columns support the cash handover to the accountant (ACC-03). A trip becomes `closed` when its cash is handed over and every payment is checked (C-44).
 
 **trip_stops** — One order inside a trip.
 
 - `stop_position` is the order of visits. The delivery person can change it, and the change goes to the activity log (C-81).
 - `result` has only three values. "Partially delivered" no longer exists (C-47). Refused items become a customer return.
-- `signed_paper_received` is the check the delivery manager ticks (C-44). Nothing is uploaded.
 - An order can be in only one active trip. The database enforces this with a unique rule on `order_id` for stops whose trip is not finished.
 
 ---
@@ -1108,7 +1076,7 @@ An **index** is like the index at the back of a book. It lets the database find 
 | Area | Tables |
 |---|---|
 | 1. Wholesaler, settings, and people | wholesalers, settings, working_hours, closed_days, users, employees, employee_roles, customers, password_reset_requests, sessions |
-| 2. Product catalog | categories, brands, dosage_forms, products, medicine_details, cosmetic_details, extra_fields, extra_field_values, price_history, offers |
+| 2. Product catalog | categories, brands, dosage_forms, products, medicine_details, cosmetic_details, price_history, offers |
 | 3. Stock | batches, product_stock, stock_movements |
 | 4. Suppliers | suppliers, receipts, receipt_lines, supplier_returns, supplier_return_lines, supplier_payments, document_counters |
 | 5. Orders | orders, order_lines, order_line_changes, order_status_history, picks |
@@ -1161,7 +1129,7 @@ erDiagram
 ```
 
 - **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
-- **ai_requests** — One row per LLM request, for the monthly cost limit and the owner's usage screen (C-95). It never stores file contents or the rows sent.
+- **ai_requests** — One row per LLM request, for the monthly cost limit (C-95). It never stores file contents or the rows sent.
 - **settings** has two more columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd` (5 at the start, from 1 to 100).
 
 ## What comes after this

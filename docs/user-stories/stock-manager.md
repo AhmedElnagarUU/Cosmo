@@ -50,7 +50,6 @@ As a stock manager, I want to accept an order, so that it can be prepared.
 
 - One tap accepts the order (C-24).
 - The accepted order moves to my preparation list.
-- If invoice timing is "on accepted", the invoice is created now (C-58).
 
 ### STK-18 Accept an order with a smaller quantity
 As a stock manager, I want to reduce a quantity or remove a product before I accept, so that I do not have to reject a whole order because of one product.
@@ -117,7 +116,6 @@ As a stock manager, I want to confirm that the order is packed, so that it can b
 - I can confirm only when every product has a batch and a quantity.
 - One confirmation moves the order to Ready.
 - The delivery manager now sees the order (C-28).
-- If invoice timing is "on prepared", the invoice is created now (C-58).
 
 ## After delivery
 
@@ -166,7 +164,7 @@ As a stock manager, I want to record goods we send back to a supplier, so that t
 - I must choose a reason: expired, close to expiry, damaged, wrong product, or other.
 - I cannot return more than the on-hand quantity of the batch that is not reserved.
 - When I confirm, on-hand stock decreases and the amount owed to the supplier decreases.
-- If the owner has switched on approval, my return waits for the owner first. If the owner rejects it, I see the reason and nothing changes (C-65).
+- I need no approval. The owner gets an alert (C-65).
 - A confirmed supplier return cannot be edited (C-09).
 
 ### STK-17 Cancel an order

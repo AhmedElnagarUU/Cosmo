@@ -261,7 +261,7 @@ export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: 
   });
 }
 
-// ---------- Supplier returns (C-42, C-65, STK-19, OWN-14) ----------
+// ---------- Supplier returns (C-42, C-65, STK-19) ----------
 
 export async function loadSupplierReturn(trx: Trx, id: string) {
   const r = await trx

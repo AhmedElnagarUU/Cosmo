@@ -143,8 +143,8 @@ Planned for later, not in the first version: `POST /auth/reset-code` and `POST /
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /settings | O | Reads all settings | OWN-02 |
-| PATCH | /settings | O | Changes one or more settings (C-40) | OWN-02 |
+| GET | /settings | O | Reads the minimum order value | OWN-02 |
+| PATCH | /settings | O | Changes the minimum order value (C-40) | OWN-02 |
 | GET | /settings/working-hours | Everyone | The week's open days and times | CUS-14 |
 | PUT | /settings/working-hours | O | Saves the whole week (C-37) | OWN-02 |
 | GET | /settings/closed-days | O | The closed days, newest first | OWN-02 |
@@ -185,8 +185,8 @@ Built in phase 2.
 | POST | /categories, /brands, /dosage-forms | O, K | Adds an item to a list (C-74) | |
 | PATCH | /categories/{id}, /brands/{id}, /dosage-forms/{id} | O, K | Renames or switches off an item | |
 | GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
-| GET | /products/{id} | Everyone | One product with its type fields, extra fields, and active offer. What is shown depends on the role | CUS-04 |
-| POST | /products | O, K | Creates a product with its type fields and extra fields (C-66, C-71) | OWN-06 |
+| GET | /products/{id} | Everyone | One product with its type fields and active offer. What is shown depends on the role | CUS-04 |
+| POST | /products | O, K | Creates a product. Only the two names and the selling price are required (C-66) | OWN-06 |
 | POST | /products/import/preview | O, K | Checks every row of an import file and lists the problems. Saves nothing | |
 | POST | /products/import | O, K | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
 | GET | /products/export | O, K | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
@@ -199,9 +199,6 @@ Built in phase 2.
 | GET | /product-suggestions?q= | O, K | Names and photos the platform offers. `POST /products` accepts the chosen one as `suggestionId` (C-106) | |
 | GET | /media/{path} | Everyone | Local development only: serves saved photos. In staging and production photos come from R2 (C-104) | |
 | GET | /products/{id}/price-history | O, K, A | Every change of selling and cost price | OWN-07 |
-| GET | /extra-fields | O, K | The owner's extra fields | OWN-15 |
-| POST | /extra-fields | O | Adds an extra field. Refused above the limit of 20 (C-71) | OWN-15 |
-| PATCH | /extra-fields/{id} | O | Changes or switches off an extra field | OWN-15 |
 | GET | /offers | Everyone | Active offers. Employees also see planned and ended ones | CUS-04 |
 | POST | /offers | O | Creates a discount or bonus offer. Refused if the product already has an active offer (C-41) | OWN-13 |
 | POST | /offers/{id}/stop | O | Ends an offer now | OWN-13 |
@@ -230,9 +227,7 @@ Built in phase 3.
 | POST | /receipts/{id}/read-invoice | O, K | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
 | POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
 | GET | /receipts | O, K, A | Lists receipts | |
-| POST | /supplier-returns | O, K | Records a supplier return with its lines and reason. If approval is on, the stock is held and the owner is asked. If it is off, it is confirmed at once and the owner gets an alert (C-65) | STK-19 |
-| POST | /supplier-returns/{id}/approve | O | Approves and confirms it | OWN-14 |
-| POST | /supplier-returns/{id}/reject | O | Rejects it with a reason. The held stock goes back | OWN-14 |
+| POST | /supplier-returns | O, K | Records a supplier return with its lines and reason. It is confirmed at once and the owner gets an alert (C-65) | STK-19 |
 | GET | /supplier-returns | O, K, A | Lists supplier returns | |
 | POST | /supplier-payments | O, A | Records a payment to a supplier | ACC-09 |
 | POST | /supplier-payments/{id}/cancel | O, A | Cancels a wrong payment, with a reason | |
@@ -348,13 +343,11 @@ Built in phase 6.
 | POST | /trip-stops/{id}/payments | D | Records the payment collected, waiting for the accountant (C-27) | DEL-05 |
 | POST | /trip-stops/{id}/fail | D | Reports a failed delivery with a reason (C-21) | DEL-06 |
 | POST | /trip-stops/{id}/goods-back | O, K | Confirms the goods from a failed stop or refused items are back (C-61) | STK-12 |
-| POST | /trip-stops/{id}/paper-received | O, M | Ticks "signed paper received" (C-44) | DM-06 |
-| GET | /trip-stops/missing-papers | O, M | Delivered orders without a signed paper | DM-06 |
 | POST | /trips/{id}/cash-handover | O, A | Records the cash received from the delivery person, with a note if it differs | ACC-03 |
 
 ## 10. Invoices and payments
 
-Built in phase 7. Invoices are not created by a request. The backend creates them inside the accept, confirm-preparation, or deliver request, depending on the invoice timing setting (C-58).
+Built in phase 7. Invoices are not created by a request. The backend creates them inside the deliver request (C-58).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
@@ -393,7 +386,7 @@ Built in phase 9. Notifications are used from phase 1.
 | GET | /dashboard | Employees | The numbers for the home screen. Each role sees only its part | OWN-09 |
 | GET | /activity | O | The activity screen, filtered by employee, date, and type (C-30) | OWN-10 |
 | GET | /reports/sales | O | Sales by period, product, or customer | OWN-12 |
-| GET | /reports/stock-value | O, K | Current stock value | OWN-12 |
+| GET | /reports/stock-value | O, K | Current stock value, and how many products have no cost price | OWN-12 |
 | GET | /reports/customer-balances | O, A | Balances, with overdue amounts shown separately | OWN-12 |
 | GET | /reports/supplier-balances | O, A | What is owed to each supplier | OWN-12 |
 | GET | /reports/near-expiry | O, K | Stock close to expiry | OWN-12 |
@@ -441,18 +434,16 @@ Built in phase 11. See [AI assistance](../workflows/11-ai-assistance.md).
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | POST | /shortage-lists/match | C, S | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
-| POST | /shortage-lists/match-image | C, S | The same for a photo. When AI is off, not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-image | C, S | The same for a photo. When AI is not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
 | POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
 | GET | /ai/status | C, S, K | Whether AI can help now, and why not. No cost | CUS-17 |
-| GET | /ai/usage | O | This month's number of requests and cost per feature, the limit, and whether the server has a key | OWN-16 |
 
 - S must send `customerId`. For C it always comes from the session.
 - No answer has a price or a stock number. None of these requests creates an order.
 - Pasted text is read on the device and sent to `/shortage-lists/match` as rows.
-- When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `off`, `not_configured`, `over_limit`, or `failed`. The rows still come back.
+- When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `not_configured`, `over_limit`, or `failed`. The rows still come back.
 - The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the role check.
 - Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos in 10 minutes.
-- The AI switch and monthly limit are `aiEnabled` and `aiMonthlyLimitUsd` in `PATCH /settings`.
 
 Reading a supplier's invoice (`/receipts/{id}/read-invoice`) is with the other receipt requests: see [Suppliers](#6-suppliers).
 

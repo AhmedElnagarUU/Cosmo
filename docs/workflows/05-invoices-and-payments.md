@@ -22,25 +22,11 @@ flowchart TD
 | Who records it | Delivery person, then the accountant confirms | Accountant |
 | Due date | The delivery day | Invoice date plus the customer's credit period (C-36) |
 
-The credit period is set per customer. The default is one month, and the owner can change the default and each customer's period, for example to 15 days (C-26).
+The credit period is set per customer. It starts at 30 days, and the owner can change it for each customer, for example to 15 days (C-26).
 
 ## When the invoice is created (C-58)
 
-The owner chooses one of three moments in the settings. The default is "on delivered".
-
-```mermaid
-flowchart TD
-    S{Invoice timing setting}
-    S -- On accepted --> A[Invoice is created when the stock manager accepts the order<br/>Amount is what was ordered]
-    S -- On prepared --> B[Invoice is created when preparation is confirmed<br/>Amount is what was prepared]
-    S -- On delivered, default --> C[Invoice is created when delivery is confirmed<br/>Amount is what was delivered]
-```
-
-| Timing | Good | Bad |
-|---|---|---|
-| On accepted | The customer sees the amount early | Any change later (short stock, cancellation, failed delivery) means the invoice must be corrected or cancelled |
-| On prepared | The invoice can be printed and sent with the goods | A failed delivery still needs the invoice to be cancelled |
-| On delivered | The invoice always matches what the customer has | No printed invoice travels with the goods. A delivery note is used instead |
+The invoice is created when delivery is confirmed, so it always matches what the customer has. No printed invoice travels with the goods. A delivery note is used instead.
 
 ## Offers on the invoice (C-41)
 

@@ -60,22 +60,19 @@ This is the step that makes it easy for someone with their own sheet: they don't
 
 | Column | Required | How it is read |
 |---|---|---|
-| Product type | Yes | `medicine` / `cosmetic`, or `دواء` / `تجميل` |
-| Name in Arabic | Yes | |
-| Name in English | Yes | |
+| Name in Arabic, name in English | Yes | |
+| Selling price | Yes for new products | Up to two decimals. "1,250.50" and Arabic digits "١٢٥٠٫٥" are accepted |
+| Product type | No | `medicine` / `cosmetic`, or `دواء` / `تجميل`. Without this column, the person says once what the sheet has |
 | Barcode | No | Digits, letters, and `-`. Used to find existing products |
-| Brand | Yes | Name in Arabic or English, matched to the brand list |
-| Category | Yes | Name in Arabic or English, matched to the category list |
-| Selling unit | Yes | For example "box" |
-| Pack size | Yes | For example "20 tablets" |
-| Cost price | Yes for new products | Up to two decimals. "1,250.50" and Arabic digits "١٢٥٠٫٥" are accepted |
-| Selling price | Yes for new products | Same as cost price |
+| Brand, category | No | Name in Arabic or English, matched to the lists |
+| Selling unit, pack size | No | For example "box" and "20 tablets" |
+| Cost price | No | Same as selling price |
 | Description | No | |
-| Batch tracking | No | Yes / No, نعم / لا. Default: yes for medicines, no for cosmetics **ASSUMED** |
-| Active ingredient, strength, dosage form, storage | Yes for medicines | Dosage form matched to its list. Storage: `room` / `fridge`, or `عادي` / `ثلاجة` |
-| Public price, registration number, needs prescription | No (medicines) | |
+| Batch tracking | No | Yes / No, نعم / لا. Default: yes |
+| Active ingredient, strength, dosage form, storage, public price, registration number, needs prescription | No (medicines) | Dosage form matched to its list. Storage: `room` / `fridge`, or `عادي` / `ثلاجة` |
 | Shade name, shade number, suitable for, period after opening | No (cosmetics) | |
-| Each extra field the owner added (C-71) | As set on the field | Matched by the field's name and checked against its type |
+
+A sheet with only the two names and the price works. An empty cell means "not known" (C-66).
 
 Every row is checked with **the same rules as the product form** (`createProductSchema` in `packages/shared`). An imported product can never be something the form would refuse.
 
@@ -92,7 +89,7 @@ Default: ticked. **ASSUMED**
 
 ### Step 5 — New products and products already in Cosmo
 
-A row is matched to an existing product by **barcode**, or by **English name + pack size** when it has no barcode. If nothing matches, it is a new product.
+A row is matched to an existing product by **barcode**, or by **English name + pack size** when it has no barcode. When the pack size is not known on one side, the name alone is enough. If more than one product matches, the row is a problem. If nothing matches, it is a new product.
 
 The person picks one mode for the whole import:
 
@@ -116,8 +113,7 @@ Rules when updating:
 ## Template
 
 - A "Download template" link on the import page.
-- An `.xlsx` file with every column, headers in Arabic and English, and two example rows (one medicine, one cosmetic).
-- It includes a column for each extra field the owner has added.
+- An `.xlsx` file with every column, headers in Arabic and English, and three example rows (a medicine, a cosmetic, and one with only the required columns).
 - It is built in the browser, so the backend doesn't change.
 
 ## Export

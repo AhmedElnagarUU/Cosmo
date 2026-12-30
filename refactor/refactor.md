@@ -259,7 +259,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 | Phase | Work | Finished when |
 |---|---|---|
 | **0. Agree** | You answer the questions below. The answers go into [Decisions](../docs/02-decisions.md) | No question is open |
-| **1. Delete and shorten** | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with two names and a price, the settings page has 3 lines, and that product can go from cart to paid |
+| **1. Delete and shorten** (done, waiting for you to try it) | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with two names and a price, the settings page has 3 lines, and that product can go from cart to paid |
 | **2. Boxes** | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
 | **3. Menu and screens** | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
 | **4. Home pages** | HOME-01 and the pharmacy home | Every line opens a list with the same number |

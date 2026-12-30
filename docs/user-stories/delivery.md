@@ -29,9 +29,9 @@ As a delivery person, I want to see the details of each stop, so that I can find
 As a delivery person, I want to mark an order as delivered, so that the office knows it arrived.
 
 - One tap marks the stop as Delivered.
-- If invoice timing is "on delivered", the invoice is created now (C-58).
+- The invoice is created now (C-58).
 - Tapping twice does not record the delivery twice.
-- The customer signs the delivery paper, and I keep it to hand to the delivery manager. I do not upload a photo (C-44).
+- The customer signs the delivery paper, and I give it to the warehouse. The app does not follow it (C-44).
 
 ### DEL-05 Record the payment I collected
 As a delivery person, I want to record what the customer paid me, so that the accountant can confirm it.
@@ -61,4 +61,4 @@ As a delivery person, I want to record the items the customer refused, so that t
 As a delivery person, I want to see when my trip is complete, so that I know what to bring back.
 
 - The trip is finished when every stop has a result.
-- I see a summary: delivered stops, failed stops, goods to return, cash to hand over, and signed papers to hand over (C-44).
+- I see a summary: delivered stops, failed stops, goods to return, and cash to hand over.

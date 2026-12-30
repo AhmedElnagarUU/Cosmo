@@ -8,13 +8,8 @@ The wholesaler can send goods back to a supplier, for example expired or damaged
 flowchart TD
     A[Stock manager opens a new supplier return<br/>and chooses the supplier] --> B[For each product, stock manager chooses<br/>the batch and the quantity]
     B --> C[Stock manager chooses a reason]
-    C --> S{Owner approval<br/>setting is on?}
-    S -- No --> D[Stock manager confirms when the goods leave]
-    S -- Yes --> W[Return waits for the owner]
-    W --> O{Owner decides}
-    O -- Approve --> D
-    O -- Reject with a reason --> X[Nothing changes<br/>Stock manager sees the reason]
-    D --> N[Owner gets an alert<br/>when approval is off]
+    C --> D[Stock manager confirms when the goods leave]
+    D --> N[Owner gets an alert]
     D --> E[System decreases on-hand stock of the batch]
     D --> F[System records a stock movement for each line]
     D --> G[System decreases the amount owed to the supplier]
@@ -25,16 +20,11 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Draft: Stock manager starts the return
-    Draft --> Confirmed: Stock manager confirms, approval setting off
-    Draft --> WaitingForOwner: Stock manager sends it, approval setting on
-    WaitingForOwner --> Confirmed: Owner approves
-    WaitingForOwner --> Rejected: Owner rejects with a reason
+    [*] --> Confirmed: Stock manager confirms
     Confirmed --> [*]
-    Rejected --> [*]
 ```
 
-Stock and the supplier's balance change only when the return is Confirmed.
+Stock and the supplier's balance change together, when the return is confirmed. An old return can also show "Rejected", from before C-65 changed.
 
 ## Return reasons
 
@@ -51,9 +41,8 @@ Stock and the supplier's balance change only when the return is Confirmed.
 | A reason is required | C-42 |
 | The quantity cannot be more than the on-hand stock of the batch that is not reserved | C-08 |
 | Expired and damaged stock can be returned, even though it cannot be sold | C-55 |
-| The value of the return is the cost price from the receipt of that batch | |
+| The value of the return is the cost price from the receipt of that batch, or the product's cost price when the batch has no receipt. With neither, the return is refused until the owner writes a cost price | C-65 |
 | The supplier's balance decreases by that value | C-42 |
 | If the supplier sends new goods in exchange, they are recorded as a normal receipt | C-42 |
 | A confirmed supplier return cannot be edited | C-09 |
-| The owner chooses in the settings whether a supplier return needs approval. The default is no approval, with an alert to the owner | C-65 |
-| While a return waits for the owner, its quantity cannot be sold or reserved | C-65 |
+| No approval. The owner gets an alert | C-65 |

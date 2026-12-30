@@ -27,7 +27,7 @@ function Setting({ title, value, open, onToggle, children }: { title: string; va
           <span className="block font-bold">{title}</span>
           <span className="muted block text-sm">{value}</span>
         </span>
-        <Icon name="chevron" size={20} className={`muted shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
+        <Icon name="chevron" size={20} className={`muted shrink-0 transition-transform ${open ? 'rotate-90 rtl:-rotate-90' : '-rotate-90 rtl:rotate-90'}`} />
       </button>
       {open && <div className="space-y-4 border-t border-[var(--line)] p-4">{children}</div>}
     </Card>
@@ -108,7 +108,7 @@ export default function SettingsPage() {
   const hoursNow = parts.length
     ? parts.map((p, i) => (
         <span key={i} className="block">
-          {p.days.map((d) => (d.length === 1 ? tDays(String(d[0])) : t('daysRange', { from: tDays(String(d[0])), to: tDays(String(d[1])) }))).join(t('comma'))} · <bdi dir="ltr">{`${p.opensAt} – ${p.closesAt}`}</bdi>
+          {hours.data!.days.length === 7 && parts.length === 1 ? t('everyDay') : p.days.map((d) => (d.length === 1 ? tDays(String(d[0])) : t('daysRange', { from: tDays(String(d[0])), to: tDays(String(d[1])) }))).join(t('comma'))} · <bdi dir="ltr">{`${p.opensAt} – ${p.closesAt}`}</bdi>
         </span>
       ))
     : t('noHours');

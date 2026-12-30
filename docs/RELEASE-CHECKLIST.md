@@ -16,9 +16,8 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 ### Product
 
 - [ ] The project owner has tried every flow on a phone and approved it
-- [ ] The project owner has tried all three invoice timings and chosen one (C-58)
 - [ ] The nightly totals check is built (C-88). **It is confirmed, but it is not in the code**
-- [ ] AI is off, or tested on real lists and on invoices from at least three suppliers (O-12), with the model (A-32) and the limit (O-11) chosen
+- [ ] The server has no AI key, or AI is tested on real lists and on invoices from at least three suppliers (O-12), with the model (A-32) chosen
 
 ### Servers
 

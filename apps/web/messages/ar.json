@@ -329,7 +329,8 @@
     "minimumOff": "متوقف",
     "minimumHelp": "لا يستطيع العميل إرسال طلب أقل من هذا المبلغ.",
     "minimumAmount": "المبلغ (جنيه)",
-    "switchOff": "إيقاف"
+    "switchOff": "إيقاف",
+    "everyDay": "كل يوم"
   },
   "resets": {
     "title": "طلبات كلمة المرور",

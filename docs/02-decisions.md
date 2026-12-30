@@ -21,13 +21,13 @@ This is the single list of business decisions. Every other document refers to th
 | C-07 | No customer credit limits |
 | C-18 | Invoices are internal documents. No tax or e-invoicing integration |
 | C-23 | The frontend is Next.js and the backend is Express |
-| C-66 | Product fields are in three groups: fields for every product, extra fields for medicines, and extra fields for cosmetics. The full list is in [Product fields](workflows/10-product-fields.md) |
+| C-66 | Product fields are in three groups: fields for every product, medicine fields, and cosmetic fields. Only the name in Arabic, the name in English, and the selling price are required. An empty field means "not known": it is never counted as 0, never guessed, and never shown to customers. The full list is in [Product fields](workflows/10-product-fields.md) |
 | C-67 | Each shade or size is its own product, with its own barcode, price, and stock. There is no "variants" feature |
 | C-68 | A product stored in the fridge shows a "keep cold" mark to the stock manager and the delivery person |
-| C-71 | The owner can add extra product fields of their own, up to 20 per wholesaler. Each field has a name in Arabic and English, a type, the product type it applies to, and whether it is required and shown to customers. Extra fields only store and show information. They never change stock, prices, or order rules |
+| C-71 | Removed on 2026-12-30: owners no longer add product fields of their own. The saved values were deleted |
 | C-84 | The public price of a medicine is an optional field |
 | C-70 | Controlled medicines that need special records are not in the first version |
-| C-40 | The app works one clear way, with few owner settings: working hours, default credit period, invoice timing, the near-expiry period, owner approval for supplier returns, minimum order value, and extra product fields. The settings area is built so that more settings can be added later |
+| C-40 | The app works one clear way, with three owner settings only: working hours, closed days, and minimum order value |
 | C-46 | Notifications are inside the app only. No SMS, WhatsApp, or email. They are designed so that other channels can be added later without rebuilding |
 | C-48 | The wholesaler creates each customer account. The customer sets a password on first login |
 | C-72 | Customers and employees log in with a phone number and a password |
@@ -51,10 +51,10 @@ This is the single list of business decisions. Every other document refers to th
 | C-13 | Products can have batch and expiry tracking |
 | C-14 | The system recommends a batch by expiry. The employee chooses and can override |
 | C-42 | Goods can be returned to a supplier. The return records the product, batch, quantity, and a reason. Stock decreases, and the amount owed to the supplier decreases. If the supplier sends new goods in exchange, they are recorded as a normal receipt |
-| C-65 | A setting decides whether a supplier return needs the owner's approval. Off by default: the stock manager confirms alone, and the owner gets an alert. On: the return waits for the owner, and stock and the supplier balance change only after approval. A rejection needs a reason |
+| C-65 | The stock manager confirms a supplier return alone, and the owner gets an alert. No approval step. A product with no cost price needs one before it can go back to a supplier, because the return has a value |
 | C-43 | The supplier's invoice arrives with the goods. The goods and the invoice are recorded together in one step |
-| C-45 | "Near expiry" means six months before the expiry date by default. The owner can change this in the settings |
-| C-75 | A new cost price on a receipt updates the product's cost price automatically. Old cost prices stay in the history |
+| C-45 | "Near expiry" means six months before the expiry date. It is fixed |
+| C-75 | A new cost price on a receipt updates the product's cost price automatically, and fills it when it is empty. Old cost prices stay in the history |
 | C-25 | Stock is reserved the moment the customer places the order, before acceptance. On hand decreases only when the goods leave the warehouse |
 | C-54 | A customer cannot order more than the available quantity |
 | C-55 | Expired batches cannot be picked. Batches close to expiry show a warning |
@@ -82,7 +82,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-15 | Payments are recorded by hand. No payment gateway |
 | C-16 | Payment methods include cash on delivery, credit, InstaPay, Vodafone Cash, and others |
 | C-17 | Invoice payment status is Unpaid, Partially paid, or Paid |
-| C-26 | Each customer has a "credit allowed" switch. Without it, the customer pays when the order arrives: cash, InstaPay, or Vodafone Cash. With it, the customer pays later. The credit period is set per customer, with a default of one month that the owner can change |
+| C-26 | Each customer has a "credit allowed" switch. Without it, the customer pays when the order arrives: cash, InstaPay, or Vodafone Cash. With it, the customer pays later. The credit period is set per customer, and starts at 30 days |
 | C-27 | The delivery person records the payment they collected. The accountant then confirms or rejects it. An invoice counts as paid only after the accountant confirms |
 | C-33 | A credit invoice past its due date is shown as overdue to the owner and accountant. The system does not block the customer automatically |
 | C-36 | The credit period starts on the invoice date |
@@ -90,7 +90,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-79 | The printed invoice shows the wholesaler's details, the customer, products, quantities, prices, offers, total, and for credit invoices the due date |
 | C-80 | A customer cannot pay before delivery in the first version |
 | C-69 | A return first reduces the unpaid part of its invoice. If the invoice is already paid, the wholesaler and the customer choose: money back, or a credit on the customer's balance. The accountant records the refund by cash, InstaPay, or Vodafone Cash, and the owner gets an alert |
-| C-58 | A setting per wholesaler: on accepted, on prepared, or on delivered. Default is on delivered |
+| C-58 | The invoice is always created on delivery |
 | C-59 | Each payment is recorded against one invoice |
 
 ### Delivery and returns
@@ -104,7 +104,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-81 | The delivery person can change the order of stops during the trip. The change is recorded |
 | C-82 | Customer returns have no fixed time limit. The employee decides when creating the return |
 | C-83 | A high-value return needs no approval step. The owner gets an alert for every completed return |
-| C-44 | Proof of delivery is a paper signed by the customer. The delivery person brings it back, and the delivery manager marks "signed paper received" for each order. Nothing is uploaded to the app. A missing paper is shown to the owner |
+| C-44 | The customer signs a paper on delivery, and the wholesaler keeps it in their own way. The app does not follow the paper. A trip closes when its cash is handed over and its payments are checked |
 | C-47 | Items the customer refuses at the door are handled as a return, with a reason. There is no "Partially delivered" status |
 | C-60 | The stock manager chooses whether returned goods go back to sellable stock or to damaged stock. The customer gets a credit on their balance |
 | C-61 | Goods come back to the warehouse. The stock manager confirms they are back, and the order is ready for a new trip or is cancelled |
@@ -118,7 +118,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-22 | Roles are Owner, Sales, Stock manager, Delivery manager, Accountant, Delivery. There is no separate Manager role |
 | C-29 | The owner creates each employee account with a name and a password. The employee must change the password at first login |
 | C-85 | The first version has five reports: sales, stock value, customer balances, supplier balances, and stock close to expiry. More are added only when real users ask |
-| C-30 | The owner has an activity screen showing who did what and when. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a missing signed delivery paper |
+| C-30 | The owner has an activity screen showing who did what and when. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a supplier return |
 | C-31 | One employee can hold more than one role |
 | C-34 | The stock manager also picks and packs orders. There is no separate warehouse worker role for now |
 | C-64 | Each role can do what the table in [User stories](user-stories/README.md) shows |
@@ -158,7 +158,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 |---|---|
 | C-93 | Pharmacies and sales employees can turn a shortage list (sheet, photo, or text) into a cart. Rows are matched by barcode, then by names confirmed before, then by catalog search, then by an LLM. A person reviews every row before it goes into the cart. The order then follows every normal rule |
 | C-94 | The stock manager can turn a photo or PDF of a supplier invoice into a receipt draft. Nothing changes until the stock manager checks and confirms it. Products missing from the catalog are never created automatically |
-| C-95 | AI suggests, code checks, a person confirms. AI never sets prices, moves stock, accepts orders, or confirms payments. The owner switches AI on or off (off by default), there is a monthly cost limit per wholesaler, only the needed data is sent, and every feature still works when the LLM is not available |
+| C-95 | AI suggests, code checks, a person confirms. AI never sets prices, moves stock, accepts orders, or confirms payments. AI is on for every wholesaler when the server has a key, with no setting. A fixed limit of 5 US dollars a month per wholesaler, only the needed data is sent, the page says so where a photo or invoice is added, and every feature still works when the LLM is not available |
 | C-96 | Shortage sheets are read on the device and only row text is sent. Photos and invoice files are read and not stored |
 | C-97 | Names a customer or a supplier used for a product are remembered once a person confirms the match, so later uploads match without the LLM |
 | C-102 | Free (bonus) units on a supplier's invoice count in the received quantity. The unit cost is the amount paid for the line divided by all its units, free ones included, the same idea as C-63. Such lines, and lines with a discount, are always marked for the stock manager to check |
@@ -180,7 +180,6 @@ See [AI assistance](workflows/11-ai-assistance.md).
 
 | ID | Area | Question | Why it matters |
 |---|---|---|---|
-| O-11 | AI cost limit | How much may AI cost each wholesaler per month? 5 US dollars is only the starting value | Sets the limit in C-95 |
 | O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
 
 Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
@@ -222,6 +221,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Platform panel | Counts only (C-99) became names without prices (C-105), at the project owner's request. Suggestions added (C-106) |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
+| Simpler products and settings (refactor phase 1) | Only two names and a price are required (C-66). Three settings remain (C-40), so C-26, C-45, C-58, C-65, and C-95 became fixed. Own product fields removed (C-71). Signed papers no longer followed (C-44, C-30). O-11 answered: 5 US dollars (C-95) |
 
 ## How decisions change
 

@@ -301,6 +301,15 @@ timeline
 - **Trade-off:** The same photo is stored more than once. The files are small.
 - **Privacy:** The database lets the panel read only two tables of wholesalers, customers and products, and never change them.
 
+### J-32 · Three required fields and three settings
+*2026-12-30 · changes C-26, C-30, C-40, C-44, C-45, C-58, C-65, C-66, C-71, C-95*
+
+- **Context:** The project owner found the app hard to use for small and medium wholesalers: a long product form, and many settings.
+- **Decision:** A product needs two names and a price. Settings are working hours, closed days, and the minimum order. Everything else works one fixed way, the default of before.
+- **Why:** A person can add a whole catalog in one sitting and fill in the rest later. A setting nobody changes is only something more to understand.
+- **Alternatives:** Hiding the settings under "advanced". Rejected: every choice still has to be built, tested, and explained.
+- **Trade-off:** Some costs are not known at first, so the stock value report says how many products it leaves out. A wholesaler who wants an invoice before delivery cannot have it.
+
 ## How to add an entry
 
 When an important decision is made:
