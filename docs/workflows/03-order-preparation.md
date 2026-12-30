@@ -7,12 +7,11 @@ The stock manager prepares orders that have been accepted (C-24, C-34). They wor
 ```mermaid
 flowchart TD
     A[Accepted order appears in the preparation list] --> B[Stock manager opens the order]
-    B --> C[System shows each product<br/>with a recommended batch]
+    B --> C[System shows each product<br/>with the recommended batches filled in]
     C --> D[Employee picks the product from the shelf]
     D --> E{Is the recommended batch<br/>the one in hand?}
-    E -- Yes --> F[Employee accepts the batch]
-    E -- No --> G[Employee selects the batch they picked]
-    F --> H{Full quantity found?}
+    E -- Yes --> H{Full quantity found?}
+    E -- No --> G[Employee opens the product<br/>and enters the batch they picked]
     G --> H
     H -- Yes --> I[Next product]
     H -- No --> J[Employee enters the quantity found<br/>and a reason]
@@ -22,7 +21,7 @@ flowchart TD
     J3 --> I
     I --> K{All products done?}
     K -- No --> D
-    K -- Yes --> L[Employee confirms preparation]
+    K -- Yes --> L[Employee taps Everything is picked]
     L --> M[Order becomes Ready]
 ```
 
@@ -47,6 +46,7 @@ The system only recommends. The employee always makes the final choice, because 
 |---|---|
 | Only accepted orders appear in the preparation list | C-24 |
 | Opening an order moves it to Preparing automatically | |
+| One person can accept and start to prepare with one tap. One tap confirms all products | C-110 |
 | Only one stock manager prepares an order at a time | C-77 |
 | One order line can be filled from more than one batch | |
 | A barcode scan can select the product, where a scanner or phone camera is available | |

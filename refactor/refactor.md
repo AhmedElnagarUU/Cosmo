@@ -264,7 +264,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 | **2. Boxes** (done, waiting for you to try it) | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
 | **3. Menu and screens** (done, waiting for you to try it) | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
 | **4. Home pages** (done, waiting for you to try it) | HOME-01 and the pharmacy home | Every line opens a list with the same number |
-| **5. Daily work** | Section 5 | A normal order with 10 products is picked in 2 taps |
+| **5. Daily work** (done, waiting for you to try it) | Section 5 | A normal order with 10 products is picked in 2 taps |
 | **6. Clean and try** | Story files by box, remove unused code and texts, and a trial with a real wholesaler's staff | A new employee completes one order without help |
 
 ## 8. Technical notes

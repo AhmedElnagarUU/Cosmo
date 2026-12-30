@@ -24,7 +24,7 @@ export async function deliveryPeople(trx: Trx) {
   return trx
     .selectFrom('employees as e')
     .innerJoin('users as u', 'u.id', 'e.user_id')
-    .select(['u.id as userId', 'e.name'])
+    .select(['u.id as userId', 'e.name', 'e.is_owner as isOwner'])
     .where('u.is_active', '=', true)
     .where((eb) =>
       eb.or([
@@ -314,7 +314,7 @@ export async function recordDoorPayment(
   idempotencyKey: string | null,
 ) {
   if (idempotencyKey) {
-    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst();
+    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).where('trip_stop_id', '=', stopId).executeTakeFirst();
     if (existing) return existing.id;
   }
   const { s, t } = await lockStop(trx, ctx, stopId);
@@ -445,6 +445,7 @@ export async function loadTrip(trx: Trx, id: string) {
     startedAt: t.started_at,
     finishedAt: t.finished_at,
     cashExpected: t.cash_expected,
+    cashReceived: t.cash_received,
     stops: out,
   };
 }

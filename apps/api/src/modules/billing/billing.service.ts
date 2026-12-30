@@ -255,10 +255,23 @@ export async function cancelPayment(trx: Trx, actor: Actor, id: string, reason: 
   await logActivity(trx, actor, { action: 'payment_cancelled', entityType: 'payment', entityId: id, reason, details: { amount: p.amount }, important: true });
 }
 
-// ACC-03: the cash the delivery person handed over. A difference needs a note.
+// ACC-03: the cash the delivery person handed over. When it matches, all cash payments of the trip are
+// confirmed with it (C-27). A difference needs a note, and the payments are checked one by one.
 export async function cashHandover(trx: Trx, actor: Actor, tripId: string, input: { cashReceived: string; note?: string | null }) {
+  const waitingCash = () =>
+    trx
+      .selectFrom('payments')
+      .select('id')
+      .where('trip_stop_id', 'in', (eb) => eb.selectFrom('trip_stops').select('id').where('trip_id', '=', tripId))
+      .where('method', '=', 'cash')
+      .where('status', '=', 'waiting')
+      .orderBy('id');
+  // Payments first, then the trip: the same order as in decidePayment, so two people never block each other
+  await waitingCash().forUpdate().execute();
   const t = await trx.selectFrom('trips').selectAll().where('id', '=', tripId).forUpdate().executeTakeFirst();
   if (!t) throw errors.notFound();
+  // The same tap again, after a lost answer
+  if (t.cash_received !== null && toPiasters(t.cash_received) === toPiasters(input.cashReceived) && (t.cash_difference_note ?? null) === (input.note ?? null)) return;
   if (t.status !== 'finished') throw changed('The trip is not finished', 'الرحلة لم تنته بعد');
   const expected = toPiasters(t.cash_expected ?? '0');
   if (toPiasters(input.cashReceived) !== expected && !input.note) {
@@ -273,6 +286,7 @@ export async function cashHandover(trx: Trx, actor: Actor, tripId: string, input
     details: { expected: t.cash_expected, received: input.cashReceived },
     important: toPiasters(input.cashReceived) !== expected,
   });
+  if (toPiasters(input.cashReceived) === expected) for (const p of await waitingCash().execute()) await decidePayment(trx, actor, p.id, { confirm: true });
   await tryCloseTrip(trx, actor, tripId);
 }
 

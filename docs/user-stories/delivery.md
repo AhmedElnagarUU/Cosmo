@@ -28,7 +28,9 @@ As a delivery person, I want to see the details of each stop, so that I can find
 ### DEL-04 Mark a stop as delivered
 As a delivery person, I want to mark an order as delivered, so that the office knows it arrived.
 
-- One tap marks the stop as Delivered.
+- When the customer pays everything in cash, one tap records the delivery and the money: "Delivered and paid in cash" (C-110).
+- For a credit order, one tap marks the stop as Delivered.
+- "Other payment", "Some items refused", and "Not delivered" have their own buttons.
 - The invoice is created now (C-58).
 - Tapping twice does not record the delivery twice.
 - The customer signs the delivery paper, and I give it to the warehouse. The app does not follow it (C-44).
@@ -39,7 +41,7 @@ As a delivery person, I want to record what the customer paid me, so that the ac
 - I choose the method the customer used: cash, InstaPay, or Vodafone Cash (C-26).
 - I enter the amount. For InstaPay and Vodafone Cash, I also enter the reference number.
 - The payment is saved as "waiting for confirmation". It does not count as paid until the accountant confirms it (C-27).
-- The amount can be less than the invoice total. The rest stays unpaid.
+- The amount can be less than the invoice total, or nothing. The rest stays unpaid.
 - I see the total cash I am carrying for the trip.
 
 ### DEL-06 Report a failed delivery

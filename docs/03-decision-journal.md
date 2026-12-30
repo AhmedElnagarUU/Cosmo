@@ -327,6 +327,13 @@ timeline
 - **Decision:** "Activity log" is the eleventh box. It only reads.
 - **Trade-off:** The log is about the whole business, so this person also sees amounts, prices, and changes of boxes. Hiding parts of it would make it useless for finding a mistake.
 
+### J-35 · One button for the usual case
+*2026-12-30 · adds C-110, changes C-27*
+
+- **Context:** An order with 10 products needed more than 20 taps to prepare, and a normal delivery needed four. The project owner found the daily work too slow.
+- **Decision:** The usual case is one button. The unusual cases have their own buttons beside it. Cash is counted once for the whole trip.
+- **Trade-off:** "Everything is picked" trusts that the person took the suggested batch. If they took another one and did not open the product, the batch in the system is wrong. The batches stay visible on the screen for this reason.
+
 ## How to add an entry
 
 When an important decision is made:

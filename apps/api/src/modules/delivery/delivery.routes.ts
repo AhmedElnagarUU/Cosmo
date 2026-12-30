@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { can, deliverSchema, doorPaymentSchema, failSchema, stopOrderSchema, tripSchema, updateTripSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { allow } from '../../core/permissions';
@@ -20,6 +20,10 @@ import {
   updateTrip,
 } from './delivery.service';
 
+const keyOf = (req: Request) => {
+  const key = req.header('Idempotency-Key');
+  return key && /^[A-Za-z0-9_-]{8,100}$/.test(key) ? key : null;
+};
 
 export function deliveryRoutes(): Router {
   const r = Router();
@@ -151,8 +155,11 @@ export function deliveryRoutes(): Router {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(deliverSchema, req.body);
+    const key = keyOf(req);
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       await deliverStop(trx, ctx, id, input);
+      // Both or nothing. The key makes a second tap count once (C-110).
+      if (input.payment) await recordDoorPayment(trx, ctx, id, input.payment, key);
       return loadTrip(trx, await tripOfStop(trx, id));
     }));
   });
@@ -171,8 +178,7 @@ export function deliveryRoutes(): Router {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(doorPaymentSchema, req.body);
-    const key = req.header('Idempotency-Key');
-    const idempotencyKey = key && /^[A-Za-z0-9_-]{8,100}$/.test(key) ? key : null;
+    const idempotencyKey = keyOf(req);
     res.status(201).json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       await recordDoorPayment(trx, ctx, id, input, idempotencyKey);
       return loadTrip(trx, await tripOfStop(trx, id));

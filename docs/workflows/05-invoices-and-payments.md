@@ -91,6 +91,8 @@ sequenceDiagram
     Note over D,A: After the trip
     alt Cash
         D->>A: Hand over the cash
+        A->>S: Enter the cash of the trip once
+        Note over S: If it matches, all cash payments of the trip<br/>are confirmed together (C-27)
     else InstaPay or Vodafone Cash
         A->>A: Check the wholesaler's account for the transfer
     end

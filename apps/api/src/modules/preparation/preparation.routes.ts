@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { picksSchema, reduceSchema } from '@cosmo/shared';
+import { confirmPreparationSchema, picksSchema, reduceSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { allow } from '../../core/permissions';
 import { auth } from '../../core/context';
@@ -52,7 +52,8 @@ export function preparationRoutes(): Router {
   r.post('/orders/:id/confirm-preparation', keeper, async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
-    await withTenant(res.locals.db, ctx.wholesalerId, (trx) => confirmPreparation(trx, ctx, id));
+    const input = validate(confirmPreparationSchema, req.body);
+    await withTenant(res.locals.db, ctx.wholesalerId, (trx) => confirmPreparation(trx, ctx, id, input.lines));
     res.json({ ok: true });
   });
 

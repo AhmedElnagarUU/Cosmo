@@ -38,7 +38,7 @@ These do not check one feature. They look at everything, and they find new reque
 | `apps/api/tests/books.test.ts` | Stock, orders, invoices, and payments stop adding up after a long day of random work |
 | `apps/web/tests/messages.test.ts` | A text is missing in Arabic or English |
 | `apps/e2e/tests/pages.spec.ts` | A page does not open, shows an error, or is too wide for a small phone, or the menu of a box leads to a refused page |
-| `apps/e2e/tests/order-day.spec.ts` | An order cannot go from the cart to a paid invoice |
+| `apps/e2e/tests/order-day.spec.ts` | An order cannot go from the cart to a paid invoice, or a normal order needs more than 2 taps to prepare |
 
 The other files test one feature each, for example `returns.test.ts`.
 
@@ -54,9 +54,9 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Photos and storage | `images`, `storage` | `e2e/platform` |
 | Receiving, supplier payments and returns | `suppliers` | |
 | Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |
-| Preparation | `preparation` | `e2e/order-day` |
-| Delivery | `delivery`, `billing` | `e2e/order-day` |
-| Invoices and payments | `billing` | `e2e/order-day` |
+| Preparation | `preparation`, `quick-steps` | `e2e/order-day` |
+| Delivery | `delivery`, `billing`, `quick-steps` | `e2e/order-day` |
+| Invoices and payments | `billing`, `quick-steps` | `e2e/order-day` |
 | Customer returns | `returns` | |
 | Home pages, activity, reports | `home`, `reports` | `e2e/home`, `e2e/pages`, `e2e/menu`, `web/menu` |
 | Shortage list | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day` |

@@ -4,7 +4,7 @@ import { use, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { REDUCE_REASONS } from '@cosmo/shared';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
@@ -55,10 +55,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const tRet = useTranslations('returns');
   const name = useName();
   const fmt = useDateFormat();
+  const router = useRouter();
   const placed = useSearchParams().get('placed') === '1';
   const { me } = useMe();
   const staff = me.userType === 'employee';
   const canDecide = staff && may(me, 'orders.decide');
+  // C-110: someone who does both jobs does both with one tap
+  const acceptAndPrepare = may(me, 'orders.prepare');
   const { data, error, setData } = useLoad(() => get<Order>(`/orders/${id}`), [id]);
   const [editing, setEditing] = useState<Record<string, { qty: string; reason: string; note: string }> | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -68,8 +71,10 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     setBusy(true);
     setActionError(null);
     try {
-      setData(await post<Order>(`/orders/${id}/${path}`, body));
+      const next = await post<Order>(`/orders/${id}/${path}`, body);
+      setData(next);
       setEditing(null);
+      if (path === 'accept' && next.status === 'preparing') router.push(`/app/orders/${id}/prepare`);
     } catch (e) {
       setActionError(e);
     } finally {
@@ -237,8 +242,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             </>
           ) : (
             <>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('accept', { changes: [] })}>
-                {t('accept')}
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('accept', { changes: [], prepare: acceptAndPrepare })}>
+                {acceptAndPrepare ? t('acceptAndPrepare') : t('accept')}
               </button>
               <button
                 type="button"

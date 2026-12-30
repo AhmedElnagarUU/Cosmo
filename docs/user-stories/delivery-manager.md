@@ -13,6 +13,7 @@ As a delivery manager, I want a list of orders that are packed and ready, so tha
 As a delivery manager, I want to group orders into a trip and assign it to a delivery person, so that each order has one person responsible for it.
 
 - I select one or more ready orders and choose a delivery person (C-20).
+- If there is only one delivery person, they are already chosen.
 - I arrange the stops in the order they should be visited.
 - An order cannot be in two active trips.
 - The trip appears on the delivery person's phone.

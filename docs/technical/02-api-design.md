@@ -231,7 +231,7 @@ Built in phase 4.
 | POST | /orders | Selling, Customer | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
 | GET | /orders | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
 | GET | /orders/{id} | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | One order, with its lines, quantity changes, and status history | CUS-09 |
-| POST | /orders/{id}/accept | Orders | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39) | STK-04, STK-18 |
+| POST | /orders/{id}/accept | Orders | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39). With `prepare`, it also starts preparing, for someone who has "Preparation" too (C-110) | STK-04, STK-18 |
 | POST | /orders/{id}/reject | Orders | Rejects with a reason the customer sees (C-24) | STK-05 |
 | POST | /orders/{id}/answer | Customer | The customer answers a change: `accept_change` or `cancel` (C-39) | CUS-15 |
 | POST | /orders/{id}/cancel | Orders, Customer | Cancels with a reason. The customer only before preparation (C-57) | CUS-10, STK-17, OWN-08 |
@@ -307,7 +307,7 @@ Built in phase 5.
 | GET | /orders/{id}/preparation | Preparation | Each line with its picks and the batches to pick from, soonest expiry first, with the recommended quantities (C-14). Expired batches and units promised to other ready orders are left out | STK-07 |
 | PUT | /orders/{id}/lines/{lineId}/picks | Preparation | Saves which batches were picked for a line. Expired batches are refused (C-55) | STK-08, STK-09 |
 | POST | /orders/{id}/lines/{lineId}/reduce | Preparation | Reduces a line during preparation, with a reason (C-38, C-39) | STK-10 |
-| POST | /orders/{id}/confirm-preparation | Preparation | Makes the order Ready. Refused while it waits for the customer | STK-11 |
+| POST | /orders/{id}/confirm-preparation | Preparation | Makes the order Ready. Can include the batches of every line, saved together or not at all (C-110). Refused while it waits for the customer | STK-11 |
 | POST | /orders/{id}/release-preparing | Preparation | Lets another stock manager take over the order | |
 
 ## 9. Delivery
@@ -326,11 +326,11 @@ Built in phase 6.
 | DELETE | /trips/{id} | Delivery planning | Deletes a trip that has not started | DM-03 |
 | POST | /trips/{id}/start | My deliveries | Starts the trip. Stock leaves the warehouse (C-25) | DEL-02 |
 | PATCH | /trips/{id}/stop-order | My deliveries | Changes the order of stops during the trip (C-81) | DEL-03 |
-| POST | /trip-stops/{id}/deliver | My deliveries | Marks delivered. Can include refused items with a reason, which creates a door return (C-47) | DEL-04, DEL-07 |
+| POST | /trip-stops/{id}/deliver | My deliveries | Marks delivered. Can include refused items with a reason, which creates a door return (C-47), and the payment collected (C-110) | DEL-04, DEL-07 |
 | POST | /trip-stops/{id}/payments | My deliveries | Records the payment collected, waiting for the accountant (C-27) | DEL-05 |
 | POST | /trip-stops/{id}/fail | My deliveries | Reports a failed delivery with a reason (C-21) | DEL-06 |
 | POST | /trip-stops/{id}/goods-back | Returns | Confirms the goods from a failed stop or refused items are back (C-61) | STK-12 |
-| POST | /trips/{id}/cash-handover | Money | Records the cash received from the delivery person, with a note if it differs | ACC-03 |
+| POST | /trips/{id}/cash-handover | Money | Records the cash received from the delivery person. The same amount confirms the cash payments of the trip. A difference needs a note (C-27) | ACC-03 |
 
 ## 10. Invoices and payments
 

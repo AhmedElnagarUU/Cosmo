@@ -83,7 +83,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-16 | Payment methods include cash on delivery, credit, InstaPay, Vodafone Cash, and others |
 | C-17 | Invoice payment status is Unpaid, Partially paid, or Paid |
 | C-26 | Each customer has a "credit allowed" switch. Without it, the customer pays when the order arrives: cash, InstaPay, or Vodafone Cash. With it, the customer pays later. The credit period is set per customer, and starts at 30 days |
-| C-27 | The delivery person records the payment they collected. The accountant then confirms or rejects it. An invoice counts as paid only after the accountant confirms |
+| C-27 | The delivery person records the payment they collected. The accountant then confirms or rejects it. An invoice counts as paid only after the accountant confirms. For cash, the accountant enters the money of the whole trip once: when it is exactly the expected amount, all cash payments of the trip that wait are confirmed. When it differs, nothing is confirmed by itself, and each payment is checked alone. InstaPay and Vodafone Cash are always checked one by one |
 | C-33 | A credit invoice past its due date is shown as overdue to the owner and accountant. The system does not block the customer automatically |
 | C-36 | The credit period starts on the invoice date |
 | C-78 | Invoice numbers are a running number per wholesaler and year, for example INV-2026-00001 |
@@ -124,6 +124,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, and turning a customer off |
 | C-108 | A wholesaler has exactly one owner, made by the platform team with the wholesaler. Nobody can make a second one, give the owner boxes, or turn the owner off. The owner's name can be changed |
 | C-109 | The home page of an employee is one list of the work that waits for them: problems first, then the work in the order of the day. A line shows a number and opens a list with exactly that number of items. Nothing with zero is shown. Orders that wait for a customer's answer, trips on the way, and what is owed to suppliers are not work for now, so they are only in their own pages. An order that waits too long is a problem, and is shown (C-35, C-39) |
+| C-110 | The usual case of each daily step is one button: "Accept and prepare" (for someone with both "Orders" and "Preparation"), "Everything is picked", and "Delivered and paid in cash". Such a button does all of its steps or none, a second tap counts once, and each step is recorded with its person and time, as if it was done alone. The suggested batches are filled in before anything is picked, and a product is opened only when something is different |
 | C-86 | Each wholesaler has its own login link, for example `cosmo.app/ahmed-pharma`. A phone number is unique only inside one wholesaler |
 | C-87 | A customer who forgets the password taps "forgot password". The owner or a person with "Selling" sets a temporary password and sends it by WhatsApp to the phone number on file. A forgotten owner password is reset by the platform team after checking the owner's identity by phone |
 | C-88 | A nightly job compares stored totals with the documents behind them and warns the developer if they differ |
@@ -227,6 +228,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Boxes (refactor phase 2) | The five job roles became ten boxes (C-22, C-31, C-34, C-64), and the owner is fixed (C-108). Older decisions and documents still use job names: the table in [User stories](user-stories/README.md) says which boxes each one means |
 | Activity log (refactor phase 3) | It was only for the owner. Now it is the eleventh box, at the project owner's request (C-22, C-30, C-64) |
 | Home pages (refactor phase 4) | The dashboard with 22 numbers became one list, "Do this now" (C-109), and the pharmacy home shows the order that is on its way |
+| Faster daily work (refactor phase 5) | One button for the usual case of accept, prepare, and deliver (C-110). Cash that matches confirms the cash payments of the trip (C-27) |
 
 ## How decisions change
 

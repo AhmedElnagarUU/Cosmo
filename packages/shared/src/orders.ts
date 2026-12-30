@@ -49,16 +49,20 @@ const change = z
   })
   .refine((c) => c.reason !== 'other' || !!c.note, { message: 'note_required', path: ['note'] });
 
-export const acceptSchema = z.object({ changes: z.array(change).max(200).optional().default([]) });
+// prepare: "Accept and prepare", for someone who does both (C-110)
+export const acceptSchema = z.object({ changes: z.array(change).max(200).optional().default([]), prepare: z.boolean().optional().default(false) });
 export const rejectSchema = z.object({ reason: z.string().trim().min(1, 'reason_required').max(500) });
 export const cancelSchema = z.object({ reason: z.string().trim().max(500).optional().nullable() });
 export const answerSchema = z.object({ answer: z.enum(['accept_change', 'cancel']) });
 
-export const picksSchema = z.object({
-  picks: z
-    .array(z.object({ batchId: z.string().uuid(), quantity: z.number().int().min(1).max(100_000) }))
-    .max(50)
-    .refine((p) => new Set(p.map((x) => x.batchId)).size === p.length, 'batch_repeated'),
+const picks = z
+  .array(z.object({ batchId: z.string().uuid(), quantity: z.number().int().min(1).max(100_000) }))
+  .max(50)
+  .refine((p) => new Set(p.map((x) => x.batchId)).size === p.length, 'batch_repeated');
+export const picksSchema = z.object({ picks });
+// "Everything is picked": the batches the person saw on the screen, for every product at once (C-110)
+export const confirmPreparationSchema = z.object({
+  lines: z.array(z.object({ orderLineId: z.string().uuid(), picks })).max(200).optional().default([]),
 });
 export const reduceSchema = z
   .object({
@@ -82,6 +86,14 @@ export const updateTripSchema = z.object({
   orderIds: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, 'order_repeated').optional(),
 });
 export const stopOrderSchema = z.object({ stopIds: z.array(z.string().uuid()).min(1).max(100) });
+export const failSchema = z
+  .object({ reason: z.enum(FAILURE_REASONS), note: z.string().trim().max(500).optional().nullable() })
+  .refine((v) => v.reason !== 'other' || !!v.note, { message: 'note_required', path: ['note'] });
+export const doorPaymentSchema = z.object({
+  method: z.enum(DOOR_PAYMENT_METHODS),
+  amount: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money').refine((v) => Number(v) > 0, 'invalid_money'),
+  reference: z.string().trim().max(100).optional().nullable(),
+}).refine((v) => v.method === 'cash' || !!v.reference, { message: 'reference_required', path: ['reference'] });
 export const deliverSchema = z.object({
   refused: z
     .array(
@@ -94,15 +106,9 @@ export const deliverSchema = z.object({
     .optional()
     .default([]),
   refusedReason: z.string().trim().max(500).optional().nullable(),
+  // Collected at the same moment: "Delivered and paid in cash" (C-110)
+  payment: doorPaymentSchema.optional(),
 });
-export const failSchema = z
-  .object({ reason: z.enum(FAILURE_REASONS), note: z.string().trim().max(500).optional().nullable() })
-  .refine((v) => v.reason !== 'other' || !!v.note, { message: 'note_required', path: ['note'] });
-export const doorPaymentSchema = z.object({
-  method: z.enum(DOOR_PAYMENT_METHODS),
-  amount: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money').refine((v) => Number(v) > 0, 'invalid_money'),
-  reference: z.string().trim().max(100).optional().nullable(),
-}).refine((v) => v.method === 'cash' || !!v.reference, { message: 'reference_required', path: ['reference'] });
 
 // ---------- Invoices and payments (phase 7) ----------
 const money = z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money');

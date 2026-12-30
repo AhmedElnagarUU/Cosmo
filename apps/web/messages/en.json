@@ -752,7 +752,8 @@
     "lines": "{n, plural, one {# product} other {# products}}",
     "free": "+{n} free",
     "customer": "Customer",
-    "tabNow": "Now"
+    "tabNow": "Now",
+    "acceptAndPrepare": "Accept and prepare"
   },
   "orderStatus": {
     "placed": "Waiting for acceptance",
@@ -781,19 +782,22 @@
     "continue": "Continue preparing",
     "need": "Pick {n}",
     "picked": "Picked {n} of {need}",
-    "useRecommended": "Use recommended",
     "savePicks": "Save",
     "nearExpiry": "Close to expiry",
     "noBatches": "No stock to pick",
     "lessFound": "Found less",
     "newQty": "Quantity found",
-    "confirm": "Confirm preparation",
-    "confirmHelp": "Every product needs its full quantity. Stock leaves the warehouse when the trip starts.",
+    "confirm": "Everything is picked",
+    "confirmHelp": "Stock leaves the warehouse when the trip starts.",
     "release": "Let someone else prepare it",
     "done": "The order is ready for delivery",
     "free": "incl. {n} free",
     "tabPrepare": "To prepare",
-    "tabReady": "Ready"
+    "tabReady": "Ready",
+    "help": "Pick the batches below. Open a product only if something is different.",
+    "different": "Something is different",
+    "available": "{n} available",
+    "notFull": "{n, plural, one {One product is} other {# products are}} not right yet. Look for the red border."
   },
   "delivery": {
     "title": "Delivery",
@@ -809,8 +813,7 @@
     "startHelp": "Start when you leave the warehouse. Stock leaves the warehouse now.",
     "delivered": "Delivered",
     "failed": "Not delivered",
-    "deliver": "Mark delivered",
-    "fail": "Could not deliver",
+    "deliver": "Delivered",
     "refused": "Customer refused some items",
     "refusedQty": "Refused",
     "refusedReason": "Why were they refused?",
@@ -837,7 +840,12 @@
     "tab_current": "Current trips",
     "tab_finished": "Cash to check",
     "tab_all": "All trips",
-    "waitCash": "Finished, the cash is not checked yet"
+    "waitCash": "Finished, the cash is not checked yet",
+    "deliverPaid": "Delivered and paid in cash ({amount})",
+    "otherPayment": "Other payment, or not paid",
+    "someRefused": "Some items refused",
+    "notPaid": "Nothing was paid now",
+    "refusedHelp": "The amount to collect gets smaller. You record the payment after this."
   },
   "failReason": {
     "not_available": "Customer not available",
@@ -895,7 +903,11 @@
     "price": "Price",
     "qty": "Qty",
     "rowRefund": "Money paid back",
-    "reasonIs": "Reason: {reason}"
+    "reasonIs": "Reason: {reason}",
+    "cashHelp": "If the amount is the same, all cash payments of the trip are confirmed.",
+    "cashReceived": "Cash received: {amount}",
+    "cashMatches": "The same",
+    "cashDiffers": "Different: check the payments one by one"
   },
   "returns": {
     "title": "Returns",

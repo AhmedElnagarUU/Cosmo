@@ -33,10 +33,13 @@ export default function DeliveryPage() {
   const tabs = (['ready', 'current', 'finished', 'all'] as const).filter((x) => x !== 'ready' || canPlan);
   const [tab, setTab] = useTab(tabs, canPlan ? 'ready' : 'finished');
   const ready = useLoad(() => (canPlan ? get<{ items: Ready[] }>('/ready-orders') : Promise.resolve({ items: [] })));
-  const people = useLoad(() => (canPlan ? get<{ items: Array<{ userId: string; name: string }> }>('/delivery-people') : Promise.resolve({ items: [] })));
+  const people = useLoad(() => (canPlan ? get<{ items: Array<{ userId: string; name: string; isOwner: boolean }> }>('/delivery-people') : Promise.resolve({ items: [] })));
   const trips = useLoad(() => get<{ items: Array<{ id: string; tripNumber: string; status: string; deliveryPerson: string; stops: number; done: number; createdAt: string }> }>(`/trips?status=${STATUSES[tab]}`), [tab]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [person, setPerson] = useState('');
+  const [chosen, setPerson] = useState('');
+  // With one delivery person there is nothing to choose. The owner can deliver too, but is chosen only by hand.
+  const drivers = people.data?.items.filter((p) => !p.isOwner) ?? [];
+  const person = chosen || (drivers.length === 1 ? drivers[0]!.userId : '');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 

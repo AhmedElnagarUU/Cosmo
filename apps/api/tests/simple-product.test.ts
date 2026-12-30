@@ -36,11 +36,8 @@ describe('a product with names and a price only', () => {
     const invoice = (await as.accountant.get('/api/v1/invoices')).body.items[0];
     expect(invoice.total).toBe('40.00');
     await as.delivery.post(`/api/v1/trip-stops/${d.stopId}/payments`, { method: 'cash', amount: '40.00' }).expect(201);
-    const payment = (await as.accountant.get('/api/v1/payments?status=waiting')).body.items[0];
-    // The trip waits for the check of the payment, and for nothing else (C-44)
+    // The cash matches: its payment is confirmed with it, and the trip waits for nothing else (C-27, C-44)
     await as.accountant.post(`/api/v1/trips/${d.tripId}/cash-handover`, { cashReceived: '40.00' }).expect(200);
-    expect((await as.owner.get(`/api/v1/trips/${d.tripId}`)).body.status).toBe('finished');
-    await as.accountant.post(`/api/v1/payments/${payment.id}/confirm`).expect(200);
     expect((await as.owner.get(`/api/v1/trips/${d.tripId}`)).body.status).toBe('closed');
   });
 

@@ -64,12 +64,12 @@ sequenceDiagram
         D->>C: Hand over the goods
         alt Delivered
             C->>D: Signs the delivery paper
-            D->>S: Mark delivered
+            D->>S: Mark delivered, with the cash in the same tap if it is all paid (C-110)
             opt Customer refuses some items
                 D->>S: Record refused items and a reason
                 S->>S: Create a return for the refused items
             end
-            opt Customer pays now
+            opt Customer pays another way, or a part
                 C->>D: Pays by cash, InstaPay, or Vodafone Cash
                 D->>S: Record method, amount, and reference
                 S->>S: Save payment as waiting for confirmation
@@ -82,7 +82,8 @@ sequenceDiagram
     D->>K: Bring back goods from failed stops and refused items
     K->>S: Confirm the goods are back and their condition
     D->>A: Hand over cash
-    A->>S: Confirm or reject each payment
+    A->>S: Enter the cash once. If it matches, the cash payments are confirmed
+    A->>S: Confirm or reject each payment that still waits
     S->>S: Close the trip
 ```
 
@@ -99,6 +100,7 @@ sequenceDiagram
 | After a failed stop, the order returns to Ready for another trip, or it is cancelled | C-61 |
 | The delivery person sees only their own trips | C-64 |
 | A payment recorded by the delivery person waits for the accountant. It does not count as paid yet | C-27 |
+| "Delivered" and the money can be recorded with one tap | C-110 |
 | A credit order has nothing to collect at the door | C-26 |
 | Items refused at the door become a return with a reason. The customer pays only for what they kept | C-47 |
 | The customer signs a paper. The app does not follow it | C-44 |

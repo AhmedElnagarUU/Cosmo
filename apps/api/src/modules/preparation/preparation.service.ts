@@ -147,45 +147,56 @@ export async function preparationView(trx: Trx, ctx: AuthContext, id: string) {
   };
 }
 
-// STK-08, STK-09: save what was really picked for one line
-export async function savePicks(trx: Trx, ctx: AuthContext, orderId: string, lineId: string, picks: Array<{ batchId: string; quantity: number }>) {
-  await lockPreparing(trx, ctx, orderId);
-  const line = await trx.selectFrom('order_lines').selectAll().where('id', '=', lineId).where('order_id', '=', orderId).executeTakeFirst();
-  if (!line) throw errors.notFound();
-  const need = line.current_qty + line.bonus_qty;
+type Pick = { batchId: string; quantity: number };
+type PrepLine = Awaited<ReturnType<typeof preparationView>>['lines'][number];
+
+const samePicks = (a: Pick[], b: Pick[]) => a.length === b.length && a.every((p) => b.some((x) => x.batchId === p.batchId && x.quantity === p.quantity));
+
+async function storePicks(trx: Trx, ctx: AuthContext, orderId: string, l: PrepLine, picks: Pick[]) {
   const total = picks.reduce((s, p) => s + p.quantity, 0);
-  if (total > need) throw errors.rule({ en: `Pick ${need} units, not more`, ar: `اجمع ${need} وحدة فقط` });
-  const view = await preparationView(trx, ctx, orderId);
-  const lv = view.lines.find((l) => l.orderLineId === lineId)!;
+  if (total > l.need) throw errors.rule({ en: `Pick ${l.need} units, not more`, ar: `اجمع ${l.need} وحدة فقط` }, { orderLineId: l.orderLineId });
   for (const p of picks) {
-    const b = lv.batches.find((x) => x.batchId === p.batchId);
+    const b = l.batches.find((x) => x.batchId === p.batchId);
     // Expired or unknown batches cannot be chosen (C-55)
-    if (!b) throw errors.rule({ en: 'This batch cannot be picked', ar: 'لا يمكن الاختيار من هذه التشغيلة' }, { batchId: p.batchId });
+    if (!b) throw errors.rule({ en: `A batch of ${l.product.nameEn} cannot be picked any more`, ar: `تشغيلة من ${l.product.nameAr} لم يعد يمكن اختيارها` }, { orderLineId: l.orderLineId, batchId: p.batchId });
     if (p.quantity > b.available) {
-      throw errors.rule({ en: `Batch ${b.batchNumber ?? ''} has only ${b.available} units`, ar: `التشغيلة ${b.batchNumber ?? ''} بها ${b.available} وحدة فقط` }, { batchId: p.batchId });
+      throw errors.rule(
+        { en: `Batch ${b.batchNumber ?? ''} of ${l.product.nameEn} has only ${b.available} units`, ar: `التشغيلة ${b.batchNumber ?? ''} من ${l.product.nameAr} بها ${b.available} وحدة فقط` },
+        { orderLineId: l.orderLineId, batchId: p.batchId },
+      );
     }
   }
-  await trx.deleteFrom('picks').where('order_line_id', '=', lineId).execute();
+  // Saved already, for example before the last tap
+  if (samePicks(l.picks, picks)) return;
+  await trx.deleteFrom('picks').where('order_line_id', '=', l.orderLineId).execute();
   if (picks.length) {
     await trx
       .insertInto('picks')
       .values(
         picks.map((p) => ({
           wholesaler_id: ctx.wholesalerId,
-          order_line_id: lineId,
+          order_line_id: l.orderLineId,
           batch_id: p.batchId,
           quantity: p.quantity,
-          recommended_batch_id: lv.recommended[0]?.batchId ?? null,
+          recommended_batch_id: l.recommended[0]?.batchId ?? null,
           picked_by: ctx.userId,
         })),
       )
       .execute();
   }
   // A batch other than the recommended one is recorded (C-14)
-  const changed = picks.some((p) => !lv.recommended.some((r) => r.batchId === p.batchId));
+  const changed = picks.some((p) => !l.recommended.some((r) => r.batchId === p.batchId));
   if (changed) {
-    await logActivity(trx, ctx, { action: 'batch_override', entityType: 'order', entityId: orderId, details: { lineId, picks, recommended: lv.recommended } });
+    await logActivity(trx, ctx, { action: 'batch_override', entityType: 'order', entityId: orderId, details: { lineId: l.orderLineId, picks, recommended: l.recommended } });
   }
+}
+
+// STK-08, STK-09: save what was really picked for one line
+export async function savePicks(trx: Trx, ctx: AuthContext, orderId: string, lineId: string, picks: Pick[]) {
+  await lockPreparing(trx, ctx, orderId);
+  const line = (await preparationView(trx, ctx, orderId)).lines.find((l) => l.orderLineId === lineId);
+  if (!line) throw errors.notFound();
+  await storePicks(trx, ctx, orderId, line, picks);
 }
 
 // STK-10: less was found. A must-have line sends the order to the customer (C-38, C-39).
@@ -227,8 +238,25 @@ export async function reduceInPreparation(
 }
 
 // STK-11: every line has its batches. The order becomes Ready and the delivery manager sees it (C-28).
-export async function confirmPreparation(trx: Trx, ctx: AuthContext, orderId: string) {
+// "Everything is picked" sends the batches of all lines, and all of them are saved or none (C-110).
+export async function confirmPreparation(trx: Trx, ctx: AuthContext, orderId: string, lines: Array<{ orderLineId: string; picks: Pick[] }> = []) {
+  if (lines.length) {
+    const now = await trx.selectFrom('orders').select('status').where('id', '=', orderId).forUpdate().executeTakeFirst();
+    if (now?.status === 'ready') {
+      // The same tap again, after a lost answer
+      const saved = (await preparationView(trx, ctx, orderId)).lines;
+      if (saved.every((l) => samePicks(l.picks, lines.find((x) => x.orderLineId === l.orderLineId)?.picks ?? []))) return;
+    }
+  }
   const o = await lockPreparing(trx, ctx, orderId);
+  if (lines.length) {
+    const before = await preparationView(trx, ctx, orderId);
+    for (const x of lines) {
+      const line = before.lines.find((l) => l.orderLineId === x.orderLineId);
+      if (!line) throw errors.notFound();
+      await storePicks(trx, ctx, orderId, line, x.picks);
+    }
+  }
   const view = await preparationView(trx, ctx, orderId);
   const missing = view.lines.filter((l) => l.picked !== l.need);
   if (missing.length) {

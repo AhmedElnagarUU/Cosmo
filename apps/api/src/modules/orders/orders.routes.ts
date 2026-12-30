@@ -1,11 +1,13 @@
 import { Router } from 'express';
-import { acceptSchema, answerSchema, cancelSchema, cartSchema, LATE_STATUSES, ORDER_STATUSES, rejectSchema } from '@cosmo/shared';
+import { acceptSchema, answerSchema, can, cancelSchema, cartSchema, LATE_STATUSES, ORDER_STATUSES, rejectSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
+import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import { acceptOrder, answerChange, cancelOrder, loadOrder, placeOrder, priceCart, rejectOrder } from './orders.service';
+import { startPreparing } from '../preparation/preparation.service';
 
 export function orderRoutes(): Router {
   const r = Router();
@@ -110,7 +112,15 @@ export function orderRoutes(): Router {
     const id = param(req, 'id');
     const input = validate(acceptSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await acceptOrder(trx, ctx, id, input.changes);
+      if (input.prepare) {
+        if (!can(ctx, 'orders.prepare')) throw errors.notAllowed();
+        // The same tap again, after a lost answer
+        const o = await trx.selectFrom('orders').select(['status', 'preparing_by']).where('id', '=', id).forUpdate().executeTakeFirst();
+        if (o?.status === 'preparing' && o.preparing_by === ctx.userId) return loadOrder(trx, id, ctx);
+      }
+      const next = await acceptOrder(trx, ctx, id, input.changes);
+      // With a changed "must have" product, the customer answers first (C-39)
+      if (input.prepare && next === 'accepted') await startPreparing(trx, ctx, id);
       return loadOrder(trx, id, ctx);
     });
     res.json(out);

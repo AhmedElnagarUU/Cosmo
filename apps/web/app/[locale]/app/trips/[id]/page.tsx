@@ -8,6 +8,7 @@ import { del, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useName, type Named } from '@/lib/catalog';
+import { ReasonButton } from '@/components/reason-button';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
 interface Stop {
@@ -34,6 +35,7 @@ interface Trip {
   deliveryPersonId: string;
   deliveryPerson: string | null;
   cashExpected: string | null;
+  cashReceived: string | null;
   stops: Stop[];
 }
 
@@ -49,23 +51,37 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   const router = useRouter();
   const { me } = useMe();
   const { data, error, setData } = useLoad(() => get<Trip>(`/trips/${id}`), [id]);
-  const [open, setOpen] = useState<{ stopId: string; mode: 'deliver' | 'fail' | 'pay' } | null>(null);
+  const [open, setOpen] = useState<{ stopId: string; mode: 'refused' | 'fail' | 'pay' } | null>(null);
+  const show = (stopId: string, mode: 'refused' | 'fail' | 'pay') => {
+    setRefused({});
+    setRefusedReason('');
+    setActionError(null);
+    setOpen({ stopId, mode });
+  };
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [refusedReason, setRefusedReason] = useState('');
   const [fail, setFail] = useState({ reason: 'not_available', note: '' });
   const [pay, setPay] = useState({ method: 'cash', amount: '', reference: '' });
-  const payKey = useRef(key());
+  // One key for the money of each stop, so the same money is never recorded twice, also after a lost answer
+  const payKeys = useRef<Record<string, string>>({});
+  async function sendMoney(stopId: string, path: 'deliver' | 'payments', body?: object) {
+    const trip = await post<Trip>(`/trip-stops/${stopId}/${path}`, body, { 'Idempotency-Key': (payKeys.current[stopId] ??= key()) });
+    delete payKeys.current[stopId];
+    return trip;
+  }
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [cash, setCash] = useState({ amount: '', note: '' });
   const tB = useTranslations('billing');
+  const tApp = useTranslations('app');
 
   async function run(fn: () => Promise<Trip>) {
     setBusy(true);
     setActionError(null);
     try {
       setData(await fn());
-      setOpen(null);
+      // On a slow connection the person may already be at the next stop: that one stays open
+      setOpen((now) => (now === open ? null : now));
     } catch (e) {
       setActionError(e);
     } finally {
@@ -73,10 +89,18 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
     }
   }
 
+  // For the money: the answer has no trip in it, so the trip is read again
+  async function check(path: string, body?: object) {
+    await post(path, body);
+    return get<Trip>(`/trips/${id}`);
+  }
+
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   const mine = data.deliveryPersonId === me.userId;
   const isManager = may(me, 'trips.plan');
+  const checksMoney = may(me, 'money.manage');
+  const cashMatches = data.cashReceived !== null && Number(data.cashReceived) === Number(data.cashExpected);
 
   return (
     <div className="space-y-4">
@@ -107,12 +131,20 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
         </button>
       )}
       {data.cashExpected && <Card className="text-lg font-bold">{t('cashTotal', { amount: data.cashExpected })}</Card>}
-      {/* ACC-03: the accountant records the cash received. A difference needs a note. */}
-      {may(me, 'money.manage') && data.status === 'finished' && (
+      {data.cashReceived !== null && (
+        <Card className="flex flex-wrap items-center justify-between gap-2">
+          <span>{tB('cashReceived', { amount: data.cashReceived })}</span>
+          <Badge tone={cashMatches ? 'green' : 'red'}>{cashMatches ? tB('cashMatches') : tB('cashDiffers')}</Badge>
+        </Card>
+      )}
+      {/* ACC-03: the cash is entered once. When it matches, its payments are confirmed with it. A difference needs a note. */}
+      {checksMoney && data.status === 'finished' && !cashMatches && (
         <Card>
           <form className="space-y-2" onSubmit={(e) => e.preventDefault()}>
             <h2 className="font-bold">{tB('cashHandover')}</h2>
-            <p className="muted text-sm">{tB('cashExpected', { amount: data.cashExpected ?? '0.00' })}</p>
+            <p className="muted text-sm">
+              {tB('cashExpected', { amount: data.cashExpected ?? '0.00' })}. {tB('cashHelp')}
+            </p>
             <Field label={t('amount')} dir="ltr" inputMode="decimal" required value={cash.amount} onChange={(e) => setCash({ ...cash, amount: e.target.value })} />
             {cash.amount !== '' && Number(cash.amount) !== Number(data.cashExpected) && (
               <Field label={tB('cashNote')} required value={cash.note} onChange={(e) => setCash({ ...cash, note: e.target.value })} />
@@ -123,10 +155,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               disabled={busy}
               onClick={(e) =>
                 isFilled(e) &&
-                run(async () => {
-                  await post(`/trips/${id}/cash-handover`, { cashReceived: cash.amount, note: cash.note || null });
-                  return get<Trip>(`/trips/${id}`);
-                })
+                run(() => check(`/trips/${id}/cash-handover`, { cashReceived: cash.amount, note: Number(cash.amount) === Number(data.cashExpected) ? null : cash.note }))
               }
             >
               {tB('save')}
@@ -180,18 +209,64 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               )}
             </div>
             {s.payments.map((p) => (
-              <div key={p.id} className="text-sm">
-                <span><Money v={p.amount} /></span> · {tM(p.method)} {p.status === 'waiting' && <span className="muted">· {t('waitingConfirm')}</span>}
+              <div key={p.id} className="space-y-2 text-sm">
+                <div>
+                  <Money v={p.amount} /> · {tM(p.method)}
+                  {p.reference && (
+                    <>
+                      {' '}
+                      · <span dir="ltr">{p.reference}</span>
+                    </>
+                  )}{' '}
+                  {p.status === 'waiting' && <span className="muted">· {t('waitingConfirm')}</span>}
+                  {p.status !== 'waiting' && <Badge tone={p.status === 'confirmed' ? 'green' : 'red'}>{tB(p.status as 'confirmed')}</Badge>}
+                </div>
+                {/* What the cash did not confirm is checked here, one by one (ACC-02) */}
+                {checksMoney && p.status === 'waiting' && data.status === 'finished' && data.cashReceived !== null && (
+                  <div className="flex gap-2">
+                    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => check(`/payments/${p.id}/confirm`))}>
+                      ✓ {tB('confirm')}
+                    </button>
+                    <ReasonButton kind="rejectPayment" label={tB('reject')} className="btn btn-secondary text-red-700" disabled={busy} onReason={(reason) => void run(() => check(`/payments/${p.id}/reject`, { reason }))} />
+                  </div>
+                )}
               </div>
             ))}
 
+            {/* DEL-04: the usual case is one tap (C-110). The other cases have their own button. */}
             {mine && data.status === 'in_progress' && s.result === 'waiting' && !isOpen && (
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" className="btn btn-primary" onClick={() => setOpen({ stopId: s.id, mode: 'deliver' })}>
-                  {t('deliver')}
+                {s.toCollect === '0.00' ? (
+                  <button type="button" className="btn btn-primary col-span-2 text-lg" disabled={busy} onClick={() => run(() => post<Trip>(`/trip-stops/${s.id}/deliver`))}>
+                    ✓ {t('deliver')}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-primary col-span-2 text-lg"
+                      disabled={busy}
+                      onClick={() => run(() => sendMoney(s.id, 'deliver', { payment: { method: 'cash', amount: s.toCollect } }))}
+                    >
+                      ✓ {t('deliverPaid', { amount: s.toCollect })}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary col-span-2"
+                      onClick={() => {
+                        setPay({ method: 'instapay', amount: s.toCollect, reference: '' });
+                        show(s.id, 'pay');
+                      }}
+                    >
+                      {t('otherPayment')}
+                    </button>
+                  </>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={() => show(s.id, 'refused')}>
+                  {t('someRefused')}
                 </button>
-                <button type="button" className="btn btn-secondary text-red-700" onClick={() => setOpen({ stopId: s.id, mode: 'fail' })}>
-                  {t('fail')}
+                <button type="button" className="btn btn-secondary text-red-700" onClick={() => show(s.id, 'fail')}>
+                  {t('failed')}
                 </button>
                 {i > 0 && (
                   <button
@@ -210,8 +285,8 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               </div>
             )}
 
-            {isOpen && open.mode === 'deliver' && (
-              <div className="space-y-2 rounded-lg border border-[var(--line)] p-2">
+            {isOpen && open.mode === 'refused' && (
+              <form className="space-y-2 rounded-lg border border-[var(--line)] p-2" onSubmit={(e) => e.preventDefault()}>
                 <p className="text-sm font-medium">{t('refused')}</p>
                 {s.lines.map((l) => (
                   <label key={l.id} className="flex items-center justify-between gap-2 text-sm">
@@ -219,6 +294,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                     <input
                       className="field w-20 text-center"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       max={l.quantity + l.bonusQty}
                       placeholder="0"
@@ -227,27 +303,27 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                     />
                   </label>
                 ))}
-                {Object.values(refused).some((v) => Number(v) > 0) && (
-                  <input className="field" placeholder={t('refusedReason')} value={refusedReason} onChange={(e) => setRefusedReason(e.target.value)} />
-                )}
+                <Field label={t('refusedReason')} required value={refusedReason} onChange={(e) => setRefusedReason(e.target.value)} />
+                {s.paymentChoice === 'on_arrival' && <p className="muted text-sm">{t('refusedHelp')}</p>}
                 <button
                   type="button"
                   className="btn btn-primary w-full"
-                  disabled={busy}
-                  onClick={() =>
+                  disabled={busy || !Object.values(refused).some((v) => Number(v) > 0)}
+                  onClick={(e) =>
+                    isFilled(e) &&
                     run(() =>
                       post<Trip>(`/trip-stops/${s.id}/deliver`, {
                         refused: Object.entries(refused)
                           .filter(([, v]) => Number(v) > 0)
                           .map(([orderLineId, v]) => ({ orderLineId, quantity: Number(v) })),
-                        refusedReason: refusedReason || null,
+                        refusedReason,
                       }),
                     )
                   }
                 >
                   ✓ {t('deliver')}
                 </button>
-              </div>
+              </form>
             )}
 
             {isOpen && open.mode === 'fail' && (
@@ -261,52 +337,55 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                 </select>
                 <Field label={t('note')} required={fail.reason === 'other'} value={fail.note} onChange={(e) => setFail({ ...fail, note: e.target.value })} />
                 <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={(e) => isFilled(e) && run(() => post<Trip>(`/trip-stops/${s.id}/fail`, { reason: fail.reason, note: fail.note || null }))}>
-                  {t('fail')}
+                  {t('failed')}
                 </button>
               </form>
             )}
 
-            {/* DEL-05: record the payment collected, waiting for the accountant (C-27) */}
-            {mine && s.result === 'delivered' && s.paymentChoice === 'on_arrival' && s.toCollect !== '0.00' && (
-              isOpen && open.mode === 'pay' ? (
-                <form className="space-y-2 rounded-lg border border-[var(--line)] p-2" onSubmit={(e) => e.preventDefault()}>
-                  <select className="field" value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>
-                    {DOOR_PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>
-                        {tM(m)}
-                      </option>
-                    ))}
-                  </select>
-                  <Field label={t('amount')} dir="ltr" inputMode="decimal" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
-                  {pay.method !== 'cash' && <Field label={t('reference')} dir="ltr" required value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />}
-                  <button
-                    type="button"
-                    className="btn btn-primary w-full"
-                    disabled={busy}
-                    onClick={(e) =>
-                      isFilled(e) &&
-                      run(async () => {
-                        const r = await post<Trip>(`/trip-stops/${s.id}/payments`, { method: pay.method, amount: pay.amount, reference: pay.reference || null }, { 'Idempotency-Key': payKey.current });
-                        payKey.current = key();
-                        return r;
-                      })
-                    }
-                  >
-                    {t('pay')}
-                  </button>
-                </form>
-              ) : (
+            {/* DEL-05: another way to pay, or less than the full amount. It waits for the accountant (C-27). */}
+            {isOpen && open.mode === 'pay' && (
+              <form className="space-y-2 rounded-lg border border-[var(--line)] p-2" onSubmit={(e) => e.preventDefault()}>
+                <select className="field" aria-label={t('method')} value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>
+                  {[...DOOR_PAYMENT_METHODS, ...(s.result === 'waiting' ? ['none'] : [])].map((m) => (
+                    <option key={m} value={m}>
+                      {m === 'none' ? t('notPaid') : tM(m)}
+                    </option>
+                  ))}
+                </select>
+                {pay.method !== 'none' && <Field label={t('amount')} dir="ltr" inputMode="decimal" required value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />}
+                {pay.method !== 'none' && pay.method !== 'cash' && <Field label={t('reference')} dir="ltr" required value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />}
                 <button
                   type="button"
                   className="btn btn-primary w-full"
-                  onClick={() => {
-                    setPay({ method: 'cash', amount: s.toCollect, reference: '' });
-                    setOpen({ stopId: s.id, mode: 'pay' });
-                  }}
+                  disabled={busy}
+                  onClick={(e) =>
+                    isFilled(e) &&
+                    run(() => {
+                      const payment = pay.method === 'none' ? undefined : { method: pay.method, amount: pay.amount, reference: pay.method === 'cash' ? null : pay.reference };
+                      return s.result === 'waiting' ? sendMoney(s.id, 'deliver', { payment }) : sendMoney(s.id, 'payments', payment);
+                    })
+                  }
                 >
-                  {t('pay')} ({s.toCollect})
+                  {s.result === 'waiting' ? `✓ ${t('deliver')}` : t('pay')}
                 </button>
-              )
+              </form>
+            )}
+            {isOpen && (
+              <button type="button" className="btn btn-secondary w-full" onClick={() => setOpen(null)}>
+                {tApp('back')}
+              </button>
+            )}
+            {mine && !isOpen && s.result === 'delivered' && s.toCollect !== '0.00' && data.status !== 'closed' && (
+              <button
+                type="button"
+                className="btn btn-primary w-full"
+                onClick={() => {
+                  setPay({ method: 'cash', amount: s.toCollect, reference: '' });
+                  show(s.id, 'pay');
+                }}
+              >
+                {t('pay')} ({s.toCollect})
+              </button>
             )}
           </Card>
         );

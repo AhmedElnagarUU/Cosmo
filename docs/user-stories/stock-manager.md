@@ -50,6 +50,7 @@ As a stock manager, I want to accept an order, so that it can be prepared.
 
 - One tap accepts the order (C-24).
 - The accepted order moves to my preparation list.
+- If I also prepare orders, the button is "Accept and prepare", and it opens the order for me to pick (C-110).
 
 ### STK-18 Accept an order with a smaller quantity
 As a stock manager, I want to reduce a quantity or remove a product before I accept, so that I do not have to reject a whole order because of one product.
@@ -80,7 +81,7 @@ As a stock manager, I want a list of accepted orders, so that I know what to pre
 ### STK-07 Open an order to prepare
 As a stock manager, I want to open an order and see what to pick, so that I can prepare it.
 
-- I see each product, its quantity, and a recommended batch (C-14).
+- I see each product, its quantity, and the recommended batches, already filled in (C-14, C-110).
 - A product stored in the fridge shows a "keep cold" mark (C-68).
 - Opening the order marks it as Preparing automatically.
 - While I prepare it, no other stock manager can open it (C-77).
@@ -90,7 +91,8 @@ As a stock manager, I want to open an order and see what to pick, so that I can 
 As a stock manager, I want to accept the recommended batch or choose another, so that the system knows which batch I really picked.
 
 - The recommended batch is the one that expires soonest (C-14).
-- I can choose a different batch. The change is recorded.
+- I open a product only if something is different. I can choose a different batch, and the change is recorded.
+- Changing one product never clears the numbers I typed for another.
 - I cannot choose an expired batch (C-55).
 - A batch that expires within the near-expiry period shows a warning. The default is six months (C-45).
 - I can fill one product from two batches.
@@ -114,7 +116,8 @@ As a stock manager, I want to record a smaller quantity when I cannot find the f
 As a stock manager, I want to confirm that the order is packed, so that it can be delivered.
 
 - I can confirm only when every product has a batch and a quantity.
-- One confirmation moves the order to Ready.
+- One tap on "Everything is picked" saves all batches and moves the order to Ready (C-110).
+- If one product is not right, nothing is saved, and I see which one.
 - The delivery manager now sees the order (C-28).
 
 ## After delivery
