@@ -63,7 +63,7 @@ export default function ActivityPage() {
                   <span className="muted text-xs">{fmt(a.at, true)}</span>
                 </div>
                 <div className="muted">{a.by ?? t('system')}</div>
-                {a.reason && <div className="text-amber-800 dark:text-amber-200">{a.reason}</div>}
+                {a.reason && <div className="text-amber-800">{a.reason}</div>}
               </li>
             ))}
           </ul>

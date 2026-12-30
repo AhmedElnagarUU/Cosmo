@@ -136,7 +136,7 @@ export default function WholesalerPage({ params }: { params: Promise<{ id: strin
       <Card className="space-y-3">
         <p className="text-sm">{data.isActive ? t('stopHelp') : t('startHelp')}</p>
         {data.isActive ? (
-          <button type="button" className="btn btn-secondary text-red-700 dark:text-red-300" onClick={() => open({ kind: 'stop' })}>
+          <button type="button" className="btn btn-secondary text-red-700" onClick={() => open({ kind: 'stop' })}>
             {t('stop')}
           </button>
         ) : (
@@ -212,7 +212,7 @@ function Details({ data, onSaved }: { data: WholesalerDetails; onSaved: (w: Whol
         )}
       </div>
       {saved && (
-        <p role="status" className="text-sm text-green-700 dark:text-green-300">
+        <p role="status" className="text-sm text-green-700">
           {t('saved')}
         </p>
       )}

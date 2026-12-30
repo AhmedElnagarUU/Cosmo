@@ -36,7 +36,7 @@ export default function CatalogPage() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
-      {!me.openStatus.open && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">{t('closedNote')}</p>}
+      {!me.openStatus.open && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t('closedNote')}</p>}
       <input className="field !rounded-full" type="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
       <ShortageLink />
       <div className="chips">
@@ -52,7 +52,7 @@ export default function CatalogPage() {
       ) : data?.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
           {data?.items.map((p) => (
             <ProductCard key={p.id} product={p} inCart={cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0} onAdd={() => add(p)} />
           ))}

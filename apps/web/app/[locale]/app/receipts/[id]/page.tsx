@@ -295,7 +295,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{name(l.product)}</span>
                     {editable && (
-                      <button type="button" className="text-sm text-red-700 underline dark:text-red-300" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+                      <button type="button" className="text-sm text-red-700 underline" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
                         {t('remove')}
                       </button>
                     )}

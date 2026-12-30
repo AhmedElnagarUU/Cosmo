@@ -279,7 +279,7 @@ export default function ImportProductsPage() {
                     </thead>
                     <tbody>
                       {sheet.headers.map((h, i) => (
-                        <tr key={i} className="border-t border-gray-200 dark:border-gray-700">
+                        <tr key={i} className="border-t border-gray-200">
                           <td className="p-2 font-medium">{h || <span className="muted">—</span>}</td>
                           <td className="muted max-w-[14rem] truncate p-2" dir="auto">{sample(i)}</td>
                           <td className="p-2">
@@ -412,7 +412,7 @@ export default function ImportProductsPage() {
                   </thead>
                   <tbody>
                     {problems.map((p, i) => (
-                      <tr key={i} className="border-t border-gray-200 dark:border-gray-700">
+                      <tr key={i} className="border-t border-gray-200">
                         <td className="p-2" dir="ltr">
                           {p.row}
                         </td>

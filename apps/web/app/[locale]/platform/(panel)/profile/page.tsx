@@ -77,7 +77,7 @@ export default function PlatformProfilePage() {
             </p>
           )}
           {saved && (
-            <p role="status" className="text-sm text-green-700 dark:text-green-300">
+            <p role="status" className="text-sm text-green-700">
               {t('passwordSaved')}
             </p>
           )}

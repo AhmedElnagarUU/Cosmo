@@ -11,32 +11,20 @@
 }
 
 :root {
-  --bg: #f7f3ee;
-  --card: #fffdfa;
+  /* The website has one look: light and creamy. A phone in dark mode sees the same colors. */
+  color-scheme: light;
+  --bg: #f8f1e6;
+  --card: #fffbf4;
+  --side: #f3eadb;
+  --hover: #f1e6d4;
   --text: #1b2a47;
-  --muted: #626b7e;
-  --line: #e6dfd5;
+  --muted: #586175;
+  --line: #e7dccb;
   --brand-text: #243a63;
   --soft-blue: #dfe6f1;
   --soft-peach: #fbe0ca;
   --soft-red: #f8d9d6;
-  --shadow: 0 4px 14px rgb(27 42 71 / 0.09);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-brand: #3f5f98;
-    --color-brand-dark: #34507f;
-    --bg: #0e1523;
-    --card: #182235;
-    --text: #eae7e1;
-    --muted: #a3acbd;
-    --line: #2b3750;
-    --brand-text: #b9cbee;
-    --soft-blue: #263756;
-    --soft-peach: #573d2a;
-    --soft-red: #552a29;
-    --shadow: 0 4px 14px rgb(0 0 0 / 0.35);
-  }
+  --shadow: 0 4px 14px rgb(27 42 71 / 0.07);
 }
 
 body {
@@ -44,13 +32,76 @@ body {
   color: var(--text);
 }
 
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d3c5ae transparent;
+}
+
 /* In a layer, so a Tailwind class on the same element (for example border-red-500) wins */
 @layer components {
   .card {
     background: var(--card);
-    border: 1px solid transparent;
-    border-radius: 1.375rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
     box-shadow: var(--shadow);
+  }
+  a:hover > .card {
+    border-color: #cdbb9f;
+  }
+  /* A list of links: separate cards on a phone, one table with thin lines on a wide screen */
+  .rows {
+    display: grid;
+    gap: 0.625rem;
+  }
+  .row {
+    display: block;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 0.875rem 1rem;
+    box-shadow: var(--shadow);
+  }
+  .rows-head {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    .card {
+      box-shadow: none;
+    }
+    .rows {
+      gap: 0;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+    }
+    .rows-head,
+    .row {
+      display: grid;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1.25rem;
+    }
+    .rows-head {
+      background: var(--side);
+      color: var(--muted);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding-block: 0.65rem;
+    }
+    .row {
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .row:hover {
+      background: var(--bg);
+    }
+    .row:focus-visible {
+      outline-offset: -2px;
+    }
   }
   .muted {
     color: var(--muted);
@@ -61,7 +112,7 @@ body {
     border: 1px solid var(--line);
     background: var(--card);
     color: var(--text);
-    border-radius: 1rem;
+    border-radius: 0.875rem;
     padding: 0.65rem 0.9rem;
     font-size: 1rem;
   }
@@ -146,9 +197,9 @@ body {
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 0.9rem;
+    border-radius: 0.875rem;
     background: var(--card);
-    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
   }
   /* One row of filters that scrolls sideways on a narrow phone */
   .chips {
@@ -167,16 +218,43 @@ body {
     font-weight: 600;
     font-size: 0.925rem;
     background: var(--card);
-    box-shadow: 0 2px 8px rgb(27 42 71 / 0.08);
+    border: 1px solid var(--line);
   }
   .chip[aria-pressed='true'] {
     background: var(--color-brand);
+    border-color: var(--color-brand);
     color: white;
+  }
+  /* On a wide screen the filters are one group of tabs */
+  @media (min-width: 64rem) {
+    .chips {
+      width: fit-content;
+      max-width: 100%;
+      gap: 0.25rem;
+      margin: 0;
+      padding: 0.25rem;
+      background: var(--side);
+      border: 1px solid var(--line);
+      border-radius: 0.875rem;
+    }
+    .chips .chip {
+      min-height: 2.25rem;
+      padding: 0.35rem 1rem;
+      border-color: transparent;
+      border-radius: 0.625rem;
+      background: transparent;
+    }
+    .chips .chip:hover {
+      background: var(--hover);
+    }
+    .chips .chip[aria-pressed='true'] {
+      background: var(--color-brand);
+    }
   }
   .hero {
     position: relative;
     overflow: hidden;
-    border-radius: 1.625rem;
+    border-radius: 1.25rem;
     padding: 1.25rem;
     color: white;
     background: linear-gradient(135deg, #243a63, #4d6a97);

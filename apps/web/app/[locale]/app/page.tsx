@@ -10,7 +10,7 @@ import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
 import { Card, ErrorBox, Money } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { OpenStatusBadge } from '@/components/open-status';
-import { OrderCard, type OrderRow } from '@/components/order-card';
+import { OrderList, type OrderRow } from '@/components/order-card';
 import { ProductCard, type CatalogRow } from '@/components/product-card';
 
 type Dash = Record<string, number | string | undefined>;
@@ -94,7 +94,7 @@ function StaffHome() {
   const quiet = groups.flatMap((g) => g.items.filter((i) => isZero(dash.data![i.key]!)));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 md:space-y-8">
       <div className="hero">
         <Icon name="chart" size={120} className="absolute -bottom-3 end-2 opacity-15" />
         <h1 className="font-semibold">{t('hello', { name: me.name })}</h1>
@@ -117,14 +117,15 @@ function StaffHome() {
       {waiting.map((g) => (
         <section key={g.title} className="space-y-2">
           <SectionTitle>{tD(g.title)}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
             {g.items.map((i) => {
               const v = dash.data![i.key]!;
               return (
                 <Link key={i.key} href={i.href}>
-                  <Card className="h-full hover:border-brand">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className={`font-bold ${typeof v === 'string' ? 'text-lg' : 'text-2xl'} ${i.alert ? 'text-red-700 dark:text-red-300' : ''}`}>
+                  <Card className="h-full">
+                    {/* A long amount on a small phone: the icon moves above it */}
+                    <div className="flex flex-wrap-reverse items-center justify-between gap-2">
+                      <div className={`font-bold ${typeof v === 'string' ? 'text-lg' : 'text-2xl'} ${i.alert ? 'text-red-700' : ''}`}>
                         {typeof v === 'string' ? <Money v={v} /> : v}
                       </div>
                       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${i.alert ? 'bg-[var(--soft-red)]' : g.title === 'actions' ? 'bg-[var(--soft-peach)]' : 'bg-[var(--soft-blue)]'}`}>
@@ -142,9 +143,7 @@ function StaffHome() {
       {!!orders.data?.items.length && (
         <section className="space-y-2">
           <SectionTitle href="/app/orders">{t('latestOrders')}</SectionTitle>
-          {orders.data.items.map((o) => (
-            <OrderCard key={o.id} order={o} staff />
-          ))}
+          <OrderList orders={orders.data.items} staff />
         </section>
       )}
       {/* Lists with nothing waiting stay small, so the numbers above stand out */}
@@ -184,7 +183,7 @@ function CustomerHome() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-8">
       <form onSubmit={search} role="search" className="relative">
         <Icon name="search" size={20} className="muted absolute start-4 top-1/2 -translate-y-1/2" />
         <input className="field !rounded-full !ps-11" type="search" enterKeyHint="search" aria-label={tC('search')} placeholder={tC('search')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -214,7 +213,7 @@ function CustomerHome() {
       {!!products.data?.items.length && (
         <section className="space-y-2">
           <SectionTitle href="/app/catalog">{tC('title')}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
             {products.data.items.map((p) => (
               <ProductCard key={p.id} product={p} inCart={cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0} onAdd={() => add(p)} />
             ))}

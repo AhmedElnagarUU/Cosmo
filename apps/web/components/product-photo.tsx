@@ -50,7 +50,7 @@ export function ProductPhoto({ product: p, canEdit, onChanged }: { product: Prod
           </button>
         )}
         {p.imageUrl && !file && (
-          <button type="button" className="btn btn-secondary text-red-700 dark:text-red-300" disabled={busy} onClick={() => setRemoving(true)}>
+          <button type="button" className="btn btn-secondary text-red-700" disabled={busy} onClick={() => setRemoving(true)}>
             {t('remove')}
           </button>
         )}

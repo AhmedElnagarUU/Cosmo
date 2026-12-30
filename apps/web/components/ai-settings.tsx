@@ -79,7 +79,7 @@ export function AiSettings() {
             </label>
             <Field label={t('limit')} inputMode="decimal" dir="ltr" value={limit} onChange={(e) => setLimit(e.target.value)} hint={t('limitHelp')} error={valid ? undefined : t('limitError')} />
             <ErrorBox error={saveError} />
-            {saved && <p role="status" className="text-sm text-green-700 dark:text-green-300">{tApp('saved')}</p>}
+            {saved && <p role="status" className="text-sm text-green-700">{tApp('saved')}</p>}
             <button className="btn btn-primary" disabled={busy || !valid}>
               {tApp('save')}
             </button>

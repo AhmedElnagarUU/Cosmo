@@ -104,7 +104,7 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
         {(
           [
             ['cCheck', left, 'bg-[var(--soft-peach)]'],
-            ['cReady', ready, 'bg-green-100 text-green-900 dark:bg-green-900 dark:text-green-100'],
+            ['cReady', ready, 'bg-green-100 text-green-900'],
             ['cOut', count('out'), 'bg-[var(--line)]'],
           ] as const
         ).map(([label, n, color]) => (
@@ -137,13 +137,13 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
         );
       })}
 
-      <div className="sticky bottom-[max(6.25rem,calc(env(safe-area-inset-bottom)+5.5rem))] z-10 md:bottom-4">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-10 md:bottom-4">
         <Card className="space-y-2 !shadow-[0_6px_24px_rgb(27_42_71/0.22)]">
           {asking === 'conflict' && (
             <CartConflict next={review.customerName ?? ''} onEmpty={() => void addToCart(true)} onKeep={() => setAsking('')} />
           )}
           {full && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            <p role="alert" className="text-sm text-red-700">
               {t('cartFull', { max: CART_MAX_LINES })}
             </p>
           )}

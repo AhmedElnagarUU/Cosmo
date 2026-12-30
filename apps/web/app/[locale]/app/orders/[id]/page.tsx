@@ -89,7 +89,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         {staff && ` · ${o.customer.businessName}`}
       </PageTitle>
       {placed && o.status === 'placed' && (
-        <p role="status" className="rounded-lg bg-green-50 p-3 text-green-900 dark:bg-green-950 dark:text-green-100">
+        <p role="status" className="rounded-lg bg-green-50 p-3 text-green-900">
           {tCart('placed', { number: o.orderNumber })}
         </p>
       )}
@@ -157,7 +157,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 {l.keepCold && <Badge tone="accent">❄ {t('keepCold')}</Badge>}
               </div>
               {l.changes.map((c, i) => (
-                <div key={i} className="text-xs text-amber-800 dark:text-amber-200">
+                <div key={i} className="text-xs text-amber-800">
                   <span dir="ltr">
                     {c.oldQty} → {c.newQty}
                   </span>{' '}

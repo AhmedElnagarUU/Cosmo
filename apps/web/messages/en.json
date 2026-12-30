@@ -235,6 +235,8 @@
     "more": "More",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
+    "hideMenu": "Hide menu",
+    "showMenu": "Show menu",
     "back": "Back"
   },
   "open": {
@@ -691,6 +693,8 @@
   },
   "orders": {
     "title": "Orders",
+    "status": "Status",
+    "total": "Total",
     "none": "No orders",
     "tabPlaced": "New",
     "tabWaiting": "Waiting for customer",

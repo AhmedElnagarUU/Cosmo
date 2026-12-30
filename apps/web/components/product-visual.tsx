@@ -22,7 +22,7 @@ export function ProductVisual({
       </div>
     );
   }
-  const look = type === 'cosmetic' ? 'bg-[var(--soft-peach)] text-[#a8653a] dark:text-[#f8c49b]' : 'bg-[var(--soft-blue)] text-[#38527f] dark:text-[#b9cbee]';
+  const look = type === 'cosmetic' ? 'bg-[var(--soft-peach)] text-[#a8653a]' : 'bg-[var(--soft-blue)] text-[#38527f]';
   return (
     <div className={`grid shrink-0 place-items-center ${look} ${className}`}>
       <Icon name={type === 'cosmetic' ? 'bottle' : type === 'medicine' ? 'pill' : 'box'} size={size} />

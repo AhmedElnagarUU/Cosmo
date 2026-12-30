@@ -9,6 +9,7 @@ import { Loading } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { useCart } from '@/lib/cart';
 import { LanguageSwitch } from '@/components/language-switch';
+import { BarLink, NavLink, Shell, barItem, navRow as row } from '@/components/shell';
 
 interface Item {
   href: string;
@@ -140,37 +141,27 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     else router.push('/app');
   }
 
-  const row = 'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start hover:bg-black/5';
   const nav = (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-0.5">
       {GROUPS.map(([group, title]) => {
         const list = items.filter((i) => i.group === group);
         if (!list.length) return null;
         return (
-          <div key={group} className="flex flex-col gap-1">
-            {title && !customer && <div className="muted px-3 pt-3 text-xs font-semibold">{t(title)}</div>}
+          <div key={group} className="flex flex-col gap-0.5">
+            {title && !customer && <div className="muted px-3 pt-4 pb-1 text-xs font-semibold">{t(title)}</div>}
             {list.map((i) => (
-              <Link
-                key={i.href}
-                href={i.href}
-                aria-current={isActive(i.href) ? 'page' : undefined}
-                className={`${row} ${isActive(i.href) ? '!bg-brand font-semibold text-white' : ''}`}
-              >
-                <Icon name={i.icon} size={20} />
-                <span className="flex-1">{i.label}</span>
-                {!!i.badge && <span className="rounded-full bg-accent px-2 text-xs font-bold text-ink">{i.badge}</span>}
-              </Link>
+              <NavLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={isActive(i.href)} badge={i.badge} />
             ))}
           </div>
         );
       })}
       <hr className="my-2 border-[var(--line)]" />
       <Link href="/change-password" className={row}>
-        <Icon name="key" size={20} />
+        <Icon name="key" size={19} className="muted" />
         {t('changePassword')}
       </Link>
       <button type="button" onClick={logout} className={row}>
-        <Icon name="exit" size={20} />
+        <Icon name="exit" size={19} className="muted" />
         {t('logout')}
       </button>
       <div className="px-3 py-2">
@@ -179,74 +170,70 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     </nav>
   );
 
-  const barItem = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[0.7rem]';
+  const bell = (
+    <Link href="/app/notifications" className="btn-icon shrink-0" aria-label={unread > 0 ? `${t('notifications')} (${unread})` : t('notifications')}>
+      <Icon name="bell" />
+      {unread > 0 && <span className="count">{unread}</span>}
+    </Link>
+  );
   return (
     <MeContext.Provider value={{ me, reloadMe }}>
-      <div className="min-h-screen md:flex">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[var(--bg)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
-          {pathname === '/app' ? (
-            <button type="button" className="btn-icon" aria-label={t('openMenu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-              <Icon name="menu" />
-            </button>
-          ) : (
-            <button type="button" className="btn-icon" aria-label={t('back')} onClick={back}>
-              <Icon name="chevron" />
-            </button>
-          )}
-          <span className="truncate text-lg font-bold">{current?.label ?? me.wholesaler.name}</span>
-          <Link href="/app/notifications" className="btn-icon" aria-label={unread > 0 ? `${t('notifications')} (${unread})` : t('notifications')}>
-            <Icon name="bell" />
-            {unread > 0 && <span className="count">{unread}</span>}
-          </Link>
-        </header>
-        {menuOpen && (
-          <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label={t('more')}>
-            <button type="button" className="absolute inset-0 bg-black/40" aria-label={t('closeMenu')} onClick={() => setMenuOpen(false)} />
-            <div className="absolute inset-y-0 start-0 w-[82%] max-w-xs overflow-y-auto rounded-e-[1.75rem] bg-[var(--card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="truncate font-bold">{me.wholesaler.name}</div>
-                  <div className="muted truncate text-sm">{me.name}</div>
-                </div>
-                <button type="button" autoFocus className="btn-icon shrink-0" aria-label={t('closeMenu')} onClick={() => setMenuOpen(false)}>
-                  <Icon name="close" />
+      <Shell
+        title={me.wholesaler.name}
+        person={me.name}
+        nav={nav}
+        crumb={current ? { label: current.label, href: pathname === current.href ? undefined : current.href } : { label: t('home') }}
+        actions={bell}
+        phoneTop={
+          <>
+            <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[var(--bg)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+              {pathname === '/app' ? (
+                <button type="button" className="btn-icon" aria-label={t('openMenu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+                  <Icon name="menu" />
                 </button>
+              ) : (
+                <button type="button" className="btn-icon" aria-label={t('back')} onClick={back}>
+                  <Icon name="chevron" />
+                </button>
+              )}
+              <span className="truncate text-lg font-bold">{current?.label ?? me.wholesaler.name}</span>
+              {bell}
+            </header>
+            {menuOpen && (
+              <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label={t('more')}>
+                <button type="button" className="absolute inset-0 bg-black/40" aria-label={t('closeMenu')} onClick={() => setMenuOpen(false)} />
+                <div className="absolute inset-y-0 start-0 w-[82%] max-w-xs overflow-y-auto rounded-e-[1.75rem] bg-[var(--side)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate font-bold">{me.wholesaler.name}</div>
+                      <div className="muted truncate text-sm">{me.name}</div>
+                    </div>
+                    <button type="button" autoFocus className="btn-icon shrink-0" aria-label={t('closeMenu')} onClick={() => setMenuOpen(false)}>
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                  {nav}
+                </div>
               </div>
-              {nav}
-            </div>
-          </div>
-        )}
-        <aside className="hidden w-64 shrink-0 bg-[var(--card)] p-4 shadow-[var(--shadow)] md:block">
-          <div className="mb-4 px-3">
-            <div className="text-lg font-bold text-[var(--brand-text)]">{me.wholesaler.name}</div>
-            <div className="muted text-sm">{me.name}</div>
-          </div>
-          {nav}
-        </aside>
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-32 pt-1 md:p-6">{children}</main>
-        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-[1.6rem] bg-[var(--card)] px-1 shadow-[0_6px_24px_rgb(27_42_71/0.22)] md:hidden">
-          {bar.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              aria-current={isActive(i.href) ? 'page' : undefined}
-              className={`${barItem} ${isActive(i.href) ? 'font-bold text-[var(--brand-text)]' : 'muted'}`}
-            >
-              <span className="relative">
-                <Icon name={i.icon} size={24} className={isActive(i.href) ? 'fill-brand/20' : ''} />
-                {!!barBadge[i.href] && <span className="count !-end-3">{barBadge[i.href]}</span>}
-              </span>
-              <span className="max-w-full truncate">{i.label}</span>
-            </Link>
-          ))}
-          {!customer && (
-            <button type="button" className={`${barItem} muted`} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-              <Icon name="menu" size={24} />
-              {t('more')}
-            </button>
-          )}
-        </nav>
-      </div>
+            )}
+          </>
+        }
+        phoneBar={
+          <>
+            {bar.map((i) => (
+              <BarLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={isActive(i.href)} badge={barBadge[i.href]} />
+            ))}
+            {!customer && (
+              <button type="button" className={`${barItem} muted`} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+                <Icon name="menu" size={24} />
+                {t('more')}
+              </button>
+            )}
+          </>
+        }
+      >
+        {children}
+      </Shell>
     </MeContext.Provider>
   );
 }

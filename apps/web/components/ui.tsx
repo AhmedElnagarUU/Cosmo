@@ -42,7 +42,7 @@ export function ErrorBox({ error }: { error: unknown }) {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card p-4 ${className}`}>{children}</div>;
+  return <div className={`card p-4 md:p-5 ${className}`}>{children}</div>;
 }
 
 // On a phone the top bar already shows the section name, so a section's first page hides this title.
@@ -52,7 +52,7 @@ export function PageTitle({ children, action, keep = false }: { children: ReactN
   const inTopBar = !keep && /^\/app\/[^/]+$/.test(pathname);
   return (
     <div className={`flex flex-wrap items-center justify-between gap-3 ${inTopBar && !action ? 'max-md:contents md:mb-4' : 'mb-4'}`}>
-      <h1 className={`text-xl font-bold ${inTopBar ? 'max-md:sr-only print:not-sr-only' : ''}`}>{children}</h1>
+      <h1 className={`text-xl font-bold md:text-2xl ${inTopBar ? 'max-md:sr-only print:not-sr-only' : ''}`}>{children}</h1>
       {action}
     </div>
   );
@@ -61,8 +61,8 @@ export function PageTitle({ children, action, keep = false }: { children: ReactN
 export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'green' | 'red' | 'accent' | 'blue' }) {
   const tones = {
     gray: 'bg-[var(--line)] text-[var(--text)]',
-    green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100',
-    red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100',
+    green: 'bg-green-100 text-green-800',
+    red: 'bg-red-100 text-red-800',
     accent: 'bg-[var(--soft-peach)] text-[var(--text)]',
     blue: 'bg-[var(--soft-blue)] text-[var(--text)]',
   };

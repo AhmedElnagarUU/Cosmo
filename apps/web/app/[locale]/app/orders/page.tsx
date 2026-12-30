@@ -6,7 +6,7 @@ import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { ErrorBox, Loading, PageTitle } from '@/components/ui';
-import { OrderCard, type OrderRow } from '@/components/order-card';
+import { OrderList, type OrderRow } from '@/components/order-card';
 
 // STK-03: new orders, oldest first. Customers see their own orders (CUS-09).
 export default function OrdersPage() {
@@ -45,11 +45,7 @@ export default function OrdersPage() {
       ) : data?.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
-        <div className="space-y-2">
-          {data?.items.map((o) => (
-            <OrderCard key={o.id} order={o} staff={staff} />
-          ))}
-        </div>
+        <OrderList orders={data?.items ?? []} staff={staff} />
       )}
     </div>
   );

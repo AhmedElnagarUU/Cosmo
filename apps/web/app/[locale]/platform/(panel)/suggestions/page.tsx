@@ -227,7 +227,7 @@ function Item({ item, reload }: { item: Suggestion; reload: () => Promise<void> 
               {t('cancel')}
             </button>
             {item.thumbUrl && (
-              <button type="button" className="btn btn-secondary text-red-700 dark:text-red-300" disabled={busy} onClick={() => setRemoving(true)}>
+              <button type="button" className="btn btn-secondary text-red-700" disabled={busy} onClick={() => setRemoving(true)}>
                 {tP('remove')}
               </button>
             )}

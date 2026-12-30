@@ -25,7 +25,7 @@ export function MarkedField({ marks, ...props }: InputHTMLAttributes<HTMLInputEl
       <Field
         {...props}
         {...(marks.length > 0 && {
-          className: `field border-2 ${fix ? 'border-red-600 dark:border-red-400' : 'border-[var(--color-accent)]'}`,
+          className: `field border-2 ${fix ? 'border-red-600' : 'border-[var(--color-accent)]'}`,
           'aria-invalid': fix || undefined,
           'aria-describedby': id,
         })}
@@ -310,7 +310,7 @@ export function LineProduct({
             {t(changing ? 'cancel' : 'changeProduct')}
           </button>
         )}
-        <button type="button" className="min-h-9 text-red-700 underline dark:text-red-300" onClick={onSkip}>
+        <button type="button" className="min-h-9 text-red-700 underline" onClick={onSkip}>
           {t('skipLine')}
         </button>
       </div>
