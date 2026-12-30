@@ -3,7 +3,7 @@ import { LOGIN_LOCK_MS, LOGIN_MAX_FAILURES, SESSION_IDLE_MS } from '../../core/c
 import { withTenant, type Db } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, peopleWho, theOwner } from '../../core/notifications';
 import { deleteSessionsOf } from '../../core/auth';
 import { hashPassword, hashToken, newSessionToken, verifyAgainstDummy, verifyPassword } from '../../core/passwords';
 import type { AuthContext } from '../../core/context';
@@ -62,7 +62,7 @@ export async function login(db: Db, input: LoginInput) {
           entityId: user.id,
           important: true,
         });
-        await notify(trx, wholesaler.id, await usersWithRoles(trx, ['owner']), {
+        await notify(trx, wholesaler.id, await theOwner(trx), {
           type: 'login_locked',
           title: { en: 'An account was locked after 5 wrong passwords', ar: 'تم قفل حساب بعد ٥ محاولات خاطئة' },
           body: { en: `Phone ending ${input.phone.slice(-4)}`, ar: `رقم ينتهي بـ ${input.phone.slice(-4)}` },
@@ -135,21 +135,13 @@ export async function forgotPassword(db: Db, loginCode: string, phone: string) {
       .selectFrom('users')
       .leftJoin('customers as c', 'c.user_id', 'users.id')
       .leftJoin('employees as e', 'e.user_id', 'users.id')
-      .select(['users.id', 'users.user_type', 'users.is_active', 'c.business_name', 'e.name as employee_name', 'e.id as employee_id'])
+      .select(['users.id', 'users.user_type', 'users.is_active', 'c.business_name', 'e.name as employee_name', 'e.is_owner'])
       .where('users.phone', '=', phone)
       .executeTakeFirst();
     if (!user || !user.is_active) return;
 
-    if (user.employee_id) {
-      const isOwner = await trx
-        .selectFrom('employee_roles')
-        .select('role')
-        .where('employee_id', '=', user.employee_id)
-        .where('role', '=', 'owner')
-        .executeTakeFirst();
-      // A forgotten owner password is reset by the platform team (C-87)
-      if (isOwner) return;
-    }
+    // A forgotten owner password is reset by the platform team (C-87)
+    if (user.is_owner) return;
 
     const existing = await trx
       .selectFrom('password_reset_requests')
@@ -165,7 +157,7 @@ export async function forgotPassword(db: Db, loginCode: string, phone: string) {
       .returning('id')
       .executeTakeFirstOrThrow();
     const who = user.business_name ?? user.employee_name ?? '';
-    const recipients = await usersWithRoles(trx, user.user_type === 'customer' ? ['owner', 'sales'] : ['owner']);
+    const recipients = [...(await theOwner(trx)), ...(user.user_type === 'customer' ? await peopleWho(trx, 'customers.manage') : [])];
     await notify(trx, wholesaler.id, recipients, {
       type: 'password_reset_requested',
       title: { en: `${who} forgot their password`, ar: `${who} نسي كلمة المرور` },
@@ -188,7 +180,8 @@ export async function me(db: Db, ctx: AuthContext) {
       userId: ctx.userId,
       userType: ctx.userType,
       name: ctx.name,
-      roles: ctx.roles,
+      isOwner: ctx.isOwner,
+      boxes: ctx.boxes,
       employeeId: ctx.employeeId,
       customerId: ctx.customerId,
       mustChangePassword: ctx.mustChangePassword,

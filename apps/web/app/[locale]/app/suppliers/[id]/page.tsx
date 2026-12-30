@@ -6,7 +6,7 @@ import { PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 
@@ -35,8 +35,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
   const tApp = useTranslations('app');
   const fmt = useDateFormat();
   const { me } = useMe();
-  const canPay = hasAnyRole(me, 'accountant');
-  const canEdit = hasAnyRole(me, 'stock_manager');
+  const canPay = may(me, 'money.manage');
+  const canEdit = may(me, 'suppliers.manage');
   const { data, error, reload } = useLoad(() => get<Supplier>(`/suppliers/${id}`), [id]);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });

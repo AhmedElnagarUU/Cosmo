@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
-import { DEFAULT_CREDIT_DAYS, createCustomerSchema, customerCreditSchema, updateCustomerSchema } from '@cosmo/shared';
+import { DEFAULT_CREDIT_DAYS, can, createCustomerSchema, customerCreditSchema, updateCustomerSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireCustomer, requireOwner, requireRoles } from '../../core/permissions';
+import { allow, requireCustomer, requireOwner } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { logActivity } from '../../core/activity';
@@ -47,13 +47,13 @@ async function loginCodeOf(trx: Trx, wholesalerId: string) {
 export function customerRoutes(): Router {
   const r = Router();
 
-  // The delivery manager sees only name, address, and phone (C-64)
-  r.get('/customers', requireRoles('sales', 'accountant', 'delivery_manager'), async (req, res) => {
+  // "Delivery planning" sees only name, address, and phone (C-64)
+  r.get('/customers', allow('customers.list'), async (req, res) => {
     const ctx = auth(req);
     const { page, limit, offset } = pageOf(req);
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const status = req.query.status === 'inactive' ? false : req.query.status === 'all' ? null : true;
-    const limited = !ctx.roles.some((role) => ['owner', 'sales', 'accountant'].includes(role));
+    const limited = !can(ctx, 'customers.view');
 
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       let base = trx.selectFrom('customers');
@@ -96,14 +96,14 @@ export function customerRoutes(): Router {
     });
   });
 
-  r.get('/customers/:id', requireRoles('sales', 'accountant'), async (req, res) => {
+  r.get('/customers/:id', allow('customers.view'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadCustomer(trx, id)));
   });
 
   // OWN-03, SAL-01. The answer has the first-login details to send by WhatsApp (C-73).
-  r.post('/customers', requireRoles('sales'), async (req, res) => {
+  r.post('/customers', allow('customers.manage'), async (req, res) => {
     const ctx = auth(req);
     const input = validate(createCustomerSchema, req.body);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -138,7 +138,7 @@ export function customerRoutes(): Router {
     res.status(201).json(result);
   });
 
-  r.patch('/customers/:id', requireRoles('sales'), async (req, res) => {
+  r.patch('/customers/:id', allow('customers.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(updateCustomerSchema, req.body);
@@ -227,7 +227,7 @@ export function customerRoutes(): Router {
   });
 
   // C-87: owner or sales sets a temporary password, to send by WhatsApp
-  r.post('/customers/:id/reset-password', requireRoles('sales'), async (req, res) => {
+  r.post('/customers/:id/reset-password', allow('customers.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -245,9 +245,8 @@ export function customerRoutes(): Router {
   });
 
   // Waiting "forgot password" requests. Sales sees only customers.
-  r.get('/password-reset-requests', requireRoles('sales'), async (req, res) => {
+  r.get('/password-reset-requests', allow('customers.manage'), async (req, res) => {
     const ctx = auth(req);
-    const isOwner = ctx.roles.includes('owner');
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       let q = trx
         .selectFrom('password_reset_requests as p')
@@ -257,7 +256,7 @@ export function customerRoutes(): Router {
         .select(['p.id', 'p.requested_at', 'u.user_type', 'u.phone', 'c.id as customer_id', 'c.business_name', 'e.id as employee_id', 'e.name as employee_name'])
         .where('p.status', '=', 'waiting')
         .orderBy('p.requested_at');
-      if (!isOwner) q = q.where('u.user_type', '=', 'customer');
+      if (!ctx.isOwner) q = q.where('u.user_type', '=', 'customer');
       return q.execute();
     });
     res.json({

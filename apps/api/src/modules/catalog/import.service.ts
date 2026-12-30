@@ -16,7 +16,6 @@ import {
   type ImportProblem,
   type ImportReport,
   type ImportRowStatus,
-  type Role,
   importRequestSchema,
 } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
@@ -266,8 +265,7 @@ interface Existing {
   pack: string; // '' when it is not known
 }
 
-export async function runImport(trx: Trx, actor: Actor, roles: Role[], input: ImportInput): Promise<Omit<ImportReport, 'saved'>> {
-  const isOwner = roles.includes('owner');
+export async function runImport(trx: Trx, actor: Actor, isOwner: boolean, input: ImportInput): Promise<Omit<ImportReport, 'saved'>> {
   const lists = new Lists(trx, actor.wholesalerId, input.createMissingLists);
   await lists.load();
   const byBarcode = new Map<string, Existing>();
@@ -448,7 +446,7 @@ async function updateExisting(
   isOwner: boolean,
   notice: (n: { field: string | null; message: Bilingual }) => void,
 ) {
-  const cur = await getProduct(trx, actor.wholesalerId, { kind: 'employee', roles: ['owner'] }, id);
+  const cur = await getProduct(trx, actor.wholesalerId, { kind: 'employee', isOwner: true, boxes: [] }, id);
   const t = p.text;
   const raw = {
     nameAr: t.nameAr ?? cur.nameAr,

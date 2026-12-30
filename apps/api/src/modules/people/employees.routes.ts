@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createEmployeeSchema, updateEmployeeSchema, type Role } from '@cosmo/shared';
+import { BOXES, createEmployeeSchema, sortBoxes, updateEmployeeSchema, type Box } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { requireOwner } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
@@ -8,23 +8,32 @@ import { logActivity } from '../../core/activity';
 import { errors } from '../../core/errors';
 import { param } from '../../core/http';
 import { deleteSessionsOf } from '../../core/auth';
-import { activeOwnerCount, createUser, lastOwnerError, resetToTemporaryPassword, sortRoles } from './people.service';
+import { createUser, resetToTemporaryPassword } from './people.service';
+
+async function saveBoxes(trx: Trx, wholesalerId: string, employeeId: string, boxes: Box[]) {
+  await trx.deleteFrom('employee_boxes').where('employee_id', '=', employeeId).execute();
+  await trx
+    .insertInto('employee_boxes')
+    .values(sortBoxes(boxes).map((box) => ({ employee_id: employeeId, box, wholesaler_id: wholesalerId })))
+    .execute();
+}
 
 async function loadEmployee(trx: Trx, id: string) {
   const e = await trx
     .selectFrom('employees as e')
     .innerJoin('users as u', 'u.id', 'e.user_id')
-    .select(['e.id', 'e.name', 'e.user_id', 'u.phone', 'u.is_active', 'u.last_login_at', 'u.must_change_password', 'e.created_at'])
+    .select(['e.id', 'e.name', 'e.is_owner', 'e.user_id', 'u.phone', 'u.is_active', 'u.last_login_at', 'u.must_change_password', 'e.created_at'])
     .where('e.id', '=', id)
     .executeTakeFirst();
   if (!e) throw errors.notFound();
-  const roles = (await trx.selectFrom('employee_roles').select('role').where('employee_id', '=', id).execute()).map((r) => r.role);
+  const boxes = (await trx.selectFrom('employee_boxes').select('box').where('employee_id', '=', id).execute()).map((r) => r.box);
   return {
     id: e.id,
     userId: e.user_id,
     name: e.name,
     phone: e.phone,
-    roles: sortRoles(roles),
+    isOwner: e.is_owner,
+    boxes: e.is_owner ? [...BOXES] : sortBoxes(boxes),
     isActive: e.is_active,
     mustChangePassword: e.must_change_password,
     lastLoginAt: e.last_login_at,
@@ -41,18 +50,20 @@ export function employeeRoutes(): Router {
       const rows = await trx
         .selectFrom('employees as e')
         .innerJoin('users as u', 'u.id', 'e.user_id')
-        .select(['e.id', 'e.name', 'u.phone', 'u.is_active', 'u.last_login_at'])
+        .select(['e.id', 'e.name', 'e.is_owner', 'u.phone', 'u.is_active', 'u.last_login_at'])
+        .orderBy('e.is_owner', 'desc')
         .orderBy('u.is_active', 'desc')
         .orderBy('e.name')
         .execute();
-      const roles = await trx.selectFrom('employee_roles').select(['employee_id', 'role']).execute();
+      const boxes = await trx.selectFrom('employee_boxes').select(['employee_id', 'box']).execute();
       return rows.map((e) => ({
         id: e.id,
         name: e.name,
         phone: e.phone,
         isActive: e.is_active,
         lastLoginAt: e.last_login_at,
-        roles: sortRoles(roles.filter((x) => x.employee_id === e.id).map((x) => x.role)),
+        isOwner: e.is_owner,
+        boxes: e.is_owner ? [...BOXES] : sortBoxes(boxes.filter((x) => x.employee_id === e.id).map((x) => x.box)),
       }));
     });
     res.json({ items, page: 1, limit: items.length, total: items.length });
@@ -64,7 +75,7 @@ export function employeeRoutes(): Router {
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadEmployee(trx, id)));
   });
 
-  // OWN-01: name, phone, and roles. The answer holds the temporary password, shown once.
+  // OWN-01: name, phone, and boxes. The answer holds the temporary password, shown once.
   r.post('/employees', requireOwner, async (req, res) => {
     const ctx = auth(req);
     const input = validate(createEmployeeSchema, req.body);
@@ -75,16 +86,12 @@ export function employeeRoutes(): Router {
         .values({ wholesaler_id: ctx.wholesalerId, user_id: userId, name: input.name })
         .returning('id')
         .executeTakeFirstOrThrow();
-      const roles = sortRoles(input.roles);
-      await trx
-        .insertInto('employee_roles')
-        .values(roles.map((role) => ({ employee_id: employee.id, role, wholesaler_id: ctx.wholesalerId })))
-        .execute();
+      await saveBoxes(trx, ctx.wholesalerId, employee.id, input.boxes);
       await logActivity(trx, actorOf(ctx), {
         action: 'employee_created',
         entityType: 'employee',
         entityId: employee.id,
-        details: { name: input.name, roles },
+        details: { name: input.name, boxes: sortBoxes(input.boxes) },
       });
       return { employee: await loadEmployee(trx, employee.id), temporaryPassword };
     });
@@ -100,23 +107,18 @@ export function employeeRoutes(): Router {
       if (input.name !== undefined) {
         await trx.updateTable('employees').set({ name: input.name }).where('id', '=', id).execute();
       }
-      if (input.roles !== undefined) {
-        const roles = sortRoles(input.roles);
-        const losesOwner = before.roles.includes('owner') && !roles.includes('owner');
-        if (losesOwner && before.isActive && (await activeOwnerCount(trx, id)) === 0) throw lastOwnerError();
-        await trx.deleteFrom('employee_roles').where('employee_id', '=', id).execute();
-        await trx
-          .insertInto('employee_roles')
-          .values(roles.map((role: Role) => ({ employee_id: id, role, wholesaler_id: ctx.wholesalerId })))
-          .execute();
-        // New roles take effect on the next request, because roles are read with each session
+      if (input.boxes !== undefined) {
+        // C-108: the owner has every box, and nobody can change that
+        if (before.isOwner) throw errors.rule({ en: "The owner's access cannot be changed", ar: 'لا يمكن تغيير صلاحيات المالك' }, { field: 'boxes' });
+        // The new boxes work on the next request, because boxes are read with each session
+        await saveBoxes(trx, ctx.wholesalerId, id, input.boxes);
       }
       const after = await loadEmployee(trx, id);
       await logActivity(trx, actorOf(ctx), {
         action: 'employee_changed',
         entityType: 'employee',
         entityId: id,
-        details: { before: { name: before.name, roles: before.roles }, after: { name: after.name, roles: after.roles } },
+        details: { before: { name: before.name, boxes: before.boxes }, after: { name: after.name, boxes: after.boxes } },
       });
       return after;
     });
@@ -129,10 +131,10 @@ export function employeeRoutes(): Router {
     const id = param(req, 'id');
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const e = await loadEmployee(trx, id);
+      // Only the owner can send this, so this also keeps the owner active (C-108)
       if (e.id === ctx.employeeId) {
         throw errors.rule({ en: 'You cannot deactivate your own account', ar: 'لا يمكنك إيقاف حسابك' });
       }
-      if (e.roles.includes('owner') && e.isActive && (await activeOwnerCount(trx, id)) === 0) throw lastOwnerError();
       await trx.updateTable('users').set({ is_active: false }).where('id', '=', e.userId).execute();
       await deleteSessionsOf(trx, e.userId);
       await logActivity(trx, actorOf(ctx), { action: 'employee_deactivated', entityType: 'employee', entityId: id, details: { name: e.name } });

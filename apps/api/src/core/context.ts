@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { Role } from '@cosmo/shared';
+import type { Box } from '@cosmo/shared';
 import type { AiClient } from './ai';
 import type { Db } from './db';
 import { errors } from './errors';
@@ -9,7 +9,8 @@ export interface AuthContext {
   userId: string;
   wholesalerId: string;
   userType: 'employee' | 'customer';
-  roles: Role[];
+  isOwner: boolean;
+  boxes: Box[];
   employeeId: string | null;
   customerId: string | null;
   name: string;

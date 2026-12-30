@@ -13,7 +13,7 @@ export const AI_FILE_MAX_BYTES = 6 * 1024 * 1024;
 
 const parse = express.json({ limit: '9mb' });
 
-// Put this after the role check, so only allowed people can send large bodies
+// Put this after the box check, so only allowed people can send large bodies
 export function aiFileBody(req: Request, res: Response, next: NextFunction) {
   parse(req, res, (err?: unknown) => {
     if (err && typeof err === 'object' && (err as { type?: string }).type === 'entity.too.large') return next(tooLarge());

@@ -35,18 +35,9 @@ flowchart LR
     C -- pays --> W
 ```
 
-## Roles inside the wholesaler
+## People inside the wholesaler
 
-| Role | Main job in the app |
-|---|---|
-| Owner | Everything, including employee accounts, settings, prices, and credit |
-| Sales (optional) | Add customers and place orders for them |
-| Stock manager | Accept or reject orders, receive goods, manage stock, prepare orders |
-| Delivery manager | Assign ready orders to delivery people and follow them |
-| Accountant | Confirm payments, manage invoices and balances |
-| Delivery | Deliver assigned orders and record the payment collected |
-
-One employee can hold more than one role. The owner creates every employee account.
+There is one owner (C-108). The owner creates every employee account and chooses the person's work from ten boxes, so a small wholesaler can give one person several jobs (C-22, C-31). What each box can do is in [User stories](user-stories/README.md).
 
 ## The whole business in one picture
 

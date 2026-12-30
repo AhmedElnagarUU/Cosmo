@@ -103,7 +103,7 @@ erDiagram
     WHOLESALERS ||--o{ USERS : has
     USERS ||--o| EMPLOYEES : "is"
     USERS ||--o| CUSTOMERS : "is"
-    EMPLOYEES ||--|{ EMPLOYEE_ROLES : holds
+    EMPLOYEES ||--o{ EMPLOYEE_BOXES : has
 
     PRODUCTS ||--o| MEDICINE_DETAILS : "has if medicine"
     PRODUCTS ||--o| COSMETIC_DETAILS : "has if cosmetic"
@@ -205,10 +205,11 @@ erDiagram
         uuid wholesaler_id FK
         uuid user_id FK, UK
         text name
+        bool is_owner "one per wholesaler"
     }
-    EMPLOYEE_ROLES {
+    EMPLOYEE_BOXES {
         uuid employee_id PK, FK
-        enum role PK "owner, sales, stock_manager, delivery_manager, accountant, delivery"
+        enum box PK "selling, orders, preparation, delivery_planning, my_deliveries, stock, suppliers, returns, money, reports"
         uuid wholesaler_id FK
     }
     CUSTOMERS {
@@ -241,7 +242,7 @@ erDiagram
     WHOLESALERS ||--o{ USERS : has
     USERS ||--o| EMPLOYEES : "is"
     USERS ||--o| CUSTOMERS : "is"
-    EMPLOYEES ||--|{ EMPLOYEE_ROLES : holds
+    EMPLOYEES ||--o{ EMPLOYEE_BOXES : has
     USERS ||--o{ PASSWORD_RESET_REQUESTS : asks
     USERS ||--o{ SESSIONS : "is logged in by"
 ```
@@ -258,7 +259,9 @@ erDiagram
 
 **sessions** — One row per logged-in device. Deleting the rows logs the person out at once. Only a hash of the cookie code is stored, so a copy of the database cannot be used to log in. See [Security](04-security.md) (C-90).
 
-**employees** and **employee_roles** — One employee can have several roles (C-31), so roles are in their own table with one row per role.
+**employees** and **employee_boxes** — One employee can have several boxes (C-31), so there is one row per box. The owner has no rows, because the owner has every box. `is_owner` marks the owner: a unique index allows one per wholesaler, and the app has no right to change it (C-108).
+
+The old table **employee_roles** is no longer used. It stays until phase 6 of the [refactor plan](../../refactor/refactor.md), so the change can be undone.
 
 **customers** — The pharmacy or store. `credit_allowed` and `credit_days` are the credit switch and credit period (C-26). New customers copy `credit_days` from the settings.
 
@@ -1075,7 +1078,7 @@ An **index** is like the index at the back of a book. It lets the database find 
 
 | Area | Tables |
 |---|---|
-| 1. Wholesaler, settings, and people | wholesalers, settings, working_hours, closed_days, users, employees, employee_roles, customers, password_reset_requests, sessions |
+| 1. Wholesaler, settings, and people | wholesalers, settings, working_hours, closed_days, users, employees, employee_boxes, employee_roles (no longer used), customers, password_reset_requests, sessions |
 | 2. Product catalog | categories, brands, dosage_forms, products, medicine_details, cosmetic_details, price_history, offers |
 | 3. Stock | batches, product_stock, stock_movements |
 | 4. Suppliers | suppliers, receipts, receipt_lines, supplier_returns, supplier_return_lines, supplier_payments, document_counters |
@@ -1138,4 +1141,4 @@ The next parts of the technical design are:
 
 1. **API actions** — the list of requests the Next.js app sends to the Express backend, for example "place order" or "confirm payment".
 2. **Project structure** — how the code is organized into modules.
-3. **Security** — login sessions, permissions per role (C-64), and how wholesalers are kept apart.
+3. **Security** — login sessions, permissions per box (C-64), and how wholesalers are kept apart.

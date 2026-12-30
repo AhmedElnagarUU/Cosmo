@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { loginCodeProblem } from '@cosmo/shared';
-import { client, firstLogin, NEW_PASSWORD, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { BOXES } from '@cosmo/shared';
+import { JOBS, client, firstLogin, NEW_PASSWORD, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { createApp } from '../src/app';
 import { parsePlatformKey } from '../src/core/config';
 import { withPlatform, withTenant } from '../src/core/db';
@@ -314,7 +315,7 @@ describe('adding a wholesaler', () => {
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ name: input.name, loginCode: input.loginCode, ownerPhone: input.ownerPhone });
     const owner = await firstLogin(app, input.loginCode, input.ownerPhone, res.body.temporaryPassword);
-    expect((await owner.get('/api/v1/me')).body.roles).toEqual(['owner']);
+    expect((await owner.get('/api/v1/me')).body).toMatchObject({ isOwner: true, boxes: BOXES });
     const log = await c.get(`${P}/activity`).expect(200);
     expect(log.body.items[0]).toMatchObject({ action: 'wholesaler_created', by: expect.any(String), wholesaler: { id: res.body.wholesalerId, name: input.name } });
     expect(JSON.stringify(log.body)).not.toContain(res.body.temporaryPassword);
@@ -395,10 +396,10 @@ describe('owner password', () => {
     const { c } = await loggedIn();
     const w = await newWholesaler(ownerDb, app);
     const other = await newWholesaler(ownerDb, app);
-    const emp = await w.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), roles: ['sales'] }).expect(201);
+    const emp = await w.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
     const page = await c.get(`${P}/wholesalers/${w.wholesalerId}`).expect(200);
-    expect(page.body.owners).toEqual([{ id: expect.any(String), name: 'Owner', phone: w.ownerPhone, isActive: true }]);
-    const ownerId = page.body.owners[0].id;
+    expect(page.body.owner).toEqual({ id: expect.any(String), name: 'Owner', phone: w.ownerPhone });
+    const ownerId = page.body.owner.id;
 
     const reset = await c.post(`${P}/wholesalers/${w.wholesalerId}/reset-owner-password`, { ownerId }).expect(200);
     expect(reset.body).toEqual({ loginCode: w.loginCode, phone: w.ownerPhone, temporaryPassword: expect.any(String) });
@@ -441,7 +442,7 @@ describe('list and totals (C-99)', () => {
     const a = await addCustomer(one, 'PrivatePharmacyA', privatePhone);
     const b = await addCustomer(one, 'PrivatePharmacyB', uniquePhone());
     await addCustomer(two, 'PrivatePharmacyC', uniquePhone());
-    await one.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), roles: ['sales'] }).expect(201);
+    await one.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
     await addOrder(one, a, new Date());
     await addOrder(one, a, new Date());
     await addOrder(one, b, new Date());
@@ -457,7 +458,7 @@ describe('list and totals (C-99)', () => {
     expect(second.totals).toMatchObject({ customers: 1, employees: 1, ordersThisMonth: 0 });
 
     const page = await c.get(`${P}/wholesalers/${one.wholesalerId}`).expect(200);
-    expect(Object.keys(page.body).sort()).toEqual(['address', 'createdAt', 'id', 'isActive', 'loginCode', 'name', 'owners', 'phone', 'totals']);
+    expect(Object.keys(page.body).sort()).toEqual(['address', 'createdAt', 'id', 'isActive', 'loginCode', 'name', 'owner', 'phone', 'totals']);
     const log = await c.get(`${P}/activity`).expect(200);
     for (const text of [JSON.stringify(list.body), JSON.stringify(page.body), JSON.stringify(log.body)]) {
       for (const secret of ['Private', '98765', 'SECRET', privatePhone, 'price', 'password_hash', 'totp']) expect(text).not.toContain(secret);

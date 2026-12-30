@@ -1,18 +1,13 @@
 import { sql } from 'kysely';
-import { normalizeSearch, toPiasters, type CreateProductInput, type Role, type UpdateProductInput } from '@cosmo/shared';
+import { can, normalizeSearch, toPiasters, type Access, type CreateProductInput, type UpdateProductInput } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
 import { copyImage, imageUrls } from './images.service';
 import { createStockFor, todayIn } from '../stock/stock.service';
 
-// Who sees the cost price: owner, accountant, and stock manager (docs/workflows/10-product-fields.md)
-export const seesCost = (roles: Role[]) => roles.some((r) => r === 'owner' || r === 'accountant' || r === 'stock_manager');
-export const seesStockNumbers = (roles: Role[]) => roles.some((r) => r === 'owner' || r === 'stock_manager' || r === 'sales');
-
-export interface Viewer {
+export interface Viewer extends Access {
   kind: 'customer' | 'employee';
-  roles: Role[];
 }
 
 function searchText(p: { nameAr: string; nameEn: string; barcode: string | null }, activeIngredient?: string | null) {
@@ -307,8 +302,8 @@ export async function listProducts(
   const ids = rows.map((r) => r.id);
   const offers = ids.length ? await trx.selectFrom('offers').selectAll().where('product_id', 'in', ids).where('is_active', '=', true).execute() : [];
 
-  const showCost = viewer.kind === 'employee' && seesCost(viewer.roles);
-  const showNumbers = viewer.kind === 'employee' && seesStockNumbers(viewer.roles);
+  const showCost = viewer.kind === 'employee' && can(viewer, 'products.cost');
+  const showNumbers = viewer.kind === 'employee' && can(viewer, 'products.quantity');
   return {
     total: Number(total.n),
     items: rows.map((r) => {
@@ -370,8 +365,8 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
   const offers = await trx.selectFrom('offers').selectAll().where('product_id', '=', id).orderBy('created_at', 'desc').limit(10).execute();
   const current = offers.find((o) => offerIsCurrent(o, today));
 
-  const showCost = viewer.kind === 'employee' && seesCost(viewer.roles);
-  const showNumbers = viewer.kind === 'employee' && seesStockNumbers(viewer.roles);
+  const showCost = viewer.kind === 'employee' && can(viewer, 'products.cost');
+  const showNumbers = viewer.kind === 'employee' && can(viewer, 'products.quantity');
   const available = p.on_hand_sellable - p.reserved;
   return {
     id: p.id,

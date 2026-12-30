@@ -3,7 +3,7 @@ import * as z4 from 'zod/v4';
 import type { InvoiceReading, RawInvoice, RawInvoiceLine } from '@cosmo/shared';
 import { withTenant } from '../src/core/db';
 import { invoiceSchema, readInvoice } from '../src/modules/suppliers/invoice-reading.service';
-import { fakeAi, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, fakeAi, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 
 const PHOTO = { mediaType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).toString('base64') };
 const PDF = { mediaType: 'application/pdf', data: Buffer.from('%PDF-1.7 a small invoice').toString('base64') };
@@ -32,7 +32,7 @@ const ids: Record<string, string> = {};
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 const newDraft = async () => (await keeper.post('/api/v1/receipts', { supplierId }).expect(201)).body.id as string;

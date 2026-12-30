@@ -6,7 +6,7 @@ import { DOOR_PAYMENT_METHODS, FAILURE_REASONS } from '@cosmo/shared';
 import { useRouter } from '@/i18n/navigation';
 import { del, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
@@ -76,7 +76,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   const mine = data.deliveryPersonId === me.userId;
-  const isManager = hasAnyRole(me, 'delivery_manager');
+  const isManager = may(me, 'trips.plan');
 
   return (
     <div className="space-y-4">
@@ -108,7 +108,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       )}
       {data.cashExpected && <Card className="text-lg font-bold">{t('cashTotal', { amount: data.cashExpected })}</Card>}
       {/* ACC-03: the accountant records the cash received. A difference needs a note. */}
-      {hasAnyRole(me, 'accountant') && data.status === 'finished' && (
+      {may(me, 'money.manage') && data.status === 'finished' && (
         <Card>
           <form className="space-y-2" onSubmit={(e) => e.preventDefault()}>
             <h2 className="font-bold">{tB('cashHandover')}</h2>

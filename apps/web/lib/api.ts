@@ -1,5 +1,6 @@
 'use client';
 
+import type { Box } from '@cosmo/shared';
 import type { ApiErrorBody, ErrorCode } from '@cosmo/shared';
 
 // The only place that talks to the backend (docs/technical/03-project-structure.md).
@@ -70,7 +71,8 @@ export interface Me {
   userId: string;
   userType: 'employee' | 'customer';
   name: string;
-  roles: string[];
+  isOwner: boolean;
+  boxes: Box[];
   employeeId: string | null;
   customerId: string | null;
   mustChangePassword: boolean;

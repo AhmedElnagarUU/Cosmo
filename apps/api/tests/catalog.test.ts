@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { client, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, client, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { withTenant } from '../src/core/db';
 import { expireBatches } from '../src/modules/stock/stock.service';
 
@@ -21,7 +21,7 @@ let tabletForm: string;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 

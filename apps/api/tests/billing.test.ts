@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { withTenant } from '../src/core/db';
 
 const { db, ownerDb, app } = setup();
@@ -19,7 +19,7 @@ let product: string;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role + phone.slice(-3), phone, roles: [role] });
+  const r = await w.owner.post('/api/v1/employees', { name: role + phone.slice(-3), phone, boxes: JOBS[role] });
   return { c: await firstLogin(app, w.loginCode, phone, r.body.temporaryPassword), userId: r.body.employee.userId as string };
 }
 async function prepared(quantity: number, paymentChoice = 'on_arrival') {

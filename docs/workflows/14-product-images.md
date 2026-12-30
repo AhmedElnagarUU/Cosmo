@@ -29,7 +29,7 @@ sequenceDiagram
     P->>W: Choose or take a photo
     W->>W: Refuse at once if over 10 MB or not JPEG, PNG, WebP
     W->>A: PUT /products/{id}/image (the file)
-    A->>A: Check role and that the product is this wholesaler's
+    A->>A: Check boxes and that the product is this wholesaler's
     A->>A: Open the file as an image. Not a real image: refuse
     A->>A: Re-save as WebP: 1200 px and 320 px, metadata removed
     A->>R: Save both files under new random names

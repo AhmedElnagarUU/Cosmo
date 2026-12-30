@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Product } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, SelectField, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
@@ -57,8 +57,8 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
-  const owner = isOwner(me);
-  const canEdit = hasAnyRole(me, 'stock_manager');
+  const owner = me.isOwner;
+  const canEdit = may(me, 'products.manage');
 
   const product = useLoad(() => get<Product>(`/products/${id}`), [id]);
   const batches = useLoad(() => (canEdit ? get<{ items: Batch[] }>(`/products/${id}/batches`) : Promise.resolve({ items: [] as Batch[] })), [id]);

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 
 const { db, ownerDb, app } = setup();
 afterAll(async () => {
@@ -17,7 +17,7 @@ beforeAll(async () => {
   w = await newWholesaler(ownerDb, app);
   const mk = async (role: string) => {
     const phone = uniquePhone();
-    const r = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+    const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
     return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
   };
   keeper = await mk('stock_manager');
@@ -35,7 +35,7 @@ beforeAll(async () => {
   await keeper.put(`/api/v1/orders/${o.id}/lines/${v.lines[0].orderLineId}/picks`, { picks: v.lines[0].recommended }).expect(200);
   await keeper.post(`/api/v1/orders/${o.id}/confirm-preparation`).expect(200);
   const phone = uniquePhone();
-  const d = (await w.owner.post('/api/v1/employees', { name: 'Driver', phone, roles: ['delivery'] }).expect(201)).body;
+  const d = (await w.owner.post('/api/v1/employees', { name: 'Driver', phone, boxes: JOBS.delivery }).expect(201)).body;
   const driver = await firstLogin(app, w.loginCode, phone, d.temporaryPassword);
   const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: d.employee.userId, orderIds: [o.id] }).expect(201)).body;
   const stop = (await driver.post(`/api/v1/trips/${trip.id}/start`).expect(200)).body.stops[0];

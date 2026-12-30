@@ -2,20 +2,21 @@
 
 import { use, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Role } from '@cosmo/shared';
+import type { Box } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post, type FirstLogin } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useMe } from '@/lib/me-context';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, fieldError } from '@/components/ui';
-import { RolePicker } from '@/components/role-picker';
+import { BoxPicker } from '@/components/box-picker';
 import { FirstLoginCard } from '@/components/first-login-card';
 
 interface Employee {
   id: string;
   name: string;
   phone: string;
-  roles: Role[];
+  isOwner: boolean;
+  boxes: Box[];
   isActive: boolean;
 }
 
@@ -27,7 +28,7 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
   const { me } = useMe();
   const { data, error: loadError, setData } = useLoad(() => get<Employee>(`/employees/${id}`), [id]);
   const [name, setName] = useState('');
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [boxes, setBoxes] = useState<Box[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
@@ -36,7 +37,7 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
   useEffect(() => {
     if (data) {
       setName(data.name);
-      setRoles(data.roles);
+      setBoxes(data.boxes);
     }
   }, [data]);
 
@@ -66,7 +67,8 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => patch<Employee>(`/employees/${id}`, { name, roles }));
+            if (boxes.length === 0) return;
+            void run(() => patch<Employee>(`/employees/${id}`, data.isOwner ? { name } : { name, boxes }));
           }}
           className="space-y-4"
         >
@@ -77,11 +79,14 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
             <span className="muted">{t('phone')}: </span>
             <span dir="ltr">{data.phone}</span>
           </div>
-          <div className="space-y-1">
-            <span className="text-sm font-medium">{t('roles')}</span>
-            <RolePicker value={roles} onChange={setRoles} />
-          </div>
-          <button className="btn btn-primary" disabled={busy || roles.length === 0}>
+          {data.isOwner ? (
+            <p className="rounded-2xl bg-[var(--soft-blue)] p-3 text-sm">
+              <b>{t('owner')}</b> · {t('ownerHelp')}
+            </p>
+          ) : (
+            <BoxPicker value={boxes} onChange={setBoxes} name={name} missing={boxes.length === 0} />
+          )}
+          <button className="btn btn-primary" disabled={busy}>
             {tApp('save')}
           </button>
         </form>

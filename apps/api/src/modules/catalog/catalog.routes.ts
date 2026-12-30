@@ -9,7 +9,7 @@ import {
   updateProductSchema,
 } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireLogin, requireOwner, requireRoles } from '../../core/permissions';
+import { requireLogin, requireOwner, allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
@@ -26,7 +26,7 @@ const LISTS = {
 
 function viewerOf(req: Request): Viewer {
   const a = auth(req);
-  return { kind: a.userType, roles: a.roles };
+  return { kind: a.userType, isOwner: a.isOwner, boxes: a.boxes };
 }
 
 export function catalogRoutes(): Router {
@@ -53,7 +53,7 @@ export function catalogRoutes(): Router {
       });
     });
 
-    r.post(`/${path}`, requireRoles('stock_manager'), async (req, res) => {
+    r.post(`/${path}`, allow('products.manage'), async (req, res) => {
       const ctx = auth(req);
       const input = validate(listItemSchema, req.body);
       const row = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -73,7 +73,7 @@ export function catalogRoutes(): Router {
       res.status(201).json({ id: row.id, ...input });
     });
 
-    r.patch(`/${path}/:id`, requireRoles('stock_manager'), async (req, res) => {
+    r.patch(`/${path}/:id`, allow('products.manage'), async (req, res) => {
       const ctx = auth(req);
       const id = param(req, 'id');
       const input = validate(updateListItemSchema, req.body);
@@ -125,7 +125,7 @@ export function catalogRoutes(): Router {
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => getProduct(trx, ctx.wholesalerId, viewerOf(req), id)));
   });
 
-  r.post('/products', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/products', allow('products.manage'), async (req, res) => {
     const ctx = auth(req);
     const input = validate(createProductSchema, req.body);
     const product = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -136,7 +136,7 @@ export function catalogRoutes(): Router {
   });
 
   // Prices are not changed here (C-64)
-  r.patch('/products/:id', requireRoles('stock_manager'), async (req, res) => {
+  r.patch('/products/:id', allow('products.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(updateProductSchema, req.body);
@@ -158,7 +158,7 @@ export function catalogRoutes(): Router {
     res.json(product);
   });
 
-  r.get('/products/:id/price-history', requireRoles('stock_manager', 'accountant'), async (req, res) => {
+  r.get('/products/:id/price-history', allow('products.cost'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
@@ -175,7 +175,7 @@ export function catalogRoutes(): Router {
   });
 
   for (const [action, active] of [['deactivate', false], ['activate', true]] as const) {
-    r.post(`/products/:id/${action}`, requireRoles('stock_manager'), async (req, res) => {
+    r.post(`/products/:id/${action}`, allow('products.manage'), async (req, res) => {
       const ctx = auth(req);
       const id = param(req, 'id');
       const product = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {

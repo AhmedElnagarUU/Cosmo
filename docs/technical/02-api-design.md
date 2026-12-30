@@ -18,19 +18,7 @@ A request has a **method** and a **path**:
 
 `{id}` in a path is the uuid of one row. Every path starts with `/api/v1`. The `v1` lets us release a changed version later without breaking older apps. In the tables below, `/api/v1` is left out to keep them short.
 
-Who can call each request is shown with these letters:
-
-| Letter | Role |
-|---|---|
-| O | Owner |
-| S | Sales |
-| K | Stock manager |
-| M | Delivery manager |
-| A | Accountant |
-| D | Delivery person |
-| C | Customer |
-
-The owner can call every employee request (C-22), so "O" is written only where the owner is the only one allowed.
+"Who" names the boxes that can send the request, or Customer (C-22, C-64). One of the boxes is enough. The owner can send every employee request, so "Owner" is written only where nobody else can.
 
 ## The path of one request
 
@@ -40,8 +28,8 @@ Every request goes through the same steps inside the backend. Each step can stop
 flowchart TD
     A[Request arrives] --> B{Logged in?}
     B -- No --> E1[401 Not logged in]
-    B -- Yes --> C[Load the user, their roles,<br/>and their wholesaler_id]
-    C --> D{Does a role allow<br/>this request?}
+    B -- Yes --> C[Load the user, their boxes,<br/>and their wholesaler_id]
+    C --> D{Does a box allow<br/>this request?}
     D -- No --> E2[403 Not allowed]
     D -- Yes --> F{Is the input valid?}
     F -- No --> E3[400 With the wrong fields named]
@@ -113,7 +101,7 @@ Every error has the same shape, so the app can show it the same way everywhere:
 | 400 | VALIDATION_FAILED | A field is missing or wrong. `details` names each field |
 | 401 | NOT_LOGGED_IN | No session, or the session ended |
 | 401 | PASSWORD_CHANGE_REQUIRED | First login. Only the change-password request works (C-29) |
-| 403 | NOT_ALLOWED | The user's roles do not allow this request (C-64) |
+| 403 | NOT_ALLOWED | The user's boxes do not allow this request (C-64) |
 | 404 | NOT_FOUND | The row does not exist, **or it belongs to another wholesaler**. We never say which, so nobody can guess other wholesalers' ids |
 | 409 | NOT_ENOUGH_STOCK | Ordering more than available, bonus units included (C-54) |
 | 409 | STATUS_CHANGED | The action no longer fits, for example accepting an order that the customer just cancelled. The app reloads and shows the new status |
@@ -135,7 +123,7 @@ Built in phase 1.
 | POST | /auth/logout | Everyone | Ends the session | |
 | POST | /auth/change-password | Everyone | Sets a new password. Required at first login (C-29, C-48) | CUS-01 |
 | POST | /auth/forgot-password | Everyone | Creates a reset request for the owner or sales (C-87) | CUS-02 |
-| GET | /me | Everyone | Who I am, my roles, my wholesaler, and its open or closed status | |
+| GET | /me | Everyone | Who I am, `isOwner`, my `boxes`, my wholesaler, and its open or closed status | |
 
 Planned for later, not in the first version: `POST /auth/reset-code` and `POST /auth/reset-with-code` for reset by SMS code (C-92).
 
@@ -143,37 +131,37 @@ Planned for later, not in the first version: `POST /auth/reset-code` and `POST /
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /settings | O | Reads the minimum order value | OWN-02 |
-| PATCH | /settings | O | Changes the minimum order value (C-40) | OWN-02 |
+| GET | /settings | Owner | Reads the minimum order value | OWN-02 |
+| PATCH | /settings | Owner | Changes the minimum order value (C-40) | OWN-02 |
 | GET | /settings/working-hours | Everyone | The week's open days and times | CUS-14 |
-| PUT | /settings/working-hours | O | Saves the whole week (C-37) | OWN-02 |
-| GET | /settings/closed-days | O | The closed days, newest first | OWN-02 |
-| POST | /settings/closed-days | O | Marks a day as closed, including "closed today" | OWN-02 |
-| DELETE | /settings/closed-days/{id} | O | Removes a closed day that was set by mistake | OWN-02 |
+| PUT | /settings/working-hours | Owner | Saves the whole week (C-37) | OWN-02 |
+| GET | /settings/closed-days | Owner | The closed days, newest first | OWN-02 |
+| POST | /settings/closed-days | Owner | Marks a day as closed, including "closed today" | OWN-02 |
+| DELETE | /settings/closed-days/{id} | Owner | Removes a closed day that was set by mistake | OWN-02 |
 | GET | /open-status | Everyone | "Open now" or "Closed now, opens at 9:00" (C-37) | CUS-14 |
 
 ## 3. Employees and customers
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /employees | O | Lists employees with their roles | OWN-01 |
-| POST | /employees | O | Creates an employee with name, phone, temporary password, and roles (C-29, C-31) | OWN-01 |
-| PATCH | /employees/{id} | O | Changes name or roles | OWN-01 |
-| GET | /employees/{id} | O | One employee with roles | OWN-01 |
-| POST | /employees/{id}/deactivate | O | Stops the employee from logging in, and logs them out at once | OWN-01 |
-| POST | /employees/{id}/activate | O | Lets a deactivated employee log in again | OWN-01 |
-| POST | /employees/{id}/reset-password | O | Sets a new temporary password | OWN-01 |
-| GET | /customers | O, S, A, M | Lists customers. M sees only name, address, and phone | SAL-03 |
-| POST | /customers | O, S | Creates a customer. The answer has the first-login details to send by WhatsApp (C-73) | OWN-03, SAL-01 |
-| GET | /customers/{id} | O, S, A | One customer, with balance and overdue amount | SAL-03 |
-| PATCH | /customers/{id} | O, S | Changes name, contact, phone, or address | OWN-03 |
-| PATCH | /customers/{id}/credit | O | Changes "credit allowed" and the credit period (C-26) | OWN-04 |
-| POST | /customers/{id}/deactivate | O | Stops the customer from logging in and ordering | OWN-05 |
-| POST | /customers/{id}/activate | O | Lets a deactivated customer log in again | OWN-05 |
-| POST | /customers/{id}/reset-password | O, S | Sets a temporary password, to send by WhatsApp (C-87) | CUS-02 |
-| GET | /password-reset-requests | O, S | Customers waiting for a new password (C-87) | CUS-02 |
-| GET | /customers/{id}/statement | O, S, A | Invoices, payments, returns, and refunds with a running balance | ACC-06 |
-| GET | /my/profile | C | The customer's own details and balance | CUS-11 |
+| GET | /employees | Owner | Lists employees with their boxes | OWN-01 |
+| POST | /employees | Owner | Creates an employee with name, phone, temporary password, and `boxes`, at least one (C-29, C-31) | OWN-01 |
+| PATCH | /employees/{id} | Owner | Changes name or boxes. The owner's boxes cannot change (C-108) | OWN-01 |
+| GET | /employees/{id} | Owner | One employee with boxes | OWN-01 |
+| POST | /employees/{id}/deactivate | Owner | Stops the employee from logging in, and logs them out at once | OWN-01 |
+| POST | /employees/{id}/activate | Owner | Lets a deactivated employee log in again | OWN-01 |
+| POST | /employees/{id}/reset-password | Owner | Sets a new temporary password | OWN-01 |
+| GET | /customers | Selling, Money, Delivery planning | Lists customers. Delivery planning sees only name, address, and phone | SAL-03 |
+| POST | /customers | Selling | Creates a customer. The answer has the first-login details to send by WhatsApp (C-73) | OWN-03, SAL-01 |
+| GET | /customers/{id} | Selling, Money | One customer, with balance and overdue amount | SAL-03 |
+| PATCH | /customers/{id} | Selling | Changes name, contact, phone, or address | OWN-03 |
+| PATCH | /customers/{id}/credit | Owner | Changes "credit allowed" and the credit period (C-26) | OWN-04 |
+| POST | /customers/{id}/deactivate | Owner | Stops the customer from logging in and ordering | OWN-05 |
+| POST | /customers/{id}/activate | Owner | Lets a deactivated customer log in again | OWN-05 |
+| POST | /customers/{id}/reset-password | Selling | Sets a temporary password, to send by WhatsApp (C-87) | CUS-02 |
+| GET | /password-reset-requests | Selling | Customers waiting for a new password (C-87) | CUS-02 |
+| GET | /customers/{id}/statement | Selling, Money | Invoices, payments, returns, and refunds with a running balance | ACC-06 |
+| GET | /my/profile | Customer | The customer's own details and balance | CUS-11 |
 
 ## 4. Catalog
 
@@ -182,37 +170,36 @@ Built in phase 2.
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | GET | /categories, /brands, /dosage-forms | Everyone | The lists used on the product form and in filters | CUS-03 |
-| POST | /categories, /brands, /dosage-forms | O, K | Adds an item to a list (C-74) | |
-| PATCH | /categories/{id}, /brands/{id}, /dosage-forms/{id} | O, K | Renames or switches off an item | |
+| POST | /categories, /brands, /dosage-forms | Products and stock | Adds an item to a list (C-74) | |
+| PATCH | /categories/{id}, /brands/{id}, /dosage-forms/{id} | Products and stock | Renames or switches off an item | |
 | GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
-| GET | /products/{id} | Everyone | One product with its type fields and active offer. What is shown depends on the role | CUS-04 |
-| POST | /products | O, K | Creates a product. Only the two names and the selling price are required (C-66) | OWN-06 |
-| POST | /products/import/preview | O, K | Checks every row of an import file and lists the problems. Saves nothing | |
-| POST | /products/import | O, K | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
-| GET | /products/export | O, K | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
-| PATCH | /products/{id} | O, K | Edits a product. Prices cannot be changed here | OWN-06 |
-| PATCH | /products/{id}/price | O | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
-| POST | /products/{id}/deactivate | O, K | Hides the product from customers | OWN-06 |
-| POST | /products/{id}/activate | O, K | Shows the product to customers again | OWN-06 |
-| PUT | /products/{id}/image | O, K | Adds or replaces the product photo. A form upload with one file, `image`: JPEG, PNG, or WebP, at most 10 MB. Re-saved as WebP (A-36). Returns the product | |
-| DELETE | /products/{id}/image | O, K | Removes the product photo | |
-| GET | /product-suggestions?q= | O, K | Names and photos the platform offers. `POST /products` accepts the chosen one as `suggestionId` (C-106) | |
+| GET | /products/{id} | Everyone | One product with its type fields and active offer. What is shown depends on the boxes | CUS-04 |
+| POST | /products | Products and stock | Creates a product. Only the two names and the selling price are required (C-66) | OWN-06 |
+| POST | /products/import/preview | Products and stock | Checks every row of an import file and lists the problems. Saves nothing | |
+| POST | /products/import | Products and stock | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
+| GET | /products/export | Products and stock | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
+| PATCH | /products/{id} | Products and stock | Edits a product. Prices cannot be changed here | OWN-06 |
+| PATCH | /products/{id}/price | Owner | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
+| POST | /products/{id}/deactivate | Products and stock | Hides the product from customers | OWN-06 |
+| POST | /products/{id}/activate | Products and stock | Shows the product to customers again | OWN-06 |
+| PUT | /products/{id}/image | Products and stock | Adds or replaces the product photo. A form upload with one file, `image`: JPEG, PNG, or WebP, at most 10 MB. Re-saved as WebP (A-36). Returns the product | |
+| DELETE | /products/{id}/image | Products and stock | Removes the product photo | |
+| GET | /product-suggestions?q= | Products and stock | Names and photos the platform offers. `POST /products` accepts the chosen one as `suggestionId` (C-106) | |
 | GET | /media/{path} | Everyone | Local development only: serves saved photos. In staging and production photos come from R2 (C-104) | |
-| GET | /products/{id}/price-history | O, K, A | Every change of selling and cost price | OWN-07 |
+| GET | /products/{id}/price-history | Products and stock, Suppliers, Money | Every change of selling and cost price | OWN-07 |
 | GET | /offers | Everyone | Active offers. Employees also see planned and ended ones | CUS-04 |
-| POST | /offers | O | Creates a discount or bonus offer. Refused if the product already has an active offer (C-41) | OWN-13 |
-| POST | /offers/{id}/stop | O | Ends an offer now | OWN-13 |
+| POST | /offers | Owner | Creates a discount or bonus offer. Refused if the product already has an active offer (C-41) | OWN-13 |
+| POST | /offers/{id}/stop | Owner | Ends an offer now | OWN-13 |
 
 ## 5. Stock
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /stock | O, K, S | On hand, reserved, and available per product. S sees available only | |
-| GET | /products/{id}/batches | O, K | The batches of a product, with expiry and the four quantities | |
-| GET | /products/{id}/movements | O, K | The stock history of a product (C-09) | |
-| POST | /stock/adjustments | O, K | Corrects stock after a count, with a reason. Alerts the owner (C-10, C-30) | STK-14 |
-| POST | /stock/damaged | O, K | Moves stock to damaged or lost, with a reason | STK-15 |
-| GET | /stock/near-expiry | O, K | Batches that expire within the near-expiry period, and expired batches (C-45) | STK-16 |
+| GET | /products/{id}/batches | Products and stock, Suppliers | The batches of a product, with expiry and the four quantities | |
+| GET | /products/{id}/movements | Products and stock | The stock history of a product (C-09) | |
+| POST | /stock/adjustments | Products and stock | Corrects stock after a count, with a reason. Alerts the owner (C-10, C-30) | STK-14 |
+| POST | /stock/damaged | Products and stock | Moves stock to damaged or lost, with a reason | STK-15 |
+| GET | /stock/near-expiry | Products and stock, Reports | Batches that expire within the near-expiry period, and expired batches (C-45) | STK-16 |
 
 ## 6. Suppliers
 
@@ -222,15 +209,15 @@ Built in phase 3.
 |---|---|---|---|---|
 | GET, POST | /suppliers | O, K, A (A reads only) | Lists or creates suppliers | |
 | GET, PATCH | /suppliers/{id} | O, K | Reads or edits a supplier, with their balance | ACC-10 |
-| POST | /receipts | O, K | Starts a receipt as a draft | STK-01 |
-| PATCH | /receipts/{id} | O, K | Edits a draft: lines, batches, expiry dates, supplier invoice number and total (C-43) | STK-01, STK-02 |
-| POST | /receipts/{id}/read-invoice | O, K | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
-| POST | /receipts/{id}/confirm | O, K | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
-| GET | /receipts | O, K, A | Lists receipts | |
-| POST | /supplier-returns | O, K | Records a supplier return with its lines and reason. It is confirmed at once and the owner gets an alert (C-65) | STK-19 |
-| GET | /supplier-returns | O, K, A | Lists supplier returns | |
-| POST | /supplier-payments | O, A | Records a payment to a supplier | ACC-09 |
-| POST | /supplier-payments/{id}/cancel | O, A | Cancels a wrong payment, with a reason | |
+| POST | /receipts | Suppliers | Starts a receipt as a draft | STK-01 |
+| PATCH | /receipts/{id} | Suppliers | Edits a draft: lines, batches, expiry dates, supplier invoice number and total (C-43) | STK-01, STK-02 |
+| POST | /receipts/{id}/read-invoice | Suppliers | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
+| POST | /receipts/{id}/confirm | Suppliers | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
+| GET | /receipts | Suppliers, Money | Lists receipts | |
+| POST | /supplier-returns | Suppliers | Records a supplier return with its lines and reason. It is confirmed at once and the owner gets an alert (C-65) | STK-19 |
+| GET | /supplier-returns | Suppliers, Money | Lists supplier returns | |
+| POST | /supplier-payments | Money | Records a payment to a supplier | ACC-09 |
+| POST | /supplier-payments/{id}/cancel | Money | Cancels a wrong payment, with a reason | |
 
 ## 7. Ordering and acceptance
 
@@ -240,14 +227,14 @@ Built in phase 4.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /orders/preview | C, S | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything | CUS-05 |
-| POST | /orders | C, S | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
-| GET | /orders | O, S, K, M, A, C | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
-| GET | /orders/{id} | O, S, K, M, A, C | One order, with its lines, quantity changes, and status history | CUS-09 |
-| POST | /orders/{id}/accept | O, K | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39) | STK-04, STK-18 |
-| POST | /orders/{id}/reject | O, K | Rejects with a reason the customer sees (C-24) | STK-05 |
-| POST | /orders/{id}/answer | C | The customer answers a change: `accept_change` or `cancel` (C-39) | CUS-15 |
-| POST | /orders/{id}/cancel | O, K, C | Cancels with a reason. The customer only before preparation (C-57) | CUS-10, STK-17, OWN-08 |
+| POST | /orders/preview | Selling, Customer | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything | CUS-05 |
+| POST | /orders | Selling, Customer | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
+| GET | /orders | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
+| GET | /orders/{id} | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | One order, with its lines, quantity changes, and status history | CUS-09 |
+| POST | /orders/{id}/accept | Orders | Accepts the order. Can include reductions per line, each with a reason (C-38). A reduced must-have line makes it "waiting for customer" (C-39) | STK-04, STK-18 |
+| POST | /orders/{id}/reject | Orders | Rejects with a reason the customer sees (C-24) | STK-05 |
+| POST | /orders/{id}/answer | Customer | The customer answers a change: `accept_change` or `cancel` (C-39) | CUS-15 |
+| POST | /orders/{id}/cancel | Orders, Customer | Cancels with a reason. The customer only before preparation (C-57) | CUS-10, STK-17, OWN-08 |
 
 ### The backend never trusts the cart
 
@@ -294,7 +281,7 @@ sequenceDiagram
 
     C->>F: Taps "Place order"
     F->>B: POST /orders with cart, must-have marks,<br/>payment choice, Idempotency-Key
-    B->>B: Check login, role, and input
+    B->>B: Check login, boxes, and input
     B->>D: Begin transaction
     B->>D: Lock product_stock rows of the products
     B->>D: Check available, offers, minimum order value
@@ -316,12 +303,12 @@ Built in phase 5.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /orders/{id}/start-preparing | O, K | Opens the order for preparation. Refused if another stock manager is already preparing it (C-77) | STK-07 |
-| GET | /orders/{id}/preparation | O, K | Each line with its picks and the batches to pick from, soonest expiry first, with the recommended quantities (C-14). Expired batches and units promised to other ready orders are left out | STK-07 |
-| PUT | /orders/{id}/lines/{lineId}/picks | O, K | Saves which batches were picked for a line. Expired batches are refused (C-55) | STK-08, STK-09 |
-| POST | /orders/{id}/lines/{lineId}/reduce | O, K | Reduces a line during preparation, with a reason (C-38, C-39) | STK-10 |
-| POST | /orders/{id}/confirm-preparation | O, K | Makes the order Ready. Refused while it waits for the customer | STK-11 |
-| POST | /orders/{id}/release-preparing | O, K | Lets another stock manager take over the order | |
+| POST | /orders/{id}/start-preparing | Preparation | Opens the order for preparation. Refused if another stock manager is already preparing it (C-77) | STK-07 |
+| GET | /orders/{id}/preparation | Preparation | Each line with its picks and the batches to pick from, soonest expiry first, with the recommended quantities (C-14). Expired batches and units promised to other ready orders are left out | STK-07 |
+| PUT | /orders/{id}/lines/{lineId}/picks | Preparation | Saves which batches were picked for a line. Expired batches are refused (C-55) | STK-08, STK-09 |
+| POST | /orders/{id}/lines/{lineId}/reduce | Preparation | Reduces a line during preparation, with a reason (C-38, C-39) | STK-10 |
+| POST | /orders/{id}/confirm-preparation | Preparation | Makes the order Ready. Refused while it waits for the customer | STK-11 |
+| POST | /orders/{id}/release-preparing | Preparation | Lets another stock manager take over the order | |
 
 ## 9. Delivery
 
@@ -329,21 +316,21 @@ Built in phase 6.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /ready-orders | O, M | Ready orders that are not in a trip yet | DM-01 |
-| GET | /delivery-people | O, M | Active employees with the delivery role | DM-02 |
-| GET | /trip-stops/goods-to-return | O, K, M | Failed stops whose goods are not confirmed back yet | STK-12 |
-| GET | /trips | O, M, A | Lists trips with their status and stops | DM-04 |
-| GET | /my/trips | D | The delivery person's own trips (C-64) | DEL-01 |
-| POST | /trips | O, M | Creates a trip from Ready orders and assigns a delivery person (C-28) | DM-02 |
-| PATCH | /trips/{id} | O, M | Changes orders, stop order, or delivery person before the trip starts | DM-03 |
-| DELETE | /trips/{id} | O, M | Deletes a trip that has not started | DM-03 |
-| POST | /trips/{id}/start | D | Starts the trip. Stock leaves the warehouse (C-25) | DEL-02 |
-| PATCH | /trips/{id}/stop-order | D | Changes the order of stops during the trip (C-81) | DEL-03 |
-| POST | /trip-stops/{id}/deliver | D | Marks delivered. Can include refused items with a reason, which creates a door return (C-47) | DEL-04, DEL-07 |
-| POST | /trip-stops/{id}/payments | D | Records the payment collected, waiting for the accountant (C-27) | DEL-05 |
-| POST | /trip-stops/{id}/fail | D | Reports a failed delivery with a reason (C-21) | DEL-06 |
-| POST | /trip-stops/{id}/goods-back | O, K | Confirms the goods from a failed stop or refused items are back (C-61) | STK-12 |
-| POST | /trips/{id}/cash-handover | O, A | Records the cash received from the delivery person, with a note if it differs | ACC-03 |
+| GET | /ready-orders | Delivery planning | Ready orders that are not in a trip yet | DM-01 |
+| GET | /delivery-people | Delivery planning | Active employees with "My deliveries", and the owner | DM-02 |
+| GET | /trip-stops/goods-to-return | Returns, Delivery planning | Failed stops whose goods are not confirmed back yet | STK-12 |
+| GET | /trips | Delivery planning, Money | Lists trips with their status and stops | DM-04 |
+| GET | /my/trips | My deliveries | The delivery person's own trips (C-64) | DEL-01 |
+| POST | /trips | Delivery planning | Creates a trip from Ready orders and assigns a delivery person (C-28) | DM-02 |
+| PATCH | /trips/{id} | Delivery planning | Changes orders, stop order, or delivery person before the trip starts | DM-03 |
+| DELETE | /trips/{id} | Delivery planning | Deletes a trip that has not started | DM-03 |
+| POST | /trips/{id}/start | My deliveries | Starts the trip. Stock leaves the warehouse (C-25) | DEL-02 |
+| PATCH | /trips/{id}/stop-order | My deliveries | Changes the order of stops during the trip (C-81) | DEL-03 |
+| POST | /trip-stops/{id}/deliver | My deliveries | Marks delivered. Can include refused items with a reason, which creates a door return (C-47) | DEL-04, DEL-07 |
+| POST | /trip-stops/{id}/payments | My deliveries | Records the payment collected, waiting for the accountant (C-27) | DEL-05 |
+| POST | /trip-stops/{id}/fail | My deliveries | Reports a failed delivery with a reason (C-21) | DEL-06 |
+| POST | /trip-stops/{id}/goods-back | Returns | Confirms the goods from a failed stop or refused items are back (C-61) | STK-12 |
+| POST | /trips/{id}/cash-handover | Money | Records the cash received from the delivery person, with a note if it differs | ACC-03 |
 
 ## 10. Invoices and payments
 
@@ -351,17 +338,16 @@ Built in phase 7. Invoices are not created by a request. The backend creates the
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /invoices | O, A, S, C | Lists invoices, filtered by customer, status, overdue, and date. A customer sees only their own | ACC-01, CUS-11 |
-| GET | /invoices/{id} | O, A, S, C | One invoice with its lines and payments | ACC-01 |
-| GET | /invoices/{id}/print | O, A, S, C | A printable page in Arabic or English (C-79) | ACC-07 |
-| GET | /invoices?overdue=1 | O, A | Overdue credit invoices, with the days late (C-33) | ACC-08 |
-| GET | /customer-balances | O, A, S | Balances per customer, with overdue amounts (C-33) | OWN-12 |
-| GET | /my/statement | C | The customer's own statement | CUS-11 |
-| POST | /payments | O, A | Records a payment made to the office. Confirmed at once | ACC-04, ACC-05 |
-| GET | /payments | O, A, C | Lists payments, for example those waiting for confirmation | ACC-02, CUS-12 |
-| POST | /payments/{id}/confirm | O, A | Confirms that the money arrived (C-27) | ACC-02 |
-| POST | /payments/{id}/reject | O, A | Rejects with a reason. Alerts the owner | ACC-02 |
-| POST | /payments/{id}/cancel | O, A | Cancels a confirmed payment recorded by mistake, with a reason | ACC-12 |
+| GET | /invoices | Selling, Money, Customer | Lists invoices, filtered by customer, status, overdue, and date. A customer sees only their own | ACC-01, CUS-11 |
+| GET | /invoices/{id} | Selling, Money, Customer | One invoice with its lines and payments | ACC-01 |
+| GET | /invoices?overdue=1 | Selling, Money, Customer | Overdue credit invoices, with the days late (C-33) | ACC-08 |
+| GET | /customer-balances | Selling, Money, Reports | Balances per customer, with overdue amounts (C-33) | OWN-12 |
+| GET | /my/statement | Customer | The customer's own statement | CUS-11 |
+| POST | /payments | Money | Records a payment made to the office. Confirmed at once | ACC-04, ACC-05 |
+| GET | /payments | Money, Customer | Lists payments, for example those waiting for confirmation | ACC-02, CUS-12 |
+| POST | /payments/{id}/confirm | Money | Confirms that the money arrived (C-27) | ACC-02 |
+| POST | /payments/{id}/reject | Money | Rejects with a reason. Alerts the owner | ACC-02 |
+| POST | /payments/{id}/cancel | Money | Cancels a confirmed payment recorded by mistake, with a reason | ACC-12 |
 
 ## 11. Customer returns and refunds
 
@@ -369,13 +355,13 @@ Built in phase 8.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /returns | O, S, K | Starts a return from an order, with lines and a reason (C-62) | SAL-05 |
-| GET | /returns | O, S, K, A, C | Lists returns. A customer sees only their own | CUS-13 |
-| GET | /returns/{id} | O, S, K, A, C | One return with its lines and credit | CUS-13 |
-| POST | /returns/{id}/check | O, K | Sets each line as sellable or damaged and completes the return. Stock and credit are applied (C-60) | STK-13 |
-| POST | /returns/{id}/cancel | O, S, K | Cancels a return whose goods never arrived | |
-| POST | /returns/{id}/left-over | O, A | For a paid invoice, chooses money back or keep as credit (C-69) | ACC-13 |
-| POST | /returns/{id}/refund | O, A | Records the money paid back. Alerts the owner | ACC-13 |
+| POST | /returns | Selling, Returns | Starts a return from an order, with lines and a reason (C-62) | SAL-05 |
+| GET | /returns | Selling, Returns, Money, Customer | Lists returns. A customer sees only their own | CUS-13 |
+| GET | /returns/{id} | Selling, Returns, Money, Customer | One return with its lines and credit | CUS-13 |
+| POST | /returns/{id}/check | Returns | Sets each line as sellable or damaged and completes the return. Stock and credit are applied (C-60) | STK-13 |
+| POST | /returns/{id}/cancel | Selling, Returns | Cancels a return whose goods never arrived | |
+| POST | /returns/{id}/left-over | Money | For a paid invoice, chooses money back or keep as credit (C-69) | ACC-13 |
+| POST | /returns/{id}/refund | Money | Records the money paid back. Alerts the owner | ACC-13 |
 
 ## 12. Dashboard, activity, reports, and notifications
 
@@ -383,16 +369,15 @@ Built in phase 9. Notifications are used from phase 1.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /dashboard | Employees | The numbers for the home screen. Each role sees only its part | OWN-09 |
-| GET | /activity | O | The activity screen, filtered by employee, date, and type (C-30) | OWN-10 |
-| GET | /reports/sales | O | Sales by period, product, or customer | OWN-12 |
-| GET | /reports/stock-value | O, K | Current stock value, and how many products have no cost price | OWN-12 |
-| GET | /reports/customer-balances | O, A | Balances, with overdue amounts shown separately | OWN-12 |
-| GET | /reports/supplier-balances | O, A | What is owed to each supplier | OWN-12 |
-| GET | /reports/near-expiry | O, K | Stock close to expiry | OWN-12 |
+| GET | /dashboard | Employees | The numbers for the home screen. Each box adds its part | OWN-09 |
+| GET | /activity | Owner | The activity screen, filtered by employee, date, and type (C-30) | OWN-10 |
+| GET | /reports/sales | Reports | Sales by period, product, or customer | OWN-12 |
+| GET | /reports/stock-value | Products and stock, Reports | Current stock value, and how many products have no cost price | OWN-12 |
 | GET | /notifications | Everyone | My notifications, newest first | OWN-11, CUS-16 |
 | POST | /notifications/{id}/read | Everyone | Marks one as read | |
 | POST | /notifications/read-all | Everyone | Marks all as read | |
+
+The other three reports read requests of other parts: `/customer-balances`, `/suppliers`, and `/stock/near-expiry`. The quantities of a product come with `/products`, and an invoice is printed from its page on the website.
 
 ## 13. Platform administration
 
@@ -408,7 +393,7 @@ They have their own login and their own cookie. The session of a wholesaler's ow
 | POST | /platform/change-password | Sets a new password and ends the other sessions |
 | GET | /platform/wholesalers | List with counts. Filters: `q` (name or login code), `status` (`all`, `active`, `stopped`) |
 | POST | /platform/wholesalers | Creates a wholesaler, its settings with defaults, and its owner account, all or nothing. Returns the temporary password once |
-| GET | /platform/wholesalers/{id} | One wholesaler with its counts, and its owners' names and phone numbers |
+| GET | /platform/wholesalers/{id} | One wholesaler with its counts, and its `owner` with name and phone number |
 | POST | /platform/wholesalers/{id}/deactivate | Stops a wholesaler: everyone is logged out and nobody can log in. Data is kept |
 | POST | /platform/wholesalers/{id}/activate | Turns it on again |
 | POST | /platform/wholesalers/{id}/reset-owner-password | Sets a temporary password for the owner in `ownerId`. Returns it once (C-87) |
@@ -433,16 +418,16 @@ Built in phase 11. See [AI assistance](../workflows/11-ai-assistance.md).
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /shortage-lists/match | C, S | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
-| POST | /shortage-lists/match-image | C, S | The same for a photo. When AI is not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
-| POST | /shortage-lists/confirm | C, S | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
-| GET | /ai/status | C, S, K | Whether AI can help now, and why not. No cost | CUS-17 |
+| POST | /shortage-lists/match | Selling, Customer | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-image | Selling, Customer | The same for a photo. When AI is not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
+| POST | /shortage-lists/confirm | Selling, Customer | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
+| GET | /ai/status | Selling, Suppliers, Customer | Whether AI can help now, and why not. No cost | CUS-17 |
 
 - S must send `customerId`. For C it always comes from the session.
 - No answer has a price or a stock number. None of these requests creates an order.
 - Pasted text is read on the device and sent to `/shortage-lists/match` as rows.
 - When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `not_configured`, `over_limit`, or `failed`. The rows still come back.
-- The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the role check.
+- The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the check of boxes.
 - Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos in 10 minutes.
 
 Reading a supplier's invoice (`/receipts/{id}/read-invoice`) is with the other receipt requests: see [Suppliers](#6-suppliers).
@@ -488,6 +473,6 @@ About **135 requests**. Each one belongs to one build phase, so they are built a
 ## What comes after this
 
 1. **Project structure** — how the Next.js and Express code is organized into folders and modules.
-2. **Security** — how sessions work, how passwords are stored, how roles are checked, and how wholesalers are kept apart.
+2. **Security** — how sessions work, how passwords are stored, how boxes are checked, and how wholesalers are kept apart.
 
 After these two, the technical design is complete, and building phase 1 can start.

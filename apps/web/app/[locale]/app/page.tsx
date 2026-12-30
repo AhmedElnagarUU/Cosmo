@@ -6,7 +6,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useCart } from '@/lib/cart';
-import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { Card, ErrorBox, Money } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { OpenStatusBadge } from '@/components/open-status';
@@ -15,7 +15,7 @@ import { ProductCard, type CatalogRow } from '@/components/product-card';
 
 type Dash = Record<string, number | string | undefined>;
 
-// OWN-09 and a home screen for every role: what needs attention today. Every number opens its list.
+// OWN-09 and a home screen for every employee: what needs attention today. Every number opens its list.
 const GROUPS: Array<{ title: 'actions' | 'stock' | 'money'; items: Array<{ key: string; icon: IconName; href: string; alert?: boolean }> }> = [
   {
     title: 'actions',
@@ -80,12 +80,12 @@ function StaffHome() {
   const { me } = useMe();
   const t = useTranslations('home');
   const tD = useTranslations('dash');
-  const tRoles = useTranslations('roles');
-  const owner = isOwner(me);
-  const seesOrders = hasAnyRole(me, 'sales', 'stock_manager', 'delivery_manager', 'accountant');
+  const tBoxes = useTranslations('boxes');
+  const seesSales = may(me, 'reports.sales');
+  const seesOrders = may(me, 'orders.view');
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const dash = useLoad(() => get<Dash>('/dashboard'));
-  const sales = useLoad(() => (owner ? get<{ total: string }>(`/reports/sales?by=day&from=${today}&to=${today}`) : Promise.resolve(null)), [owner]);
+  const sales = useLoad(() => (seesSales ? get<{ total: string }>(`/reports/sales?by=day&from=${today}&to=${today}`) : Promise.resolve(null)), [seesSales]);
   const orders = useLoad(() => (seesOrders ? get<{ items: OrderRow[] }>('/orders?limit=3&sort=newest') : Promise.resolve(null)), [seesOrders]);
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => dash.data?.[i.key] !== undefined) })).filter((g) => g.items.length);
   const waiting = groups.map((g) => ({ ...g, items: g.items.filter((i) => !isZero(dash.data![i.key]!)) })).filter((g) => g.items.length);
@@ -104,7 +104,7 @@ function StaffHome() {
             <div className="text-sm opacity-90">{t('salesToday')}</div>
           </>
         ) : (
-          <div className="mt-1 text-sm opacity-90">{t('staffIntro', { roles: me.roles.map((r) => tRoles(r)).join('، ') })}</div>
+          <div className="mt-1 text-sm opacity-90">{t('staffIntro', { boxes: me.boxes.map((b) => tBoxes(b)).join(tBoxes('comma')) })}</div>
         )}
       </div>
       <Card>

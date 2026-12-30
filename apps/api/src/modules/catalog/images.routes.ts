@@ -1,6 +1,6 @@
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { param } from '../../core/http';
@@ -25,13 +25,13 @@ export function oneImage(req: Request, res: Response, next: NextFunction) {
 
 function viewerOf(req: Request): Viewer {
   const a = auth(req);
-  return { kind: a.userType, roles: a.roles };
+  return { kind: a.userType, isOwner: a.isOwner, boxes: a.boxes };
 }
 
 export function productImageRoutes() {
   const r = Router();
 
-  r.put('/products/:id/image', requireRoles('stock_manager'), oneImage, async (req, res) => {
+  r.put('/products/:id/image', allow('products.manage'), oneImage, async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     if (!req.file) throw imageError('image_missing');
@@ -45,7 +45,7 @@ export function productImageRoutes() {
     res.json(product);
   });
 
-  r.delete('/products/:id/image', requireRoles('stock_manager'), async (req, res) => {
+  r.delete('/products/:id/image', allow('products.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     let old: string | null = null;
@@ -58,7 +58,7 @@ export function productImageRoutes() {
   });
 
   // Names and photos the platform offers, for the "add product" screen (C-106)
-  r.get('/product-suggestions', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/product-suggestions', allow('products.manage'), async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '';
     res.json({ items: await searchSuggestions(res.locals.db, q) });
   });

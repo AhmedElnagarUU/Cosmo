@@ -6,7 +6,7 @@ import { DOOR_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
@@ -40,8 +40,8 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
-  const keeper = me.userType === 'employee' && hasAnyRole(me, 'stock_manager');
-  const accountant = me.userType === 'employee' && hasAnyRole(me, 'accountant');
+  const keeper = me.userType === 'employee' && may(me, 'returns.check');
+  const accountant = me.userType === 'employee' && may(me, 'money.manage');
   const { data, error, setData } = useLoad(() => get<Ret>(`/returns/${id}`), [id]);
   const [conditions, setConditions] = useState<Record<string, 'sellable' | 'damaged'>>({});
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
@@ -85,7 +85,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
           <Link href={`/app/orders/${r.orderId}`} className="underline" dir="ltr">
             {r.orderNumber}
           </Link>
-          {r.invoiceId && (
+          {r.invoiceId && (me.userType === 'customer' || may(me, 'invoices.view')) && (
             <>
               {' · '}
               <Link href={`/app/invoices/${r.invoiceId}`} className="underline" dir="ltr">

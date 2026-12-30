@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { IMPORT_FIELDS, IMPORT_MAX_ROWS, matchHeaders, normalizeHeader, type ImportMode, type ImportReport } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { post } from '@/lib/api';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { SheetError, downloadTemplate, readSheet, type OpenedSheet, type SheetRows } from '@/lib/product-sheet';
 import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
 
@@ -17,7 +17,7 @@ export default function ImportProductsPage() {
   const tP = useTranslations('products');
   const locale = useLocale();
   const { me } = useMe();
-  const allowed = hasAnyRole(me, 'stock_manager');
+  const allowed = may(me, 'products.manage');
 
   const [step, setStep] = useState<'file' | 'match' | 'preview' | 'done'>('file');
   const [fileName, setFileName] = useState('');

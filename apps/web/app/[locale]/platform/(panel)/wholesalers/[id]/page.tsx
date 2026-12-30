@@ -110,27 +110,21 @@ export default function WholesalerPage({ params }: { params: Promise<{ id: strin
       <Details data={data} onSaved={setData} />
 
       <Card className="space-y-3">
-        <h2 className="font-bold">{t('owners')}</h2>
-        <ul className="divide-y divide-[var(--line)]">
-          {data.owners.map((o) => (
-            <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <div className="min-w-0">
-                <div className="font-medium break-words">{o.name}</div>
-                <bdi dir="ltr" className="muted text-sm">
-                  {o.phone}
-                </bdi>
-              </div>
-              {o.isActive ? (
-                <button type="button" className="btn btn-secondary" onClick={() => open({ kind: 'reset', owner: o })}>
-                  {t('reset')}
-                </button>
-              ) : (
-                <Badge>{t('ownerOff')}</Badge>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="muted text-sm">{t('ownersHelp')}</p>
+        <h2 className="font-bold">{t('owner')}</h2>
+        {data.owner && (
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div className="min-w-0">
+              <div className="font-medium break-words">{data.owner.name}</div>
+              <bdi dir="ltr" className="muted text-sm">
+                {data.owner.phone}
+              </bdi>
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={() => open({ kind: 'reset', owner: data.owner! })}>
+              {t('reset')}
+            </button>
+          </div>
+        )}
+        <p className="muted text-sm">{t('ownerHelp')}</p>
       </Card>
 
       <Card className="space-y-3">
@@ -162,7 +156,7 @@ export default function WholesalerPage({ params }: { params: Promise<{ id: strin
       )}
       {ask?.kind === 'reset' && (
         <ConfirmDialog title={t('resetTitle', { name: ask.owner.name })} confirm={t('resetConfirm')} busy={busy} error={error} onConfirm={confirmed} onClose={() => setAsk(null)}>
-          <p>{t('ownersHelp')}</p>
+          <p>{t('ownerHelp')}</p>
           <p>{t('resetText')}</p>
         </ConfirmDialog>
       )}

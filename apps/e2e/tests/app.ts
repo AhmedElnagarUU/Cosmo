@@ -2,8 +2,8 @@ import { test as base, expect, type Browser, type Page } from '@playwright/test'
 import ar from '../../web/messages/ar.json' with { type: 'json' };
 import en from '../../web/messages/en.json' with { type: 'json' };
 import { createDb, type Db } from '../../api/src/core/db';
-import { NEW_PASSWORD } from '../../api/tests/helpers';
-import { busyWorld, newWorld, type Who, type World } from '../../api/tests/world';
+import { NEW_PASSWORD, firstLogin, uniquePhone } from '../../api/tests/helpers';
+import { busyWorld, newWorld, type Box, type Who, type World } from '../../api/tests/world';
 
 export { expect, type Page };
 export const API = 'http://localhost:4000';
@@ -30,12 +30,20 @@ export function watch(page: Page) {
 }
 
 // Opens a new browser that is already logged in. The login screen itself is tested in login.spec.ts.
-export async function loggedIn(browser: Browser, w: World, who: Who, options: Parameters<Browser['newContext']>[0] = {}) {
+export async function loggedIn(browser: Browser, w: World, who: Who | { phone: string }, options: Parameters<Browser['newContext']>[0] = {}) {
   const context = await browser.newContext(options);
-  const r = await context.request.post(`${WEB}/api/v1/auth/login`, { headers: { Origin: WEB }, data: { loginCode: w.loginCode, phone: w.phones[who], password: PASSWORD } });
-  expect(r.status(), `login of ${who}`).toBe(200);
+  const r = await context.request.post(`${WEB}/api/v1/auth/login`, { headers: { Origin: WEB }, data: { loginCode: w.loginCode, phone: typeof who === 'string' ? w.phones[who] : who.phone, password: PASSWORD } });
+  expect(r.status(), `login of ${JSON.stringify(who)}`).toBe(200);
   const page = await context.newPage();
   return { page, problems: watch(page) };
+}
+
+// An employee with these boxes, who has already chosen a password
+export async function employee(w: World, name: string, boxes: Box[]) {
+  const phone = uniquePhone();
+  const r = (await w.as.owner.post('/api/v1/employees', { name, phone, boxes }).expect(201)).body;
+  await firstLogin(API, w.loginCode, phone, r.temporaryPassword);
+  return { phone, id: r.employee.id as string };
 }
 
 // The number of pixels the page is wider than the screen. 0 is right: a phone page must not move sideways.
@@ -50,7 +58,7 @@ export const test = base.extend<object, { ownerDb: Db; world: World; busy: World
     },
     { scope: 'worker' },
   ],
-  // A wholesaler with a person for every role, and nothing else
+  // A wholesaler with a person for every job, and nothing else
   world: [async ({ ownerDb }, use) => use(await newWorld(ownerDb, API)), { scope: 'worker', timeout: 60_000 }],
   // A wholesaler with a document of every kind
   busy: [async ({ ownerDb }, use) => use(await busyWorld(ownerDb, API)), { scope: 'worker', timeout: 60_000 }],

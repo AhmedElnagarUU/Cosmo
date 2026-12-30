@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { picksSchema, reduceSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { param } from '../../core/http';
@@ -10,7 +10,7 @@ import { confirmPreparation, preparationView, reduceInPreparation, releasePrepar
 // The stock manager prepares orders (C-34). The owner can do it too.
 export function preparationRoutes(): Router {
   const r = Router();
-  const keeper = requireRoles('stock_manager');
+  const keeper = allow('orders.prepare');
 
   r.post('/orders/:id/start-preparing', keeper, async (req, res) => {
     const ctx = auth(req);

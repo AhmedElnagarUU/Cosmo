@@ -1,11 +1,14 @@
 import type { Express } from 'express';
-import type { Role } from '@cosmo/shared';
+import { BOXES, type Box } from '@cosmo/shared';
 import type { Db } from '../src/core/db';
-import { ORIGIN, firstLogin, newWholesaler, uniquePhone, type App, type Client } from './helpers';
+import { JOBS, ORIGIN, firstLogin, newWholesaler, uniquePhone, type App, type Client, type Job } from './helpers';
 
-// One wholesaler with a person for every role, two customers, and a product.
+// Also for the browser tests
+export { BOXES, type Box };
+
+// One wholesaler with a person for every job, two customers, and a product.
 // Use it in a new test file instead of writing the same start again.
-export type Who = Role | 'customer';
+export type Who = 'owner' | Job | 'customer';
 export const EVERYONE: Who[] = ['owner', 'sales', 'stock_manager', 'delivery_manager', 'accountant', 'delivery', 'customer'];
 
 export async function newWorld(ownerDb: Db, app: App) {
@@ -13,12 +16,12 @@ export async function newWorld(ownerDb: Db, app: App) {
   const as = { owner: w.owner } as Record<Who, Client>;
   const userIds = {} as Record<Who, string>;
   const phones = { owner: w.ownerPhone } as Record<Who, string>;
-  for (const role of EVERYONE.filter((r): r is Role => r !== 'owner' && r !== 'customer')) {
+  for (const job of Object.keys(JOBS) as Job[]) {
     const phone = uniquePhone();
-    const r = (await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] }).expect(201)).body;
-    as[role] = await firstLogin(app, w.loginCode, phone, r.temporaryPassword);
-    userIds[role] = r.employee.userId;
-    phones[role] = phone;
+    const r = (await w.owner.post('/api/v1/employees', { name: job, phone, boxes: JOBS[job] }).expect(201)).body;
+    as[job] = await firstLogin(app, w.loginCode, phone, r.temporaryPassword);
+    userIds[job] = r.employee.userId;
+    phones[job] = phone;
   }
   const customer = async (businessName: string) => {
     const r = (await w.owner.post('/api/v1/customers', { businessName, contactPerson: 'X', phone: uniquePhone(), address: 'Street 1' }).expect(201)).body;

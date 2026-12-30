@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { sql } from 'kysely';
 import { NEAR_EXPIRY_MONTHS, adjustmentSchema, damageSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
@@ -12,7 +12,7 @@ import { adjustToCount, markDamagedOrLost, nearExpiryDate, todayIn } from './sto
 export function stockRoutes(): Router {
   const r = Router();
 
-  r.get('/products/:id/batches', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/products/:id/batches', allow('batches.view'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -39,7 +39,7 @@ export function stockRoutes(): Router {
     });
   });
 
-  r.get('/products/:id/movements', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/products/:id/movements', allow('stock.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const { page, limit, offset } = pageOf(req);
@@ -73,7 +73,7 @@ export function stockRoutes(): Router {
   });
 
   // STK-14. Also used for opening stock in phase 2, before receiving exists.
-  r.post('/stock/adjustments', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/stock/adjustments', allow('stock.manage'), async (req, res) => {
     const ctx = auth(req);
     const input = validate(adjustmentSchema, req.body);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => adjustToCount(trx, actorOf(ctx), input));
@@ -81,7 +81,7 @@ export function stockRoutes(): Router {
   });
 
   // STK-15
-  r.post('/stock/damaged', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/stock/damaged', allow('stock.manage'), async (req, res) => {
     const ctx = auth(req);
     const input = validate(damageSchema, req.body);
     await withTenant(res.locals.db, ctx.wholesalerId, (trx) => markDamagedOrLost(trx, actorOf(ctx), input));
@@ -89,7 +89,7 @@ export function stockRoutes(): Router {
   });
 
   // STK-16: batches that expire within the near-expiry period (C-45), and expired stock
-  r.get('/stock/near-expiry', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/stock/near-expiry', allow('expiry.view'), async (req, res) => {
     const ctx = auth(req);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();

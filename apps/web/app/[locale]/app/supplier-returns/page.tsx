@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
@@ -30,7 +30,7 @@ export default function SupplierReturnsPage() {
     <div className="space-y-4">
       <PageTitle
         action={
-          hasAnyRole(me, 'stock_manager') && (
+          may(me, 'suppliers.manage') && (
             <Link href="/app/supplier-returns/new" className="btn btn-primary">
               {t('new')}
             </Link>

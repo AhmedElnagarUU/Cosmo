@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { may, useMe } from '@/lib/me-context';
 import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
 
 // STK-12: goods from a failed delivery are back (C-61)
 export default function GoodsBackPage() {
   const t = useTranslations('delivery');
+  const { me } = useMe();
   const tF = useTranslations('failReason');
   const { data, error, reload } = useLoad(() => get<{ items: Array<{ stopId: string; orderNumber: string; customerName: string; reason: string; note: string | null }> }>('/trip-stops/goods-to-return'));
   const [actionError, setActionError] = useState<unknown>(null);
@@ -30,9 +32,9 @@ export default function GoodsBackPage() {
                 {s.note && ` · ${s.note}`}
               </span>
             </span>
-            <button type="button" className="btn btn-primary" onClick={() => post(`/trip-stops/${s.stopId}/goods-back`).then(reload).catch(setActionError)}>
+            {may(me, 'goodsBack.confirm') && <button type="button" className="btn btn-primary" onClick={() => post(`/trip-stops/${s.stopId}/goods-back`).then(reload).catch(setActionError)}>
               {t('confirmBack')}
-            </button>
+            </button>}
           </Card>
         ))
       )}

@@ -56,7 +56,7 @@ erDiagram
 | Thing | Meaning |
 |---|---|
 | Wholesaler | One business workspace. All other data belongs to exactly one wholesaler (C-52) |
-| Employee | A person who works for the wholesaler, with one or more roles (C-31) |
+| Employee | A person who works for the wholesaler, with one or more boxes (C-31) |
 | Customer | A pharmacy or store with a login, a credit switch, and a credit period (C-26) |
 | Supplier | A company the wholesaler buys from. No login |
 | Product | An item in the catalog with one selling price. It is a medicine or a cosmetic, each with its own fields (C-66) |

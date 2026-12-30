@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, PageTitle, Money, Star } from '@/components/ui';
 
@@ -22,8 +23,11 @@ export default function DeliveryPage() {
   const t = useTranslations('delivery');
   const fmt = useDateFormat();
   const router = useRouter();
-  const ready = useLoad(() => get<{ items: Ready[] }>('/ready-orders'));
-  const people = useLoad(() => get<{ items: Array<{ userId: string; name: string }> }>('/delivery-people'));
+  const { me } = useMe();
+  // "Money" opens this page too, for the cash of each trip
+  const canPlan = may(me, 'trips.plan');
+  const ready = useLoad(() => (canPlan ? get<{ items: Ready[] }>('/ready-orders') : Promise.resolve({ items: [] })));
+  const people = useLoad(() => (canPlan ? get<{ items: Array<{ userId: string; name: string }> }>('/delivery-people') : Promise.resolve({ items: [] })));
   const trips = useLoad(() => get<{ items: Array<{ id: string; tripNumber: string; status: string; deliveryPerson: string; stops: number; done: number; createdAt: string }> }>('/trips'));
   const [selected, setSelected] = useState<string[]>([]);
   const [person, setPerson] = useState('');
@@ -34,7 +38,7 @@ export default function DeliveryPage() {
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
       <ErrorBox error={error} />
-      <Card className="space-y-3">
+      {canPlan && <Card className="space-y-3">
         <h2 className="font-bold">{t('ready')}</h2>
         {ready.data?.items.length === 0 && <p className="muted text-sm">{t('noReady')}</p>}
         {ready.data?.items.map((o) => (
@@ -91,7 +95,7 @@ export default function DeliveryPage() {
             </button>
           </div>
         )}
-      </Card>
+      </Card>}
 
       <Card className="space-y-2">
         <h2 className="font-bold">{t('trips')}</h2>

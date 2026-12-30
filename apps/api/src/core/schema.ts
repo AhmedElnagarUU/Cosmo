@@ -1,4 +1,5 @@
 import type { ColumnType, Generated } from 'kysely';
+import type { Box } from '@cosmo/shared';
 
 // Table types for Kysely. They match the SQL files in apps/api/migrations.
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
@@ -88,12 +89,13 @@ export interface EmployeesTable {
   wholesaler_id: string;
   user_id: string;
   name: string;
+  is_owner: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
-export interface EmployeeRolesTable {
+export interface EmployeeBoxesTable {
   employee_id: string;
-  role: 'owner' | 'sales' | 'stock_manager' | 'delivery_manager' | 'accountant' | 'delivery';
+  box: Box;
   wholesaler_id: string;
 }
 
@@ -626,7 +628,7 @@ export interface Database {
   closed_days: ClosedDaysTable;
   users: UsersTable;
   employees: EmployeesTable;
-  employee_roles: EmployeeRolesTable;
+  employee_boxes: EmployeeBoxesTable;
   customers: CustomersTable;
   password_reset_requests: PasswordResetRequestsTable;
   sessions: SessionsTable;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLES } from './roles';
+import { BOXES } from './boxes';
 import { normalizePhone } from './phone';
 
 // Shared input rules. The frontend uses them for quick messages.
@@ -39,20 +39,21 @@ export const forgotPasswordSchema = z.object({
   phone: phoneSchema,
 });
 
-export const roleSchema = z.enum(ROLES);
+// The owner is not a box, so nobody can be made an owner here (C-22)
+const boxes = z.array(z.enum(BOXES)).min(1).max(BOXES.length);
 
 export const createEmployeeSchema = z.object({
   name,
   phone: phoneSchema,
-  roles: z.array(roleSchema).min(1).max(ROLES.length),
+  boxes,
 });
 
 export const updateEmployeeSchema = z
   .object({
     name: name.optional(),
-    roles: z.array(roleSchema).min(1).max(ROLES.length).optional(),
+    boxes: boxes.optional(),
   })
-  .refine((v) => v.name !== undefined || v.roles !== undefined, 'nothing_to_change');
+  .refine((v) => v.name !== undefined || v.boxes !== undefined, 'nothing_to_change');
 
 export const createCustomerSchema = z.object({
   businessName: name,

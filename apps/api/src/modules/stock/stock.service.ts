@@ -3,7 +3,7 @@ import type { Trx } from '../../core/db';
 import type { MovementType } from '../../core/schema';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, theOwner } from '../../core/notifications';
 
 // The only module that changes stock (docs/technical/03-project-structure.md).
 // Every change writes the summary rows and a ledger row in the same transaction (C-09).
@@ -165,7 +165,7 @@ export async function adjustToCount(
     details: { batchId: batch.id, batchNumber: batch.batch_number, before: batch.qty_sellable, after: input.countedQuantity },
     important: true,
   });
-  await notify(trx, actor.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId), {
+  await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
     type: 'stock_adjusted',
     title: { en: `Stock corrected: ${product.name_en}`, ar: `تصحيح مخزون: ${product.name_ar}` },
     body: {
@@ -221,7 +221,7 @@ export async function markDamagedOrLost(
     details: { batchId: batch.id, batchNumber: batch.batch_number, quantity: input.quantity },
     important: true,
   });
-  await notify(trx, actor.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId), {
+  await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
     type: 'stock_damaged',
     title: {
       en: `${input.kind === 'damaged' ? 'Damaged' : 'Lost'} stock: ${product.name_en}`,

@@ -95,6 +95,6 @@ Product photos are saved in `apps/api/uploads` on your computer. In staging and 
 |---|---|
 | `apps/api` | Express backend: `src/core` (login, permissions, errors, activity), `src/modules` (one folder per business area), `migrations` (SQL) |
 | `apps/web` | Next.js website: `app/[locale]` (pages in Arabic and English), `components`, `lib/api.ts`, `messages` |
-| `packages/shared` | Input rules, roles, error codes, phone and working-hours helpers used by both sides |
+| `packages/shared` | Input rules, boxes, error codes, phone and working-hours helpers used by both sides |
 
 See [Project structure](docs/technical/03-project-structure.md) for the reasons behind this layout.

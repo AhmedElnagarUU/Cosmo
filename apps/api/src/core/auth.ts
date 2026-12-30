@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { Role } from '@cosmo/shared';
+import { BOXES, sortBoxes } from '@cosmo/shared';
 import { SESSION_COOKIE, SESSION_IDLE_MS, config } from './config';
 import { withTenant, type Db } from './db';
 import { hashToken } from './passwords';
 import type { AuthContext } from './context';
 
-// Reads the session cookie and loads the user, their roles, and their wholesaler.
-// It does not refuse anything. Routes decide with requireLogin and requireRoles.
+// Reads the session cookie and loads the user, their boxes, and their wholesaler.
+// It does not refuse anything. Routes decide with requireLogin and allow.
 export function loadSession(db: Db) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
@@ -27,7 +27,7 @@ export function loadSession(db: Db) {
         .leftJoin('customers as c', 'c.user_id', 'users.id')
         .select([
           'users.id', 'users.user_type', 'users.is_active', 'users.must_change_password',
-          'e.id as employee_id', 'e.name as employee_name',
+          'e.id as employee_id', 'e.name as employee_name', 'e.is_owner',
           'c.id as customer_id', 'c.business_name', 'c.is_active as customer_active',
         ])
         .where('users.id', '=', session.user_id)
@@ -35,9 +35,13 @@ export function loadSession(db: Db) {
       if (!user || !user.is_active) return null;
       if (user.user_type === 'customer' && !user.customer_active) return null;
 
-      const roles = user.employee_id
-        ? (await trx.selectFrom('employee_roles').select('role').where('employee_id', '=', user.employee_id).execute()).map((r) => r.role)
-        : [];
+      // The owner has every box, always (C-22)
+      const isOwner = user.is_owner === true;
+      const boxes = isOwner
+        ? [...BOXES]
+        : user.employee_id
+          ? sortBoxes((await trx.selectFrom('employee_boxes').select('box').where('employee_id', '=', user.employee_id).execute()).map((r) => r.box))
+          : [];
 
       // Sliding expiry: each use extends the session. Written at most once a minute.
       const lastUsed = new Date(session.last_used_at).getTime();
@@ -54,7 +58,8 @@ export function loadSession(db: Db) {
         userId: user.id,
         wholesalerId: session.wholesaler_id,
         userType: user.user_type,
-        roles,
+        isOwner,
+        boxes,
         employeeId: user.employee_id,
         customerId: user.customer_id,
         name: user.employee_name ?? user.business_name ?? '',
@@ -82,6 +87,4 @@ export function sessionCookieOptions(userType: 'employee' | 'customer') {
     maxAge: SESSION_IDLE_MS[userType],
   };
 }
-
-export const hasRole = (roles: Role[], role: Role) => roles.includes(role);
 

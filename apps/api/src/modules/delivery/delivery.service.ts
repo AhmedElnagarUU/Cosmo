@@ -1,8 +1,8 @@
-import { fromPiasters, toPiasters } from '@cosmo/shared';
+import { ACTIONS, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, peopleWho, theOwner } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { returnShippedOrder, shipOrder, todayIn } from '../stock/stock.service';
@@ -19,14 +19,20 @@ async function history(trx: Trx, ctx: AuthContext, orderId: string, from: string
     .execute();
 }
 
+// People with the box "My deliveries", then the owner, who can deliver too (C-28)
 export async function deliveryPeople(trx: Trx) {
   return trx
-    .selectFrom('employee_roles as r')
-    .innerJoin('employees as e', 'e.id', 'r.employee_id')
+    .selectFrom('employees as e')
     .innerJoin('users as u', 'u.id', 'e.user_id')
     .select(['u.id as userId', 'e.name'])
-    .where('r.role', '=', 'delivery')
     .where('u.is_active', '=', true)
+    .where((eb) =>
+      eb.or([
+        eb('e.is_owner', '=', true),
+        eb.exists(eb.selectFrom('employee_boxes as b').select('b.box').whereRef('b.employee_id', '=', 'e.id').where('b.box', 'in', [...ACTIONS['trips.drive']])),
+      ]),
+    )
+    .orderBy('e.is_owner')
     .orderBy('e.name')
     .execute();
 }
@@ -103,7 +109,7 @@ export async function deleteTrip(trx: Trx, ctx: AuthContext, id: string) {
 
 function ownTrip(ctx: AuthContext, t: { delivery_person_id: string }) {
   // The delivery person sees and changes only their own trips (C-64). The owner can step in.
-  if (t.delivery_person_id !== ctx.userId && !ctx.roles.includes('owner')) throw errors.notFound();
+  if (t.delivery_person_id !== ctx.userId && !ctx.isOwner) throw errors.notFound();
 }
 
 // DEL-02: one tap starts the trip. Stock leaves the warehouse now (C-25).
@@ -262,7 +268,7 @@ export async function failStop(trx: Trx, ctx: AuthContext, stopId: string, input
   await trx.updateTable('orders').set({ status: 'delivery_failed', updated_at: new Date() }).where('id', '=', o.id).execute();
   await history(trx, ctx, o.id, 'out_for_delivery', 'delivery_failed', input.note ?? input.reason);
   await logActivity(trx, ctx, { action: 'delivery_failed', entityType: 'order', entityId: o.id, reason: input.note ?? input.reason, details: { number: o.order_number } });
-  await notify(trx, ctx.wholesalerId, await usersWithRoles(trx, ['delivery_manager', 'owner']), {
+  await notify(trx, ctx.wholesalerId, [...(await peopleWho(trx, 'trips.plan')), ...(await theOwner(trx))], {
     type: 'delivery_failed',
     title: { en: `Delivery of ${o.order_number} failed`, ar: `فشل توصيل الطلب ${o.order_number}` },
     body: { en: input.note ?? input.reason, ar: input.note ?? input.reason },

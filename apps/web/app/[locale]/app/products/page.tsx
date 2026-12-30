@@ -7,7 +7,7 @@ import { get } from '@/lib/api';
 import type { ProductExport } from '@cosmo/shared';
 import { downloadExport } from '@/lib/product-sheet';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useName, type Offer, type Named } from '@/lib/catalog';
 import { Badge, ErrorBox, Loading, PageTitle, Meta, Money } from '@/components/ui';
 import { ProductVisual } from '@/components/product-visual';
@@ -37,7 +37,7 @@ export default function ProductsPage() {
   const locale = useLocale();
   const name = useName();
   const { me } = useMe();
-  const canAdd = hasAnyRole(me, 'stock_manager');
+  const canAdd = may(me, 'products.manage');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');

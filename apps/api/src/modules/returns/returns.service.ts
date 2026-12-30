@@ -2,7 +2,7 @@ import { fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, peopleWho, theOwner } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { receiveCustomerReturn } from '../stock/stock.service';
@@ -77,7 +77,7 @@ export async function createReturn(
     .values(out.map((l) => ({ wholesaler_id: ctx.wholesalerId, customer_return_id: ret.id, order_line_id: l.order_line_id, product_id: l.product_id, batch_id: l.batch_id, quantity: l.quantity, unit_credit: fromPiasters(l.unit), line_credit: fromPiasters(l.unit * l.quantity) })))
     .execute();
   await logActivity(trx, ctx, { action: 'return_created', entityType: 'customer_return', entityId: ret.id, reason: input.note ?? input.reason, details: { order: o.order_number, credit: fromPiasters(credit) } });
-  await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['stock_manager'])).filter((u) => u !== ctx.userId), {
+  await notify(trx, ctx.wholesalerId, await peopleWho(trx, 'returns.check', ctx.userId), {
     type: 'return_expected',
     title: { en: `A return for ${o.order_number} is expected`, ar: `مرتجع متوقع للطلب ${o.order_number}` },
     entityType: 'customer_return',
@@ -118,7 +118,7 @@ export async function checkReturn(trx: Trx, ctx: AuthContext, id: string, condit
 
   await logActivity(trx, ctx, { action: 'return_completed', entityType: 'customer_return', entityId: id, details: { number: r.return_number, credit: r.credit_amount, leftOver: fromPiasters(leftOver) }, important: true });
   // C-83: the owner gets an alert for every completed return
-  await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['owner', ...(leftOver > 0 ? (['accountant'] as const) : [])])).filter((u) => u !== ctx.userId), {
+  await notify(trx, ctx.wholesalerId, [...(await theOwner(trx, ctx.userId)), ...(leftOver > 0 ? await peopleWho(trx, 'money.manage', ctx.userId) : [])], {
     type: 'return_completed',
     title: { en: `Return ${r.return_number} completed: ${r.credit_amount} EGP`, ar: `اكتمل المرتجع ${r.return_number}: ${r.credit_amount} جنيه` },
     body: leftOver > 0 ? { en: `${fromPiasters(leftOver)} EGP left over: refund or keep as credit`, ar: `متبقي ${fromPiasters(leftOver)} جنيه: يُرد أو يبقى رصيداً` } : undefined,
@@ -174,7 +174,7 @@ export async function recordRefund(
     .values({ wholesaler_id: ctx.wholesalerId, customer_return_id: id, customer_id: r.customer_id, amount: input.amount, method: input.method, reference: input.reference ?? null, refunded_on: input.refundedOn, recorded_by: ctx.userId })
     .execute();
   await logActivity(trx, ctx, { action: 'refund_paid', entityType: 'customer_return', entityId: id, details: { amount: input.amount, method: input.method }, important: true });
-  await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== ctx.userId), {
+  await notify(trx, ctx.wholesalerId, await theOwner(trx, ctx.userId), {
     type: 'refund_paid',
     title: { en: `${input.amount} EGP paid back for return ${r.return_number}`, ar: `تم رد ${input.amount} جنيه للمرتجع ${r.return_number}` },
     entityType: 'customer_return',

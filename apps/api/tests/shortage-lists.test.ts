@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AiQuestion } from '../src/core/ai';
 import { withTenant } from '../src/core/db';
-import { client, fakeAi, firstLogin, newWholesaler, NEW_PASSWORD, ORIGIN, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, client, fakeAi, firstLogin, newWholesaler, NEW_PASSWORD, ORIGIN, setup, uniquePhone, type Client } from './helpers';
 
 // What the fake LLM answers. Each test sets it.
 let reply: (q: AiQuestion<unknown>) => unknown = () => ({ rows: [] });
@@ -65,7 +65,7 @@ beforeAll(async () => {
   [customer, customerId, otherCustomer, otherCustomerId, customerPhone] = [a.client, a.id, b.client, b.id, a.phone];
   for (const role of ['sales', 'stock_manager', 'delivery_manager', 'accountant', 'delivery']) {
     const phone = uniquePhone();
-    const e = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+    const e = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
     staff[role] = await firstLogin(app, w.loginCode, phone, e.body.temporaryPassword);
   }
 });

@@ -2,7 +2,7 @@ import { fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, theOwner } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import { todayIn } from '../stock/stock.service';
 
@@ -230,7 +230,7 @@ export async function decidePayment(trx: Trx, actor: Actor, id: string, decision
   });
   if (!decision.confirm) {
     // The owner gets an alert with the reason (C-30)
-    await notify(trx, actor.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId), {
+    await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
       type: 'payment_rejected',
       title: { en: `A payment of ${p.amount} was rejected`, ar: `تم رفض دفعة بقيمة ${p.amount}` },
       body: { en: decision.reason, ar: decision.reason },

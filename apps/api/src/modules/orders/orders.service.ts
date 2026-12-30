@@ -2,7 +2,7 @@ import { applyDiscount, bonusUnits, fromPiasters, toPiasters, type CartInput, ty
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, peopleWho, theOwner } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { offerIsCurrent } from '../catalog/products.service';
@@ -199,7 +199,7 @@ export async function placeOrder(trx: Trx, ctx: AuthContext, input: CartInput, i
 
   await history(trx, ctx, order.id, null, 'placed');
   await logActivity(trx, ctx, { action: 'order_placed', entityType: 'order', entityId: order.id, details: { number, total: priced.total } });
-  const staff = await usersWithRoles(trx, ['owner', 'stock_manager']);
+  const staff = [...(await peopleWho(trx, 'orders.decide')), ...(await theOwner(trx))];
   await notify(trx, ctx.wholesalerId, staff.filter((u) => u !== ctx.userId), {
     type: 'order_placed',
     title: { en: `New order ${number}`, ar: `طلب جديد ${number}` },
@@ -438,7 +438,7 @@ export async function rejectOrder(trx: Trx, actor: Actor, id: string, reason: st
     entityType: 'order',
     entityId: id,
   });
-  await notify(trx, actor.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId), {
+  await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
     type: 'order_rejected',
     title: { en: `Order ${o.order_number} was rejected`, ar: `تم رفض الطلب ${o.order_number}` },
     body: { en: reason, ar: reason },
@@ -456,7 +456,7 @@ export async function answerChange(trx: Trx, ctx: AuthContext, id: string, answe
   await trx.updateTable('orders').set({ status: next, resume_status: null, waiting_since: null, updated_at: new Date() }).where('id', '=', id).execute();
   await history(trx, ctx, id, 'waiting_for_customer', next);
   await logActivity(trx, ctx, { action: 'order_change_accepted', entityType: 'order', entityId: id, details: { number: o.order_number } });
-  const staff = await usersWithRoles(trx, ['owner', 'stock_manager']);
+  const staff = [...(await peopleWho(trx, 'orders.decide')), ...(await theOwner(trx))];
   await notify(trx, ctx.wholesalerId, staff, {
     type: 'order_change_accepted',
     title: { en: `The customer accepted the change to ${o.order_number}`, ar: `العميل قبل التغيير في الطلب ${o.order_number}` },
@@ -500,7 +500,7 @@ export async function cancelOrder(trx: Trx, actor: AuthContext, id: string, reas
   });
   const title = { en: `Order ${o.order_number} was cancelled`, ar: `تم إلغاء الطلب ${o.order_number}` };
   if (byCustomer) {
-    await notify(trx, actor.wholesalerId, await usersWithRoles(trx, ['owner', 'stock_manager']), { type: 'order_cancelled', title, entityType: 'order', entityId: id });
+    await notify(trx, actor.wholesalerId, [...(await peopleWho(trx, 'orders.decide')), ...(await theOwner(trx))], { type: 'order_cancelled', title, entityType: 'order', entityId: id });
   } else {
     // C-35: the customer is told why
     await notify(trx, actor.wholesalerId, [await customerUser(trx, o.customer_id)], {
@@ -510,7 +510,7 @@ export async function cancelOrder(trx: Trx, actor: AuthContext, id: string, reas
       entityType: 'order',
       entityId: id,
     });
-    await notify(trx, actor.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId), {
+    await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
       type: 'order_cancelled',
       title,
       body: { en: `${actor.name}: ${reason}`, ar: `${actor.name}: ${reason}` },

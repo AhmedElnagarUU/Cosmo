@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, peopleWho } from '../../core/notifications';
 import type { AuthContext } from '../../core/context';
 import { nearExpiryDate, todayIn } from '../stock/stock.service';
 import { reduceLines } from '../orders/orders.service';
@@ -52,7 +52,7 @@ export async function releasePreparing(trx: Trx, ctx: AuthContext, id: string) {
   const o = await trx.selectFrom('orders').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
   if (!o) throw errors.notFound();
   if (o.status !== 'preparing') throw statusChanged('This order is not being prepared', 'هذا الطلب ليس قيد التجهيز');
-  if (o.preparing_by !== ctx.userId && !ctx.roles.includes('owner')) throw errors.notAllowed();
+  if (o.preparing_by !== ctx.userId && !ctx.isOwner) throw errors.notAllowed();
   await trx.updateTable('orders').set({ preparing_by: null, updated_at: new Date() }).where('id', '=', id).execute();
 }
 
@@ -249,7 +249,7 @@ export async function confirmPreparation(trx: Trx, ctx: AuthContext, orderId: st
   await trx.updateTable('orders').set({ status: 'ready', preparing_by: null, updated_at: new Date() }).where('id', '=', orderId).execute();
   await history(trx, ctx, orderId, 'preparing', 'ready');
   await logActivity(trx, ctx, { action: 'preparation_confirmed', entityType: 'order', entityId: orderId, details: { number: o.order_number } });
-  await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['delivery_manager'])).filter((u) => u !== ctx.userId), {
+  await notify(trx, ctx.wholesalerId, await peopleWho(trx, 'trips.plan', ctx.userId), {
     type: 'order_ready',
     title: { en: `Order ${o.order_number} is ready for delivery`, ar: `الطلب ${o.order_number} جاهز للتوصيل` },
     entityType: 'order',

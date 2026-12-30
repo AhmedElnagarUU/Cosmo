@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { Box } from '@cosmo/shared';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useDateFormat } from '@/lib/catalog';
@@ -12,6 +13,7 @@ interface Entry {
   action: string;
   entityType: string;
   reason: string | null;
+  details: { boxes?: Box[]; before?: { boxes?: Box[] }; after?: { boxes?: Box[] } } | null;
   important: boolean;
   at: string;
   by: string | null;
@@ -23,10 +25,18 @@ const TYPES = ['order', 'product', 'payment', 'invoice', 'trip', 'customer', 'em
 export default function ActivityPage() {
   const t = useTranslations('activity');
   const tA = useTranslations('actions');
+  const tB = useTranslations('boxes');
   const fmt = useDateFormat();
   const [important, setImportant] = useState(false);
   const [type, setType] = useState('');
   const { data, error } = useLoad(() => get<{ items: Entry[] }>(`/activity?limit=100${important ? '&important=1' : ''}${type ? `&type=${type}` : ''}`), [important, type]);
+  // Who got which boxes, before and after (BOX-01)
+  const names = (boxes: Box[]) => boxes.map((b) => tB(b)).join(tB('comma'));
+  const boxes = (d: Entry['details']) => {
+    const [before, after] = [d?.before?.boxes, d?.after?.boxes ?? d?.boxes];
+    if (!after || String(before) === String(after)) return null;
+    return before ? t('boxesChanged', { before: names(before), after: names(after) }) : names(after);
+  };
   const label = (a: string) => (tA.has(a) ? tA(a) : a.replace(/_/g, ' '));
 
   return (
@@ -63,6 +73,7 @@ export default function ActivityPage() {
                   <span className="muted text-xs">{fmt(a.at, true)}</span>
                 </div>
                 <div className="muted">{a.by ?? t('system')}</div>
+                {boxes(a.details) && <div>{boxes(a.details)}</div>}
                 {a.reason && <div className="text-amber-800">{a.reason}</div>}
               </li>
             ))}

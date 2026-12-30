@@ -1,4 +1,3 @@
-import type { Role } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { hashPassword, temporaryPassword } from '../../core/passwords';
@@ -43,27 +42,4 @@ export async function resetToTemporaryPassword(trx: Trx, userId: string, handled
     .where('status', '=', 'waiting')
     .execute();
   return password;
-}
-
-export async function activeOwnerCount(trx: Trx, exceptEmployeeId?: string) {
-  let q = trx
-    .selectFrom('employee_roles as r')
-    .innerJoin('employees as e', 'e.id', 'r.employee_id')
-    .innerJoin('users as u', 'u.id', 'e.user_id')
-    .where('r.role', '=', 'owner')
-    .where('u.is_active', '=', true);
-  if (exceptEmployeeId) q = q.where('e.id', '!=', exceptEmployeeId);
-  const row = await q.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
-  return Number(row.n);
-}
-
-export const lastOwnerError = () =>
-  errors.rule({
-    en: 'There must always be at least one active owner',
-    ar: 'يجب أن يوجد مالك واحد نشط على الأقل',
-  });
-
-export function sortRoles(roles: Role[]): Role[] {
-  const order: Role[] = ['owner', 'sales', 'stock_manager', 'delivery_manager', 'accountant', 'delivery'];
-  return [...new Set(roles)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }

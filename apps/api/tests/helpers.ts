@@ -1,11 +1,24 @@
 import request from 'supertest';
 import type { Express } from 'express';
+import type { Box } from '@cosmo/shared';
 import { createApp } from '../src/app';
 import type { AiAnswer, AiClient, AiQuestion } from '../src/core/ai';
 import { createDb, type Db } from '../src/core/db';
 import { createWholesaler } from '../src/modules/platform/platform.service';
 
 export const ORIGIN = 'http://localhost:3000';
+
+// The people of a normal wholesaler, and their boxes. Before boxes, these were the five job roles:
+// migration 0014 gave everyone these same boxes.
+const jobs = {
+  sales: ['selling'],
+  stock_manager: ['orders', 'preparation', 'stock', 'suppliers', 'returns'],
+  delivery_manager: ['delivery_planning'],
+  accountant: ['money'],
+  delivery: ['my_deliveries'],
+} satisfies Record<string, Box[]>;
+export type Job = keyof typeof jobs;
+export const JOBS: Record<Job, Box[]> & Record<string, Box[]> = jobs;
 
 let counter = 0;
 export function uniquePhone(): string {

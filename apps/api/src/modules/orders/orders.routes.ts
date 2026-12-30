@@ -1,23 +1,17 @@
 import { Router } from 'express';
 import { acceptSchema, answerSchema, cancelSchema, cartSchema, ORDER_STATUSES, rejectSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireCustomer, requireLogin, requireRoles } from '../../core/permissions';
+import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
-import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import { acceptOrder, answerChange, cancelOrder, loadOrder, placeOrder, priceCart, rejectOrder } from './orders.service';
 
 export function orderRoutes(): Router {
   const r = Router();
-  const orderReaders = requireRoles('sales', 'stock_manager', 'delivery_manager', 'accountant');
 
-  // The customer, or a sales employee for a customer (C-32)
-  function requirePlacer(...args: Parameters<typeof requireLogin>) {
-    const [req] = args;
-    if (req.auth?.userType === 'customer') return requireCustomer(...args);
-    return requireRoles('sales')(...args);
-  }
+  // The customer, or an employee for a customer (C-32)
+  const requirePlacer = customerOr('orders.place');
 
   r.post('/orders/preview', requirePlacer, async (req, res) => {
     const ctx = auth(req);
@@ -61,11 +55,8 @@ export function orderRoutes(): Router {
     }
   });
 
-  r.get('/orders', requireLogin, async (req, res) => {
+  r.get('/orders', customerOr('orders.view'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => ['owner', 'sales', 'stock_manager', 'delivery_manager', 'accountant'].includes(x))) {
-      throw errors.notAllowed();
-    }
     const { page, limit, offset } = pageOf(req);
     const statuses = typeof req.query.status === 'string' ? req.query.status.split(',').filter((s) => (ORDER_STATUSES as readonly string[]).includes(s)) : [];
     const customerId = typeof req.query.customerId === 'string' && /^[0-9a-f-]{36}$/i.test(req.query.customerId) ? req.query.customerId : null;
@@ -104,15 +95,14 @@ export function orderRoutes(): Router {
     });
   });
 
-  r.get('/orders/:id', requireLogin, async (req, res) => {
+  r.get('/orders/:id', customerOr('orders.view'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
-    if (ctx.userType === 'employee' && ctx.roles.length === 1 && ctx.roles[0] === 'delivery') throw errors.notAllowed();
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadOrder(trx, id, ctx)));
   });
 
   // C-24, C-38, C-39
-  r.post('/orders/:id/accept', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/orders/:id/accept', allow('orders.decide'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(acceptSchema, req.body);
@@ -123,7 +113,7 @@ export function orderRoutes(): Router {
     res.json(out);
   });
 
-  r.post('/orders/:id/reject', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/orders/:id/reject', allow('orders.decide'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(rejectSchema, req.body);
@@ -145,10 +135,9 @@ export function orderRoutes(): Router {
     res.json(out);
   });
 
-  // The customer, the stock manager, or the owner (C-57). Sales cannot cancel (C-64).
-  r.post('/orders/:id/cancel', requireLogin, async (req, res) => {
+  // The customer, or the people who decide about orders (C-57). Selling cannot cancel (C-64).
+  r.post('/orders/:id/cancel', customerOr('orders.decide'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => x === 'owner' || x === 'stock_manager')) throw errors.notAllowed();
     const id = param(req, 'id');
     const input = validate(cancelSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {

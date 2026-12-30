@@ -100,7 +100,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-19 | Returns are their own module, linked to the original order or invoice |
 | C-20 | Delivery uses trips with several orders, manual stop order, and a delivery view on the phone |
 | C-21 | Delivery results are Delivered or Failed. A failure needs a reason |
-| C-28 | The delivery manager assigns ready orders to delivery people and follows them |
+| C-28 | A person with "Delivery planning" assigns ready orders to delivery people and follows them. A trip can go to anyone with "My deliveries", or to the owner |
 | C-81 | The delivery person can change the order of stops during the trip. The change is recorded |
 | C-82 | Customer returns have no fixed time limit. The employee decides when creating the return |
 | C-83 | A high-value return needs no approval step. The owner gets an alert for every completed return |
@@ -115,15 +115,16 @@ This is the single list of business decisions. Every other document refers to th
 
 | ID | Decision |
 |---|---|
-| C-22 | Roles are Owner, Sales, Stock manager, Delivery manager, Accountant, Delivery. There is no separate Manager role |
+| C-22 | The work is divided into ten boxes: Selling, Orders, Preparation, Delivery planning, My deliveries, Products and stock, Suppliers, Returns, Money, and Reports. A box is on or off for a person, without levels, and it brings everything its work needs. The owner has every box, always. Work that nobody has a box for is the owner's, alerts included |
 | C-29 | The owner creates each employee account with a name and a password. The employee must change the password at first login |
 | C-85 | The first version has five reports: sales, stock value, customer balances, supplier balances, and stock close to expiry. More are added only when real users ask |
 | C-30 | The owner has an activity screen showing who did what and when. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a supplier return |
-| C-31 | One employee can hold more than one role |
-| C-34 | The stock manager also picks and packs orders. There is no separate warehouse worker role for now |
-| C-64 | Each role can do what the table in [User stories](user-stories/README.md) shows |
+| C-31 | The owner chooses the boxes of each employee: one or more, and they add up. No job name is saved. A change works on the person's next request, without a new login. One person may have both "My deliveries" and "Money", so they can confirm cash they collected: the app warns the owner, and allows it |
+| C-34 | Accepting orders and preparing them are two boxes, "Orders" and "Preparation". One person can have both |
+| C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, turning a customer off, and the activity screen |
+| C-108 | A wholesaler has exactly one owner, made by the platform team with the wholesaler. Nobody can make a second one, give the owner boxes, or turn the owner off. The owner's name can be changed |
 | C-86 | Each wholesaler has its own login link, for example `cosmo.app/ahmed-pharma`. A phone number is unique only inside one wholesaler |
-| C-87 | A customer who forgets the password taps "forgot password". The owner or a sales employee sets a temporary password and sends it by WhatsApp to the phone number on file. A forgotten owner password is reset by the platform team after checking the owner's identity by phone |
+| C-87 | A customer who forgets the password taps "forgot password". The owner or a person with "Selling" sets a temporary password and sends it by WhatsApp to the phone number on file. A forgotten owner password is reset by the platform team after checking the owner's identity by phone |
 | C-88 | A nightly job compares stored totals with the documents behind them and warns the developer if they differ |
 | C-89 | pnpm monorepo, Next.js with Tailwind and next-intl, Express, Kysely, SQL migrations, Zod, Vitest, Playwright, Docker Compose, GitHub Actions. See [Project structure](technical/03-project-structure.md) |
 | C-90 | Sessions are stored in the database and sent in an HttpOnly cookie. No JWT tokens |
@@ -137,7 +138,7 @@ See [Platform admin panel](workflows/13-platform-admin-panel.md).
 | ID | Decision |
 |---|---|
 | C-98 | The person who runs the platform has a private panel with its own login: email, password, and a code from an authenticator app. It shares no table, cookie, or session with wholesalers. Admins are created and reset only by a command on the server |
-| C-99 | *Changed by C-105.* The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows owners' names and phone numbers, for a password reset |
+| C-99 | *Changed by C-105.* The panel shows counts only: customers, employees, orders this month, last activity. It never shows prices, money, customers, products, orders, or invoices. It shows the owner's name and phone number, for a password reset |
 | C-105 | The panel also shows the pharmacies and products of every wholesaler, by name, to look at only. Prices, money, stock, orders, and invoices stay hidden, selling prices included |
 | C-107 | People of a stopped wholesaler who try to log in see that the warehouse is not available now, not "wrong password" |
 
@@ -222,6 +223,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 | Simpler products and settings (refactor phase 1) | Only two names and a price are required (C-66). Three settings remain (C-40), so C-26, C-45, C-58, C-65, and C-95 became fixed. Own product fields removed (C-71). Signed papers no longer followed (C-44, C-30). O-11 answered: 5 US dollars (C-95) |
+| Boxes (refactor phase 2) | The five job roles became ten boxes (C-22, C-31, C-34, C-64), and the owner is fixed (C-108). Older decisions and documents still use job names: the table in [User stories](user-stories/README.md) says which boxes each one means |
 
 ## How decisions change
 

@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { loginCodeProblem, normalizePhone, normalizeSearch, type Role, type UpdateWholesalerInput, type WholesalerFilter } from '@cosmo/shared';
+import { loginCodeProblem, normalizePhone, normalizeSearch, type UpdateWholesalerInput, type WholesalerFilter } from '@cosmo/shared';
 import { setTenant, withPlatform, type Db, type Trx } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { AppError, errors, type Text } from '../../core/errors';
@@ -65,14 +65,10 @@ export async function createWholesaler(
       .values({ wholesaler_id: wholesaler.id, phone, password_hash: passwordHash, user_type: 'employee' })
       .returning('id')
       .executeTakeFirstOrThrow();
-    const employee = await trx
-      .insertInto('employees')
-      .values({ wholesaler_id: wholesaler.id, user_id: user.id, name: ownerName })
-      .returning('id')
-      .executeTakeFirstOrThrow();
+    // The owner is made here and never changes (C-108)
     await trx
-      .insertInto('employee_roles')
-      .values({ employee_id: employee.id, role: 'owner' as Role, wholesaler_id: wholesaler.id })
+      .insertInto('employees')
+      .values({ wholesaler_id: wholesaler.id, user_id: user.id, name: ownerName, is_owner: true })
       .execute();
     await logActivity(trx, { userId: null, wholesalerId: wholesaler.id }, {
       action: 'wholesaler_created',
@@ -147,17 +143,15 @@ export async function listWholesalers(db: Db, input: { q: string; status: Wholes
 async function details(trx: Trx, id: string) {
   const w = await trx.selectFrom('wholesalers').select(WHOLESALER_COLUMNS).where('id', '=', id).executeTakeFirst();
   if (!w) throw errors.notFound();
-  const result = await present(trx, w); // also sets the tenant for the owners below
-  const owners = await trx
+  const result = await present(trx, w); // also sets the tenant for the owner below
+  const owner = await trx
     .selectFrom('employees as e')
-    .innerJoin('employee_roles as r', 'r.employee_id', 'e.id')
     .innerJoin('users as u', 'u.id', 'e.user_id')
-    .select(['u.id', 'e.name', 'u.phone', 'u.is_active'])
+    .select(['u.id', 'e.name', 'u.phone'])
     .where('e.wholesaler_id', '=', id)
-    .where('r.role', '=', 'owner')
-    .orderBy('e.created_at')
-    .execute();
-  return { ...result, owners: owners.map((o) => ({ id: o.id, name: o.name, phone: o.phone, isActive: o.is_active })) };
+    .where('e.is_owner', '=', true)
+    .executeTakeFirst();
+  return { ...result, owner: owner ? { id: owner.id, name: owner.name, phone: owner.phone } : null };
 }
 
 export const getWholesaler = (db: Db, id: string) => withPlatform(db, (trx) => details(trx, id));
@@ -221,14 +215,13 @@ async function resetOwner(trx: Trx, adminId: string | null, wholesalerId: string
   return password;
 }
 
-const ownersIn = (trx: Trx, wholesalerId: string) =>
+const ownerOf = (trx: Trx, wholesalerId: string) =>
   trx
     .selectFrom('users as u')
     .innerJoin('employees as e', 'e.user_id', 'u.id')
-    .innerJoin('employee_roles as r', 'r.employee_id', 'e.id')
-    .select(['u.id', 'u.phone', 'u.is_active', 'e.name'])
+    .select(['u.id', 'u.phone', 'e.name'])
     .where('u.wholesaler_id', '=', wholesalerId)
-    .where('r.role', '=', 'owner');
+    .where('e.is_owner', '=', true);
 
 // The script: by login code and phone
 export async function resetOwnerPassword(db: Db, loginCode: string, ownerPhone: string) {
@@ -238,7 +231,7 @@ export async function resetOwnerPassword(db: Db, loginCode: string, ownerPhone: 
     const w = await trx.selectFrom('wholesalers').select('id').where('login_code', '=', loginCode.trim().toLowerCase()).executeTakeFirst();
     if (!w) throw new AppError(404, 'NOT_FOUND', { en: 'No wholesaler with this login code', ar: 'لا يوجد تاجر بهذا الكود' });
     await setTenant(trx, w.id);
-    const owner = await ownersIn(trx, w.id).where('u.phone', '=', phone).executeTakeFirst();
+    const owner = await ownerOf(trx, w.id).where('u.phone', '=', phone).executeTakeFirst();
     if (!owner) throw new AppError(404, 'NOT_FOUND', { en: 'No owner with this phone number', ar: 'لا يوجد مالك بهذا الرقم' });
     return { temporaryPassword: await resetOwner(trx, null, w.id, owner) };
   });
@@ -250,10 +243,8 @@ export async function resetOwnerPasswordById(db: Db, adminId: string, wholesaler
     const w = await trx.selectFrom('wholesalers').select(['id', 'login_code']).where('id', '=', wholesalerId).executeTakeFirst();
     if (!w) throw errors.notFound();
     await setTenant(trx, w.id);
-    const owner = await ownersIn(trx, w.id).where('u.id', '=', ownerId).executeTakeFirst();
+    const owner = await ownerOf(trx, w.id).where('u.id', '=', ownerId).executeTakeFirst();
     if (!owner) throw errors.notFound();
-    // Another owner turned this account off. Opening it again is their choice, not ours.
-    if (!owner.is_active) throw errors.rule({ en: 'This owner account is turned off', ar: 'حساب هذا المالك متوقف' });
     return { loginCode: w.login_code, phone: owner.phone, temporaryPassword: await resetOwner(trx, adminId, w.id, owner) };
   });
 }

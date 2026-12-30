@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { S3Client } from '@aws-sdk/client-s3';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ORIGIN, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, ORIGIN, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { localStorage, r2Storage, setStorage } from '../src/core/storage';
 
 // Product photos (docs/workflows/14-product-images.md, C-104, A-34 to A-38)
@@ -44,7 +44,7 @@ beforeAll(async () => {
   w = await newWholesaler(ownerDb, app);
   const employee = async (role: string) => {
     const phone = uniquePhone();
-    const r = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+    const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
     return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
   };
   keeper = await employee('stock_manager');

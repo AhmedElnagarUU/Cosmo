@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EVERYONE, type Who } from '../../api/tests/world';
-import { expect, loggedIn, test, tooWide } from './app';
+import { BOXES } from '../../api/tests/world';
+import { employee, expect, loggedIn, test, tooWide } from './app';
 
 // Opens every page of the app. A page must open without an error or a refused request,
 // and must fit the smallest phone. A new page is found here by itself.
@@ -55,7 +55,7 @@ for (const [locale, viewport] of SCREENS) {
       }
       throw new Error(`Nothing in ${String(lists)}`);
     };
-    for (const path of PAGES.filter((p) => !CUSTOMER_ONLY.includes(p) && p !== '/my-trips')) {
+    for (const path of PAGES.filter((p) => !CUSTOMER_ONLY.includes(p))) {
       const addresses = [ID_FROM[path] ? path.replace('[id]', await firstId(ID_FROM[path])) : path];
       if (EXTRA[path]) addresses.push(`${path}?orderId=${await firstId(EXTRA[path])}`);
       for (const address of addresses) {
@@ -69,19 +69,32 @@ for (const [locale, viewport] of SCREENS) {
   });
 }
 
-// Everyone else opens what their own menu offers, so a menu never leads to a refused page
-for (const who of EVERYONE.filter((x): x is Exclude<Who, 'owner'> => x !== 'owner')) {
+// Everyone else opens what their own menu offers, so a menu never leads to a refused page.
+// One person for each box: a box must bring everything that its screens need.
+for (const who of ['customer', ...BOXES] as const) {
   test(`${who} opens every page of their menu`, async ({ browser, busy }) => {
-    const { page, problems } = await loggedIn(browser, busy, who, { viewport: { width: 1280, height: 800 } });
+    const person = who === 'customer' ? who : await employee(busy, who, [who]);
+    const { page, problems } = await loggedIn(browser, busy, person, { viewport: { width: 1280, height: 800 } });
     await page.goto('/ar/app', { waitUntil: 'networkidle' });
-    const links = await page.locator('nav a[href*="/app"]').evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')!))]);
+    // With one box, the app opens on its screen (BOX-02)
+    if (who !== 'customer') await expect(page).not.toHaveURL(/\/app$/);
+    const menu = page.locator('nav a[href*="/app"]');
+    await expect(menu.first()).toBeVisible();
+    const links = await menu.evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')!))]);
     expect(links.length).toBeGreaterThan(2);
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const href of links) {
+    for (const href of links.filter((x) => who === 'customer' || !x.endsWith('/app'))) {
       await page.goto(href, { waitUntil: 'networkidle' });
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       const wide = await tooWide(page);
       if (wide) problems.push(`${href}: ${wide} px too wide`);
+    }
+    if (who !== 'customer') {
+      // Home is still there, by its link
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.locator('nav a[href$="/app"]').first().click();
+      await expect(page).toHaveURL(/\/app$/);
+      await page.waitForLoadState('networkidle');
     }
     expect(problems).toEqual([]);
   });

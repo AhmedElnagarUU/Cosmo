@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { deliverSchema, doorPaymentSchema, failSchema, stopOrderSchema, tripSchema, updateTripSchema } from '@cosmo/shared';
+import { can, deliverSchema, doorPaymentSchema, failSchema, stopOrderSchema, tripSchema, updateTripSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
@@ -23,8 +23,8 @@ import {
 
 export function deliveryRoutes(): Router {
   const r = Router();
-  const managers = requireRoles('delivery_manager');
-  const drivers = requireRoles('delivery');
+  const managers = allow('trips.plan');
+  const drivers = allow('trips.drive');
 
   r.get('/delivery-people', managers, async (req, res) => {
     const ctx = auth(req);
@@ -56,7 +56,7 @@ export function deliveryRoutes(): Router {
     });
   });
 
-  r.get('/trips', requireRoles('delivery_manager', 'accountant'), async (req, res) => {
+  r.get('/trips', allow('trips.list'), async (req, res) => {
     const ctx = auth(req);
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
       trx
@@ -90,11 +90,11 @@ export function deliveryRoutes(): Router {
     res.json({ items: rows.map((t) => ({ id: t.id, tripNumber: t.trip_number, status: t.status, createdAt: t.created_at, stops: Number(t.stops ?? 0) })) });
   });
 
-  r.get('/trips/:id', requireRoles('delivery_manager', 'accountant', 'delivery'), async (req, res) => {
+  r.get('/trips/:id', allow('trips.open'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const trip = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadTrip(trx, id));
-    const manager = ctx.roles.some((x) => x === 'owner' || x === 'delivery_manager' || x === 'accountant');
+    const manager = can(ctx, 'trips.list');
     if (!manager && trip.deliveryPersonId !== ctx.userId) throw errors.notFound();
     res.json(trip);
   });
@@ -176,7 +176,7 @@ export function deliveryRoutes(): Router {
     }));
   });
 
-  r.post('/trip-stops/:id/goods-back', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/trip-stops/:id/goods-back', allow('goodsBack.confirm'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     await withTenant(res.locals.db, ctx.wholesalerId, (trx) => confirmGoodsBack(trx, ctx, id));
@@ -184,7 +184,7 @@ export function deliveryRoutes(): Router {
   });
 
   // STK-12: failed stops whose goods must be confirmed back
-  r.get('/trip-stops/goods-to-return', requireRoles('stock_manager', 'delivery_manager'), async (req, res) => {
+  r.get('/trip-stops/goods-to-return', allow('goodsBack.list'), async (req, res) => {
     const ctx = auth(req);
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
       trx

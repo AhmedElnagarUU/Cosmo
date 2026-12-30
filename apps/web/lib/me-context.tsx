@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import { can, type Action } from '@cosmo/shared';
 import type { Me } from './api';
 
 export const MeContext = createContext<{ me: Me; reloadMe: () => Promise<void> } | null>(null);
@@ -11,5 +12,5 @@ export function useMe() {
   return v;
 }
 
-export const isOwner = (me: Me) => me.roles.includes('owner');
-export const hasAnyRole = (me: Me, ...roles: string[]) => isOwner(me) || me.roles.some((r) => roles.includes(r));
+// What this person may do, by their boxes (C-64). A customer has none.
+export const may = (me: Me, action: Action) => can(me, action);

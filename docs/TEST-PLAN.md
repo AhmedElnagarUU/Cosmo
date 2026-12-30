@@ -32,12 +32,12 @@ These do not check one feature. They look at everything, and they find new reque
 
 | File | It fails when |
 |---|---|
-| `apps/api/tests/permissions.test.ts` | A role can send a request it should not, or a new request is not in the table of permissions (C-64) |
+| `apps/api/tests/permissions.test.ts` | A box or a customer can send a request it should not, or cannot send one it needs, or a new request is not in the table of permissions (C-64) |
 | `apps/api/tests/isolation.test.ts` | One wholesaler can open or change another one's data (C-52), or strange input breaks the server |
 | `apps/api/tests/database-rules.test.ts` | A new table forgets the protection between wholesalers, or history can be changed (C-09) |
 | `apps/api/tests/books.test.ts` | Stock, orders, invoices, and payments stop adding up after a long day of random work |
 | `apps/web/tests/messages.test.ts` | A text is missing in Arabic or English |
-| `apps/e2e/tests/pages.spec.ts` | A page does not open, shows an error, or is too wide for a small phone |
+| `apps/e2e/tests/pages.spec.ts` | A page does not open, shows an error, or is too wide for a small phone, or the menu of a box leads to a refused page |
 | `apps/e2e/tests/order-day.spec.ts` | An order cannot go from the cart to a paid invoice |
 
 The other files test one feature each, for example `returns.test.ts`.
@@ -48,7 +48,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 
 | Flow | Server tests (`apps/api/tests`) | Other tests |
 |---|---|---|
-| Login, employees, customers, settings | `foundation` | `e2e/login`, `e2e/simple`, `web/working-hours` |
+| Login, employees, customers, settings | `foundation`, `permissions` | `e2e/login`, `e2e/boxes`, `e2e/simple`, `web/working-hours` |
 | Products, offers, stock | `catalog`, `simple-product` | `e2e/simple` |
 | Import and export | `import` | `shared/product-import`, `web/product-sheet` |
 | Photos and storage | `images`, `storage` | `e2e/platform` |
@@ -102,4 +102,4 @@ BOOKS_SEED=7 BOOKS_STEPS=1200 pnpm --filter @cosmo/api test books   # a longer s
 | A text | Write it in both `ar.json` and `en.json` |
 | A correction of a mistake | First write a test that fails because of the mistake, then correct it |
 
-`newWorld()` in `apps/api/tests/world.ts` gives a new test a wholesaler with a person for every role. `steps()` moves an order through its day.
+`newWorld()` in `apps/api/tests/world.ts` gives a new test a wholesaler with a person for every job. `steps()` moves an order through its day.

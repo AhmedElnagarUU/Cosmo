@@ -3,7 +3,7 @@ import { comparableName, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, usersWithRoles } from '../../core/notifications';
+import { notify, theOwner } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import { sameMoney } from '../catalog/products.service';
 import { rememberNames } from '../matching/matching.service';
@@ -386,7 +386,7 @@ export async function createSupplierReturn(
     await removeForSupplierReturn(trx, actor, m);
   }
 
-  const owners = (await usersWithRoles(trx, ['owner'])).filter((u) => u !== actor.userId);
+  const owners = await theOwner(trx, actor.userId);
   await logActivity(trx, actor, {
     action: 'supplier_return_confirmed',
     entityType: 'supplier_return',

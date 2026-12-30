@@ -310,6 +310,16 @@ timeline
 - **Alternatives:** Hiding the settings under "advanced". Rejected: every choice still has to be built, tested, and explained.
 - **Trade-off:** Some costs are not known at first, so the stock value report says how many products it leaves out. A wholesaler who wants an invoice before delivery cannot have it.
 
+### J-33 · Ten boxes instead of job roles, and one fixed owner
+*2026-12-30 · C-108, changes C-22, C-28, C-31, C-34, C-64*
+
+- **Context:** In a small wholesaler, one person does two or three jobs, and every wholesaler divides them differently. "Stock manager" gave five kinds of work together. An owner could also give the owner role away with one tap, and be removed by the person who got it.
+- **Decision:** The owner switches ten boxes on or off for each person. The owner is one person, and the database allows only one.
+- **Why:** The owner describes the real work, not a job title. Each person sees only their own screens, so the app is smaller for them.
+- **Alternatives:** Levels inside a box, such as "view" and "edit". Rejected: they bring back the confusion. Letting the owner name their own roles. Rejected: one more thing to make before the first employee can work.
+- **Change of old data:** Everyone got the boxes of their old roles, so nobody lost work. Where there were several owners, the oldest active one stayed, and the others became employees with all ten boxes. They no longer change prices, settings, or employees.
+- **Trade-off:** A box sometimes shows a little more than the old role did, for example an accountant now sees the trips whose cash they receive.
+
 ## How to add an entry
 
 When an important decision is made:

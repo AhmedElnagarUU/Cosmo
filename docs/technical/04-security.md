@@ -10,7 +10,7 @@ Labels such as (C-52) point to [Decisions](../02-decisions.md).
 |---|---|
 | A wholesaler sees another wholesaler's data | Every query filters by the user's wholesaler, and PostgreSQL row level security blocks it a second time |
 | A customer sees another customer's orders or invoices | Customer requests always filter by the logged-in customer |
-| An employee does something their role does not allow | Every route checks the role table (C-64) |
+| An employee does something their boxes do not allow | Every route checks the list of boxes (C-64) |
 | Someone changes a price or total on their phone | The backend calculates every number itself ([API design](02-api-design.md)) |
 | Someone guesses a password | Slow password hashing, and login attempts are limited |
 | A stolen phone stays logged in | Sessions can be ended at once, for example when the owner deactivates the employee |
@@ -103,19 +103,20 @@ flowchart TD
 - A row of another wholesaler always answers **404 Not found**, never 403. So nobody can learn that the row exists.
 - Automatic tests try to read and change data of a second wholesaler on every request, and must always fail.
 
-## 3. Roles and permissions (C-64)
+## 3. Boxes and permissions (C-64)
 
 Two checks run on every request:
 
 | Check | Question | Example |
 |---|---|---|
-| Role check | Does one of the user's roles allow this request? | A delivery person cannot call "change price" |
+| Box check | Does one of the user's boxes allow this request? | A delivery person cannot call "change price" |
 | Data check | Is this particular row theirs to see? | A delivery person sees only their own trips. A customer sees only their own orders |
 
-- The role table lives in one file in `core/permissions`, copied from the table in the [User stories](../user-stories/README.md). Every route names the permission it needs.
+- Which box opens which action is one list, `packages/shared/src/boxes.ts`. The backend, the menu, the home page, and the notifications all read it. Every route names the action it needs with `allow(...)` from `core/permissions`.
+- The boxes are read from the database on every request, so a change works at once (C-31).
 - The frontend hides buttons a person cannot use, but this is only for comfort. The backend check is the real one.
-- A person with several roles (C-31) has the permissions of all of them together.
-- Owner-only actions, such as price changes, credit changes, and settings, check for the owner role by name.
+- A person with several boxes (C-31) has the permissions of all of them together.
+- Owner-only actions, such as price changes, credit changes, and settings, use `requireOwner`. No box opens them. The owner is fixed in the database (C-108).
 
 ## 4. Requests and input
 

@@ -6,7 +6,7 @@ import { fromPiasters, toPiasters, type ReadingField } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 import { ProductPicker } from '@/components/product-picker';
@@ -53,7 +53,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
-  const canEdit = hasAnyRole(me, 'stock_manager');
+  const canEdit = may(me, 'suppliers.manage');
   const { data, error, setData } = useLoad(() => get<Receipt>(`/receipts/${id}`), [id]);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState('');

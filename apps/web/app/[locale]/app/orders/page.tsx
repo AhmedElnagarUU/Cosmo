@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { ErrorBox, Loading, PageTitle } from '@/components/ui';
 import { OrderList, type OrderRow } from '@/components/order-card';
 
@@ -23,7 +23,8 @@ export default function OrdersPage() {
         ['all', '', 'newest', t('tabAll')],
       ] as const)
     : null;
-  const [tab, setTab] = useState(0);
+  // Someone who only prepares starts at the orders to prepare
+  const [tab, setTab] = useState(may(me, 'orders.prepare') && !may(me, 'orders.decide') ? 2 : 0);
   const query = tabs ? `status=${tabs[tab]![1]}&sort=${tabs[tab]![2]}` : '';
   const { data, error, loading } = useLoad(() => get<{ items: OrderRow[] }>(`/orders?limit=100&${query}`), [query]);
 

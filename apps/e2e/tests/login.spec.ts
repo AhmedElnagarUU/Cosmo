@@ -5,7 +5,7 @@ const t = texts.ar;
 
 test('the first login asks for an own password, and a wrong password is refused', async ({ page, world }) => {
   const phone = uniquePhone();
-  const { temporaryPassword } = (await world.as.owner.post('/api/v1/employees', { name: 'منى', phone, roles: ['sales'] }).expect(201)).body;
+  const { temporaryPassword } = (await world.as.owner.post('/api/v1/employees', { name: 'منى', phone, boxes: ['selling'] }).expect(201)).body;
   const login = async (password: string) => {
     await page.getByLabel(t.login.phone).fill(phone);
     await page.getByLabel(t.login.password).fill(password);

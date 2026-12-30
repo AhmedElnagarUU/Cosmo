@@ -61,17 +61,17 @@ async function main() {
   await owner.put('/settings/working-hours', { days: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, opensAt: '00:00', closesAt: '23:59' })) });
 
   // Employees
-  async function employee(name: string, phone: string, roles: string[], label: string) {
-    const r = await owner.post('/employees', { name, phone, roles });
+  async function employee(name: string, phone: string, boxes: string[], label: string) {
+    const r = await owner.post('/employees', { name, phone, boxes });
     accounts.push([label, name, phone]);
     return { c: await firstLogin(phone, r.temporaryPassword), id: r.employee.userId as string };
   }
-  const keeper = (await employee('Mahmoud Saad', '01000000002', ['stock_manager'], 'Stock manager')).c;
-  const sales = (await employee('Mona Adel', '01000000003', ['sales'], 'Sales')).c;
-  const accountant = (await employee('Hany Fouad', '01000000004', ['accountant'], 'Accountant')).c;
-  await employee('Karim Nabil', '01000000005', ['delivery_manager'], 'Delivery manager');
-  const driver = await employee('Youssef Ali', '01000000006', ['delivery'], 'Delivery');
-  const driver2 = await employee('Omar Tarek', '01000000007', ['delivery'], 'Delivery');
+  const keeper = (await employee('Mahmoud Saad', '01000000002', ['orders', 'preparation', 'stock', 'suppliers', 'returns'], 'Warehouse')).c;
+  const sales = (await employee('Mona Adel', '01000000003', ['selling'], 'Sales')).c;
+  const accountant = (await employee('Hany Fouad', '01000000004', ['money'], 'Accountant')).c;
+  await employee('Karim Nabil', '01000000005', ['delivery_planning'], 'Delivery planning');
+  const driver = await employee('Youssef Ali', '01000000006', ['my_deliveries'], 'Delivery');
+  const driver2 = await employee('Omar Tarek', '01000000007', ['my_deliveries'], 'Delivery');
 
   // Customers (pharmacies and shops)
   const shops = [

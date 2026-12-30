@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
-import { fromPiasters, toPiasters } from '@cosmo/shared';
-import { requireOwner, requireRoles } from '../../core/permissions';
+import { can, fromPiasters, toPiasters } from '@cosmo/shared';
+import { allow, requireEmployee, requireOwner } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { pageOf } from '../../core/http';
@@ -17,10 +17,9 @@ const dateParam = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$
 export function reportRoutes(): Router {
   const r = Router();
 
-  // OWN-09: what needs attention today. Each role gets the numbers of its work.
-  r.get('/dashboard', requireRoles('sales', 'stock_manager', 'delivery_manager', 'accountant', 'delivery'), async (req, res) => {
+  // OWN-09: what needs attention today. Each box gets the numbers of its work.
+  r.get('/dashboard', requireEmployee, async (req, res) => {
     const ctx = auth(req);
-    const has = (...roles: string[]) => ctx.roles.includes('owner') || ctx.roles.some((x) => roles.includes(x));
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
       const today = todayIn(w.time_zone);
@@ -28,22 +27,26 @@ export function reportRoutes(): Router {
       const orders = (status: string) => n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', status as never));
       const d: Record<string, unknown> = {};
 
-      if (has('stock_manager', 'sales')) {
+      if (can(ctx, 'orders.follow')) {
         d.ordersToAccept = await orders('placed');
         d.ordersWaitingCustomer = await orders('waiting_for_customer');
         d.ordersWaitingLong = await n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', ['placed', 'waiting_for_customer']).where('reported_to_owner', '=', true));
       }
-      if (has('stock_manager')) {
+      if (can(ctx, 'orders.prepare')) {
         d.ordersToPrepare = await n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', ['accepted', 'preparing']));
+      }
+      if (can(ctx, 'returns.check')) {
         d.goodsToReturn = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false));
         d.returnsToCheck = await n(trx, (t) => t.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'requested'));
+      }
+      if (can(ctx, 'stock.manage')) {
         d.outOfStock = await n(trx, (t) =>
           t.selectFrom('products as p').innerJoin('product_stock as s', 's.product_id', 'p.id').select((eb) => eb.fn.countAll<string>().as('n')).where('p.is_active', '=', true).whereRef('s.on_hand_sellable', '<=', 's.reserved'),
         );
         d.nearExpiry = await n(trx, (t) => t.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n')).where('qty_sellable', '>', 0).where('expiry_date', '>=', today).where('expiry_date', '<=', nearDate));
         d.expired = await n(trx, (t) => t.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n')).where('qty_expired', '>', 0));
       }
-      if (has('delivery_manager')) {
+      if (can(ctx, 'trips.plan')) {
         d.ordersReady = await n(trx, (t) =>
           t
             .selectFrom('orders as o')
@@ -54,7 +57,7 @@ export function reportRoutes(): Router {
         d.tripsInProgress = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'in_progress'));
         d.failedDeliveries = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false));
       }
-      if (has('accountant')) {
+      if (can(ctx, 'money.manage')) {
         d.paymentsWaiting = await n(trx, (t) => t.selectFrom('payments').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
         const inv = await trx.selectFrom('invoices').select(['total', 'confirmed_paid', 'return_credit', 'due_date', 'payment_choice']).where('status', 'in', ['unpaid', 'partially_paid']).execute();
         let unpaid = 0;
@@ -78,10 +81,10 @@ export function reportRoutes(): Router {
           t.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'completed').where('left_over', '>', '0').where('left_over_choice', 'is', null),
         );
       }
-      if (has('sales')) {
+      if (can(ctx, 'customers.manage')) {
         d.passwordRequests = await n(trx, (t) => t.selectFrom('password_reset_requests').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
       }
-      if (ctx.roles.includes('delivery')) {
+      if (can(ctx, 'trips.drive')) {
         d.myTrips = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('delivery_person_id', '=', ctx.userId).where('status', 'in', ['planned', 'in_progress']));
       }
       return d;
@@ -127,7 +130,7 @@ export function reportRoutes(): Router {
   });
 
   // OWN-12: sales by period, product, or customer, from invoices
-  r.get('/reports/sales', requireOwner, async (req, res) => {
+  r.get('/reports/sales', allow('reports.sales'), async (req, res) => {
     const ctx = auth(req);
     const by = req.query.by === 'product' || req.query.by === 'customer' ? req.query.by : 'day';
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -188,7 +191,7 @@ export function reportRoutes(): Router {
   });
 
   // OWN-12: what the sellable stock is worth at cost
-  r.get('/reports/stock-value', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/reports/stock-value', allow('reports.stockValue'), async (req, res) => {
     const ctx = auth(req);
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
       trx

@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Role } from '@cosmo/shared';
+import type { Box } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { post, type FirstLogin } from '@/lib/api';
 import { useMe } from '@/lib/me-context';
 import { Card, ErrorBox, Field, PageTitle, fieldError } from '@/components/ui';
-import { RolePicker } from '@/components/role-picker';
+import { BoxPicker } from '@/components/box-picker';
 import { FirstLoginCard } from '@/components/first-login-card';
 
-// OWN-01: name, phone, roles. The temporary password is shown once.
+// OWN-01: name, phone, boxes. The temporary password is shown once.
 export default function NewEmployeePage() {
   const t = useTranslations('employees');
   const tApp = useTranslations('app');
@@ -18,17 +18,19 @@ export default function NewEmployeePage() {
   const { me } = useMe();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<{ id: string; details: FirstLogin } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (boxes.length === 0) return setMissing(true);
     setBusy(true);
     setError(null);
     try {
-      const r = await post<{ employee: { id: string; phone: string }; temporaryPassword: string }>('/employees', { name, phone, roles });
+      const r = await post<{ employee: { id: string; phone: string }; temporaryPassword: string }>('/employees', { name, phone, boxes });
       setCreated({
         id: r.employee.id,
         details: { loginCode: me.wholesaler.loginCode, phone: r.employee.phone, temporaryPassword: r.temporaryPassword },
@@ -60,13 +62,9 @@ export default function NewEmployeePage() {
           <ErrorBox error={error} />
           <Field label={t('name')} required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(error, 'name', tErr)} />
           <Field label={t('phone')} type="tel" inputMode="tel" dir="ltr" required value={phone} onChange={(e) => setPhone(e.target.value)} error={fieldError(error, 'phone', tErr)} />
-          <div className="space-y-1">
-            <span className="text-sm font-medium">{t('roles')}</span>
-            <RolePicker value={roles} onChange={setRoles} />
-            {roles.length === 0 && <span className="muted text-xs">{t('chooseRole')}</span>}
-          </div>
+          <BoxPicker value={boxes} onChange={setBoxes} name={name} missing={missing && boxes.length === 0} />
           <div className="flex gap-2">
-            <button className="btn btn-primary" disabled={busy || roles.length === 0}>
+            <button className="btn btn-primary" disabled={busy}>
               {tApp('save')}
             </button>
             <Link href="/app/employees" className="btn btn-secondary">

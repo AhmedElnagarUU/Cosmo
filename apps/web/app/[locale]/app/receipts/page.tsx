@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, SelectField, Money } from '@/components/ui';
 
@@ -25,7 +25,7 @@ export default function ReceiptsPage() {
   const fmt = useDateFormat();
   const router = useRouter();
   const { me } = useMe();
-  const canCreate = hasAnyRole(me, 'stock_manager');
+  const canCreate = may(me, 'suppliers.manage');
   const { data, error } = useLoad(() => get<{ items: Row[] }>('/receipts?limit=100'));
   const suppliers = useLoad(() => (canCreate ? get<{ items: Array<{ id: string; name: string }> }>('/suppliers') : Promise.resolve({ items: [] })));
   const [supplierId, setSupplierId] = useState('');

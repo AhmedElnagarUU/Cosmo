@@ -8,41 +8,36 @@ Under each story are **acceptance checks**. A story is finished only when every 
 
 ## Files
 
-| File | Role | Prefix |
-|---|---|---|
-| [customer.md](customer.md) | Pharmacy or store | CUS |
-| [owner.md](owner.md) | Owner of the wholesale business | OWN |
-| [sales.md](sales.md) | Sales employee | SAL |
-| [stock-manager.md](stock-manager.md) | Stock manager | STK |
-| [delivery-manager.md](delivery-manager.md) | Delivery manager | DM |
-| [delivery.md](delivery.md) | Delivery person | DEL |
-| [accountant.md](accountant.md) | Accountant | ACC |
+The files are still ordered by job. In phase 6 of the [refactor plan](../../refactor/refactor.md) they are ordered by box. The last column says which boxes a job name means, here and in every other document.
+
+| File | Job | Prefix | Boxes |
+|---|---|---|---|
+| [customer.md](customer.md) | Pharmacy or store | CUS | |
+| [owner.md](owner.md) | Owner of the wholesale business | OWN | All, always |
+| [sales.md](sales.md) | Sales employee | SAL | Selling |
+| [stock-manager.md](stock-manager.md) | Stock manager | STK | Orders, Preparation, Products and stock, Suppliers, Returns |
+| [delivery-manager.md](delivery-manager.md) | Delivery manager | DM | Delivery planning |
+| [delivery.md](delivery.md) | Delivery person | DEL | My deliveries |
+| [accountant.md](accountant.md) | Accountant | ACC | Money |
 
 ## Who can do what (C-64)
 
-The owner can do everything. Every other role sees only what its job needs. One employee can hold more than one role (C-31).
+The owner can do everything. Everyone else can do what their boxes allow, and several boxes add up (C-22, C-31). The one list in the code is `packages/shared/src/boxes.ts`.
 
-| Area | Owner | Sales | Stock manager | Delivery manager | Accountant | Delivery | Customer |
-|---|---|---|---|---|---|---|---|
-| Employees and settings | Yes | | | | | | |
-| Customers | Yes | Add and view | | View address and phone | View | | Own profile |
-| Credit switch and credit period | Yes | | | | View | | |
-| Products and prices | Yes | View | Products yes, prices view | | View | | View catalog |
-| Offers: discounts and bonus units | Yes | View | View | | View | | View |
-| Stock and batches | Yes | View available | Yes | | | | In stock or not |
-| Suppliers, receiving, and supplier returns | Yes | | Yes | | View | | |
-| Accept, change, or reject orders | Yes | | Yes | | | | Answer a change |
-| Orders | Yes | Create and view | View and cancel | View ready orders | View | | Own orders |
-| Order preparation | Yes | | Yes | | | | |
-| Delivery trips | Yes | | | Yes | View | Own trips | |
-| Record payment at delivery | Yes | | | | | Yes | |
-| Confirm payments, invoices, balances | Yes | View | | | Yes | | Own invoices |
-| Supplier payments | Yes | | | | Yes | | |
-| Order from a shortage list | Yes | Yes, for a customer | | | | | Yes |
-| Fill a receipt from a supplier invoice | Yes | | Yes | | | | |
-| Returns | Yes | Start | Check goods | | Credit and refund | Record refused items | View own |
-| Activity screen and alerts | Yes | | | | | | |
-| Reports | Yes | | Stock reports | | Money reports | | |
+| Box | Can do | Can also look at |
+|---|---|---|
+| Selling | Add and change customers, set a customer's new password, order for a customer, use a shortage list, start or cancel a return | Products with prices and available quantity, orders, invoices, customers' balances, returns |
+| Orders | Accept, reduce, reject, and cancel orders | Available quantity |
+| Preparation | Pick and pack accepted orders, reduce when something is missing | Orders, and the batches to pick from |
+| Delivery planning | Make trips, choose the delivery person, follow trips | Orders, customers' addresses and phones, goods that must come back |
+| My deliveries | Start own trips, deliver, report a failure, record the payment and refused items | Own trips only |
+| Products and stock | Add, change, and import products, photos, and lists. Correct stock, record damage | Cost prices, batches, near expiry, stock value |
+| Suppliers | Add suppliers, receive goods, fill a receipt from a supplier invoice, return goods to a supplier | Products with cost prices and batches, what we owe |
+| Returns | Start, check, and cancel returns. Take back goods from a failed delivery | Orders |
+| Money | Confirm and record payments, receive trip cash, pay refunds and suppliers | Invoices, customers and balances, orders, trips, returns, products with cost prices, suppliers and receipts |
+| Reports | Read the five reports (C-85) | Balances of customers and suppliers |
+
+What only the owner can do is in C-64. A customer sees the catalog, "in stock" or not, and only their own orders, invoices, payments, and returns.
 
 ## Story map
 

@@ -1,6 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { client, firstLogin, NEW_PASSWORD, newWholesaler, setup, uniquePhone } from './helpers';
+import { BOXES } from '@cosmo/shared';
+import { peopleWho } from '../src/core/notifications';
+import { JOBS, client, firstLogin, NEW_PASSWORD, newWholesaler, setup, uniquePhone } from './helpers';
 import { withTenant } from '../src/core/db';
 import { resetOwnerPassword } from '../src/modules/platform/platform.service';
 
@@ -24,7 +26,7 @@ describe('login and first password (C-29, C-48)', () => {
 
   it('forces a password change before anything else', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const created = await w.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), roles: ['sales'] });
+    const created = await w.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), boxes: JOBS.sales });
     expect(created.status).toBe(201);
     const c = client(app);
     await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: created.body.employee.phone, password: created.body.temporaryPassword }).expect(200);
@@ -46,7 +48,7 @@ describe('login and first password (C-29, C-48)', () => {
 
   it('locks the account after 5 wrong passwords and alerts the owner', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const emp = await w.owner.post('/api/v1/employees', { name: 'Mona', phone: uniquePhone(), roles: ['accountant'] });
+    const emp = await w.owner.post('/api/v1/employees', { name: 'Mona', phone: uniquePhone(), boxes: JOBS.accountant });
     const c = client(app);
     for (let i = 0; i < 4; i++) {
       await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: emp.body.employee.phone, password: 'nope-nope' }).expect(401);
@@ -70,42 +72,42 @@ describe('login and first password (C-29, C-48)', () => {
 describe('requests from other websites (CSRF)', () => {
   it('refuses a change without our Origin', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const res = await w.owner.agent.post('/api/v1/employees').send({ name: 'X', phone: uniquePhone(), roles: ['sales'] });
+    const res = await w.owner.agent.post('/api/v1/employees').send({ name: 'X', phone: uniquePhone(), boxes: JOBS.sales });
     expect(res.status).toBe(403);
-    const evil = await w.owner.agent.post('/api/v1/employees').set('Origin', 'https://evil.example').send({ name: 'X', phone: uniquePhone(), roles: ['sales'] });
+    const evil = await w.owner.agent.post('/api/v1/employees').set('Origin', 'https://evil.example').send({ name: 'X', phone: uniquePhone(), boxes: JOBS.sales });
     expect(evil.status).toBe(403);
   });
 });
 
-describe('employees and roles (OWN-01, C-31, C-64)', () => {
+describe('employees and boxes (OWN-01, C-31, C-64)', () => {
   it('only the owner manages employees', async () => {
     const w = await newWholesaler(ownerDb, app);
     const phone = uniquePhone();
-    const created = await w.owner.post('/api/v1/employees', { name: 'Ali', phone, roles: ['sales', 'delivery'] });
-    expect(created.body.employee.roles).toEqual(['sales', 'delivery']);
+    const created = await w.owner.post('/api/v1/employees', { name: 'Ali', phone, boxes: ['my_deliveries', 'selling', 'selling'] });
+    expect(created.body.employee).toMatchObject({ isOwner: false, boxes: ['selling', 'my_deliveries'] });
     const ali = await firstLogin(app, w.loginCode, phone, created.body.temporaryPassword);
     await ali.get('/api/v1/employees').expect(403);
-    await ali.post('/api/v1/employees', { name: 'Z', phone: uniquePhone(), roles: ['owner'] }).expect(403);
+    await ali.post('/api/v1/employees', { name: 'Z', phone: uniquePhone(), boxes: ['selling'] }).expect(403);
     await ali.get('/api/v1/settings').expect(403);
   });
 
   it('refuses a phone number that is already used', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const res = await w.owner.post('/api/v1/employees', { name: 'Dup', phone: w.ownerPhone, roles: ['sales'] });
+    const res = await w.owner.post('/api/v1/employees', { name: 'Dup', phone: w.ownerPhone, boxes: JOBS.sales });
     expect(res.status).toBe(409);
   });
 
   it('validates input and names the wrong fields', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const res = await w.owner.post('/api/v1/employees', { name: '', phone: '123', roles: ['boss'] });
+    const res = await w.owner.post('/api/v1/employees', { name: '', phone: '123', boxes: ['boss'] });
     expect(res.status).toBe(400);
-    expect(Object.keys(res.body.error.details.fields)).toEqual(expect.arrayContaining(['name', 'phone', 'roles.0']));
+    expect(Object.keys(res.body.error.details.fields)).toEqual(expect.arrayContaining(['name', 'phone', 'boxes.0']));
   });
 
   it('deactivating logs the employee out at once (C-90)', async () => {
     const w = await newWholesaler(ownerDb, app);
     const phone = uniquePhone();
-    const created = await w.owner.post('/api/v1/employees', { name: 'Omar', phone, roles: ['stock_manager'] });
+    const created = await w.owner.post('/api/v1/employees', { name: 'Omar', phone, boxes: JOBS.stock_manager });
     const omar = await firstLogin(app, w.loginCode, phone, created.body.temporaryPassword);
     await omar.get('/api/v1/me').expect(200);
     await w.owner.post(`/api/v1/employees/${created.body.employee.id}/deactivate`).expect(200);
@@ -114,18 +116,61 @@ describe('employees and roles (OWN-01, C-31, C-64)', () => {
     expect(again.status).toBe(401);
   });
 
-  it('keeps at least one active owner', async () => {
+  it('has one owner, who cannot be made, changed, or stopped by anyone (C-108)', async () => {
     const w = await newWholesaler(ownerDb, app);
-    const me = await w.owner.get('/api/v1/me');
-    const res = await w.owner.patch(`/api/v1/employees/${me.body.employeeId}`, { roles: ['sales'] });
-    expect(res.status).toBe(409);
-    const self = await w.owner.post(`/api/v1/employees/${me.body.employeeId}/deactivate`);
-    expect(self.status).toBe(409);
+    const { employeeId } = (await w.owner.get('/api/v1/me')).body;
+    const own = `/api/v1/employees/${employeeId}`;
+    expect((await w.owner.get(own)).body).toMatchObject({ isOwner: true, boxes: BOXES });
+    await w.owner.patch(own, { boxes: ['selling'] }).expect(409);
+    await w.owner.post(`${own}/deactivate`).expect(409);
+    await w.owner.patch(own, { name: 'New name' }).expect(200);
+
+    // "Owner" is not a box, and asking for it in another way changes nothing
+    await w.owner.post('/api/v1/employees', { name: 'Two', phone: uniquePhone(), boxes: ['owner'] }).expect(400);
+    const two = (await w.owner.post('/api/v1/employees', { name: 'Two', phone: uniquePhone(), boxes: ['reports'], isOwner: true }).expect(201)).body.employee;
+    expect(two.isOwner).toBe(false);
+    await w.owner.patch(`/api/v1/employees/${two.id}`, { isOwner: true }).expect(400);
+
+    // The database refuses it too: a second owner, and moving the ownership
+    await expect(
+      withTenant(ownerDb, w.wholesalerId, (trx) => trx.updateTable('employees').set({ is_owner: true }).where('id', '=', two.id).execute()),
+    ).rejects.toThrow(/one_owner_per_wholesaler/);
+    await expect(
+      withTenant(db, w.wholesalerId, (trx) => trx.updateTable('employees').set({ is_owner: false }).where('id', '=', employeeId).execute()),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('needs at least one box, and a change works on the next request without a new login (BOX-01)', async () => {
+    const w = await newWholesaler(ownerDb, app);
+    const phone = uniquePhone();
+    await w.owner.post('/api/v1/employees', { name: 'Hoda', phone, boxes: [] }).expect(400);
+    const made = (await w.owner.post('/api/v1/employees', { name: 'Hoda', phone, boxes: ['selling'] }).expect(201)).body;
+    const hoda = await firstLogin(app, w.loginCode, phone, made.temporaryPassword);
+    await hoda.get('/api/v1/suppliers').expect(403);
+    await w.owner.patch(`/api/v1/employees/${made.employee.id}`, { boxes: [] }).expect(400);
+    await w.owner.patch(`/api/v1/employees/${made.employee.id}`, { boxes: ['suppliers', 'money'] }).expect(200);
+    await hoda.get('/api/v1/suppliers').expect(200);
+    await hoda.post('/api/v1/customers', { businessName: 'X', contactPerson: 'Y', phone: uniquePhone(), address: 'Z' }).expect(403);
+    expect((await hoda.get('/api/v1/me')).body.boxes).toEqual(['suppliers', 'money']);
+
+    const log = (await w.owner.get('/api/v1/activity?type=employee')).body.items.find((x: { action: string }) => x.action === 'employee_changed');
+    expect(log).toMatchObject({ by: 'Owner', details: { before: { name: 'Hoda', boxes: ['selling'] }, after: { boxes: ['suppliers', 'money'] } } });
+  });
+
+  it('sends work that nobody has a box for to the owner (C-22)', async () => {
+    const w = await newWholesaler(ownerDb, app);
+    const asked = async () => withTenant(db, w.wholesalerId, (trx) => peopleWho(trx, 'returns.check'));
+    const { userId } = (await w.owner.get('/api/v1/me')).body;
+    expect(await asked()).toEqual([userId]);
+    const e = (await w.owner.post('/api/v1/employees', { name: 'R', phone: uniquePhone(), boxes: ['returns'] }).expect(201)).body.employee;
+    expect(await asked()).toEqual([e.userId]);
+    await w.owner.post(`/api/v1/employees/${e.id}/deactivate`).expect(200);
+    expect(await asked()).toEqual([userId]);
   });
 
   it('records actions in the activity log, which the app cannot change (C-30)', async () => {
     const w = await newWholesaler(ownerDb, app);
-    await w.owner.post('/api/v1/employees', { name: 'Logged', phone: uniquePhone(), roles: ['sales'] }).expect(201);
+    await w.owner.post('/api/v1/employees', { name: 'Logged', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
     await withTenant(db, w.wholesalerId, async (trx) => {
       const rows = await trx.selectFrom('activity_log').select('action').where('action', '=', 'employee_created').execute();
       expect(rows).toHaveLength(1);
@@ -143,7 +188,7 @@ describe('customers (OWN-03 to OWN-05, SAL-01, C-26, C-73)', () => {
   it('sales creates a customer, who logs in and sees only their own data', async () => {
     const w = await newWholesaler(ownerDb, app);
     const salesPhone = uniquePhone();
-    const s = await w.owner.post('/api/v1/employees', { name: 'Sales', phone: salesPhone, roles: ['sales'] });
+    const s = await w.owner.post('/api/v1/employees', { name: 'Sales', phone: salesPhone, boxes: JOBS.sales });
     const sales = await firstLogin(app, w.loginCode, salesPhone, s.body.temporaryPassword);
 
     const created = await sales.post('/api/v1/customers', {
@@ -181,7 +226,7 @@ describe('customers (OWN-03 to OWN-05, SAL-01, C-26, C-73)', () => {
     const w = await newWholesaler(ownerDb, app);
     await w.owner.post('/api/v1/customers', { businessName: 'Store', contactPerson: 'C', phone: uniquePhone(), address: 'A' });
     const phone = uniquePhone();
-    const m = await w.owner.post('/api/v1/employees', { name: 'DM', phone, roles: ['delivery_manager'] });
+    const m = await w.owner.post('/api/v1/employees', { name: 'DM', phone, boxes: JOBS.delivery_manager });
     const dm = await firstLogin(app, w.loginCode, phone, m.body.temporaryPassword);
     const list = await dm.get('/api/v1/customers').expect(200);
     expect(Object.keys(list.body.items[0]).sort()).toEqual(['address', 'area', 'businessName', 'id', 'phone']);

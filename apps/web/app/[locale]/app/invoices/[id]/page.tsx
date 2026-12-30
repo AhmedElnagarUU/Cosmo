@@ -6,7 +6,7 @@ import { CUSTOMER_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, Money } from '@/components/ui';
 import { InvoiceStatus } from '@/components/invoice-status';
@@ -43,7 +43,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
-  const accountant = me.userType === 'employee' && hasAnyRole(me, 'accountant');
+  const accountant = me.userType === 'employee' && may(me, 'money.manage');
   const { data, error, reload } = useLoad(() => get<Invoice>(`/invoices/${id}`), [id]);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });

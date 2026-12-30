@@ -1,17 +1,35 @@
 # User stories — Owner
 
-The owner of the wholesale business can do everything in the app, including the work of every other role. The stories here are the ones only the owner does, or mainly the owner does. Labels such as (C-29) point to [Decisions](../02-decisions.md).
+The owner of the wholesale business can do everything in the app, including the work of every box. The stories here are the ones only the owner does, or mainly the owner does. Labels such as (C-29) point to [Decisions](../02-decisions.md).
 
 ## Setting up
 
 ### OWN-01 Create employee accounts
-As an owner, I want to create an account for each employee and give them a role, so that everyone sees only what their job needs.
+As an owner, I want to create an account for each employee and choose their work, so that everyone sees only what they need.
 
-- I enter the employee's name and a password, and choose one or more roles (C-29, C-31).
+- I enter the employee's name and a password, and choose their boxes (C-29, BOX-01).
 - The employee must change the password at their first login, so I do not know their real password (C-29).
-- I can change an employee's roles later.
 - I can deactivate an employee. A deactivated employee cannot log in.
 - An employee's past actions stay in the history after deactivation.
+- My own account cannot be deactivated, and nobody can become a second owner (C-108).
+
+### BOX-01 Give boxes to an employee
+As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
+
+- I can switch each of the ten boxes on or off for a person (C-22).
+- A quick start button ticks boxes for me: Sales, Warehouse, Delivery, or Accountant. I can still change them.
+- I see what the person will see before I save, in the words of the menu.
+- An employee with no box cannot be saved.
+- I get a warning when one person can both collect cash and confirm it (C-31).
+- The change works on the person's next tap, without a new login.
+- The activity screen shows who changed the boxes, with the old and new list.
+
+### BOX-02 See only my work
+As an employee, I want to see only my boxes, so that I am not lost.
+
+- My menu, home page, and notifications show only my boxes.
+- The backend refuses everything outside my boxes, even with a direct link (C-64).
+- With one box, the app opens directly on its screen. Home stays in the menu.
 
 ### OWN-02 Business settings
 As an owner, I want only the settings I need, so that they are easy to understand.

@@ -1,19 +1,17 @@
 import { Router } from 'express';
 import { checkReturnSchema, createReturnSchema, leftOverSchema, refundSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireLogin, requireRoles } from '../../core/permissions';
+import { allow, customerOr } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
-import { errors } from '../../core/errors';
 import { param } from '../../core/http';
 import { cancelReturn, checkReturn, chooseLeftOver, createReturn, loadReturn, recordRefund } from './returns.service';
 
 export function returnRoutes(): Router {
   const r = Router();
 
-  r.get('/returns', requireLogin, async (req, res) => {
+  r.get('/returns', customerOr('returns.view'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => ['owner', 'sales', 'stock_manager', 'accountant'].includes(x))) throw errors.notAllowed();
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => {
       let q = trx
         .selectFrom('customer_returns as r')
@@ -30,21 +28,20 @@ export function returnRoutes(): Router {
     });
   });
 
-  r.get('/returns/:id', requireLogin, async (req, res) => {
+  r.get('/returns/:id', customerOr('returns.view'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => ['owner', 'sales', 'stock_manager', 'accountant'].includes(x))) throw errors.notAllowed();
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadReturn(trx, ctx, id)));
   });
 
   // C-62: only employees create returns
-  r.post('/returns', requireRoles('sales', 'stock_manager'), async (req, res) => {
+  r.post('/returns', allow('returns.start'), async (req, res) => {
     const ctx = auth(req);
     const input = validate(createReturnSchema, req.body);
     res.status(201).json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => loadReturn(trx, ctx, await createReturn(trx, ctx, input))));
   });
 
-  r.post('/returns/:id/check', requireRoles('stock_manager'), async (req, res) => {
+  r.post('/returns/:id/check', allow('returns.check'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(checkReturnSchema, req.body);
@@ -54,7 +51,7 @@ export function returnRoutes(): Router {
     }));
   });
 
-  r.post('/returns/:id/cancel', requireRoles('stock_manager', 'sales'), async (req, res) => {
+  r.post('/returns/:id/cancel', allow('returns.start'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -63,7 +60,7 @@ export function returnRoutes(): Router {
     }));
   });
 
-  r.post('/returns/:id/left-over', requireRoles('accountant'), async (req, res) => {
+  r.post('/returns/:id/left-over', allow('money.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(leftOverSchema, req.body);
@@ -73,7 +70,7 @@ export function returnRoutes(): Router {
     }));
   });
 
-  r.post('/returns/:id/refund', requireRoles('accountant'), async (req, res) => {
+  r.post('/returns/:id/refund', allow('money.manage'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(refundSchema, req.body);

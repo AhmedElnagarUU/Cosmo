@@ -1,7 +1,7 @@
 import { localMoment, workingMinutesBetween } from '@cosmo/shared';
 import { withTenant, type Db } from '../core/db';
 import { logActivity } from '../core/activity';
-import { notify, usersWithRoles } from '../core/notifications';
+import { notify, theOwner } from '../core/notifications';
 
 // C-35, C-39: an order waiting more than 5 working hours for acceptance, or for the customer's answer,
 // is reported to the owner once. It is never cancelled automatically.
@@ -27,7 +27,7 @@ export async function reportWaitingOrders(db: Db, now = new Date()): Promise<num
         closesAt: d.closes_at.slice(0, 5),
       }));
       const closed = new Set((await trx.selectFrom('closed_days').select('closed_on').execute()).map((c) => c.closed_on));
-      const owners = await usersWithRoles(trx, ['owner']);
+      const owners = await theOwner(trx);
       let n = 0;
       for (const o of orders) {
         const minutes = workingMinutesBetween(localMoment(new Date(o.waiting_since!), w.time_zone), localMoment(now, w.time_zone), days, closed);

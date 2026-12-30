@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import type { Box } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
@@ -10,14 +11,15 @@ interface Row {
   id: string;
   name: string;
   phone: string;
-  roles: string[];
+  isOwner: boolean;
+  boxes: Box[];
   isActive: boolean;
   lastLoginAt: string | null;
 }
 
 export default function EmployeesPage() {
   const t = useTranslations('employees');
-  const tRoles = useTranslations('roles');
+  const tBoxes = useTranslations('boxes');
   const locale = useLocale();
   const { data, error, loading } = useLoad(() => get<{ items: Row[] }>('/employees'));
 
@@ -47,11 +49,15 @@ export default function EmployeesPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
-                  {e.roles.map((r) => (
-                    <Badge key={r} tone="accent">
-                      {tRoles(r)}
-                    </Badge>
-                  ))}
+                  {e.isOwner ? (
+                    <Badge tone="accent">{t('owner')}</Badge>
+                  ) : (
+                    e.boxes.map((b) => (
+                      <Badge key={b} tone="accent">
+                        {tBoxes(b)}
+                      </Badge>
+                    ))
+                  )}
                   {!e.isActive && <Badge tone="red">{t('inactive')}</Badge>}
                 </div>
                 <div className="muted w-full text-xs">

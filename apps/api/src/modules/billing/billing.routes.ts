@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { cashHandoverSchema, officePaymentSchema, reasonSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireCustomer, requireLogin, requireRoles } from '../../core/permissions';
+import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth, actorOf } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { errors } from '../../core/errors';
@@ -63,12 +63,11 @@ async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
 
 export function billingRoutes(): Router {
   const r = Router();
-  const money = requireRoles('accountant');
+  const money = allow('money.manage');
 
   // ACC-01, ACC-08, CUS-11
-  r.get('/invoices', requireLogin, async (req, res) => {
+  r.get('/invoices', customerOr('invoices.view'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => ['owner', 'accountant', 'sales'].includes(x))) throw errors.notAllowed();
     const { page, limit, offset } = pageOf(req);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const t = await today(trx, ctx.wholesalerId);
@@ -104,17 +103,15 @@ export function billingRoutes(): Router {
     res.json({ items: out, page, limit });
   });
 
-  r.get('/invoices/:id', requireLogin, async (req, res) => {
+  r.get('/invoices/:id', customerOr('invoices.view'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => ['owner', 'accountant', 'sales'].includes(x))) throw errors.notAllowed();
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadInvoice(trx, ctx, id)));
   });
 
   // ACC-02: payments waiting for the accountant, with who collected them
-  r.get('/payments', requireLogin, async (req, res) => {
+  r.get('/payments', customerOr('money.manage'), async (req, res) => {
     const ctx = auth(req);
-    if (ctx.userType === 'employee' && !ctx.roles.some((x) => x === 'owner' || x === 'accountant')) throw errors.notAllowed();
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => {
       let q = trx
         .selectFrom('payments as p')
@@ -185,7 +182,7 @@ export function billingRoutes(): Router {
     res.json({ ok: true });
   });
 
-  r.get('/customers/:id/statement', requireRoles('sales', 'accountant'), async (req, res) => {
+  r.get('/customers/:id/statement', allow('customers.view'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
@@ -205,7 +202,7 @@ export function billingRoutes(): Router {
   });
 
   // Customer balances with overdue amounts (C-33)
-  r.get('/customer-balances', requireRoles('accountant', 'sales'), async (req, res) => {
+  r.get('/customer-balances', allow('balances.view'), async (req, res) => {
     const ctx = auth(req);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const customers = await trx.selectFrom('customers').select(['id', 'business_name']).orderBy('business_name').execute();

@@ -28,7 +28,7 @@ import { SHORTAGE_PATHS, shortageListRoutes } from './modules/shortage-lists/sho
 import { localMediaRoutes, productImageRoutes } from './modules/catalog/images.routes';
 
 // The path of one request (docs/technical/02-api-design.md):
-// language -> same origin -> session -> route (role check, validation, transaction) -> error shape
+// language -> same origin -> session -> route (box check, validation, transaction) -> error shape
 // ai is null when the server has no key: everything then works without the LLM (C-95)
 export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey) {
   const app = express();

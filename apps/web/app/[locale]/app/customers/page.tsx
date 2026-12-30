@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, isOwner, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { Badge, Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
 
 interface Row {
@@ -26,8 +26,8 @@ export default function CustomersPage() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
-  const canOpen = hasAnyRole(me, 'sales', 'accountant');
-  const canAdd = hasAnyRole(me, 'sales');
+  const canOpen = may(me, 'customers.view');
+  const canAdd = may(me, 'customers.manage');
 
   useEffect(() => {
     const id = setTimeout(() => setSearch(q), 300);
@@ -54,7 +54,7 @@ export default function CustomersPage() {
       </PageTitle>
       <div className="mb-4 space-y-2">
         <input className="field" type="search" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        {isOwner(me) && (
+        {me.isOwner && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             {t('showInactive')}

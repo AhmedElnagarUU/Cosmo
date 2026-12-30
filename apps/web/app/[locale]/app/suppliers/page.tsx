@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
@@ -20,7 +20,8 @@ export default function SuppliersPage() {
   const t = useTranslations('suppliers');
   const tApp = useTranslations('app');
   const { me } = useMe();
-  const canAdd = hasAnyRole(me, 'stock_manager');
+  const canOpen = may(me, 'suppliers.view');
+  const canAdd = may(me, 'suppliers.manage');
   const { data, error, reload } = useLoad(() => get<{ items: Row[] }>('/suppliers?status=all'));
   const [form, setForm] = useState<{ name: string; contactPerson: string; phone: string; address: string } | null>(null);
   const [formError, setFormError] = useState<unknown>(null);
@@ -77,9 +78,9 @@ export default function SuppliersPage() {
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
         <div className="space-y-2">
-          {data.items.map((s) => (
-            <Link key={s.id} href={`/app/suppliers/${s.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-brand">
+          {data.items.map((s) => {
+            const card = (
+              <Card className={`flex flex-wrap items-center justify-between gap-2 ${canOpen ? 'hover:border-brand' : ''}`}>
                 <div>
                   <div className="font-semibold">
                     {s.name} {!s.isActive && <Badge tone="red">{t('off')}</Badge>}
@@ -97,8 +98,15 @@ export default function SuppliersPage() {
                   </div>
                 </div>
               </Card>
-            </Link>
-          ))}
+            );
+            return canOpen ? (
+              <Link key={s.id} href={`/app/suppliers/${s.id}`} className="block">
+                {card}
+              </Link>
+            ) : (
+              <div key={s.id}>{card}</div>
+            );
+          })}
         </div>
       )}
     </div>

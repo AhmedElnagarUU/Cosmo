@@ -44,7 +44,7 @@ export interface Wholesaler {
 }
 
 export interface WholesalerDetails extends Wholesaler {
-  owners: { id: string; name: string; phone: string; isActive: boolean }[];
+  owner: { id: string; name: string; phone: string } | null;
 }
 
 export interface Summary {

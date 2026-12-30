@@ -7,7 +7,7 @@ import { REDUCE_REASONS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { hasAnyRole, useMe } from '@/lib/me-context';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 import { OrderStatusBadge } from '@/components/order-status';
@@ -57,7 +57,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const placed = useSearchParams().get('placed') === '1';
   const { me } = useMe();
   const staff = me.userType === 'employee';
-  const canDecide = staff && hasAnyRole(me, 'stock_manager');
+  const canDecide = staff && may(me, 'orders.decide');
   const { data, error, setData } = useLoad(() => get<Order>(`/orders/${id}`), [id]);
   const [editing, setEditing] = useState<Record<string, { qty: string; reason: string; note: string }> | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -262,13 +262,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         </Card>
       )}
 
-      {canDecide && (o.status === 'accepted' || o.status === 'preparing') && (
+      {may(me, 'orders.prepare') && (o.status === 'accepted' || o.status === 'preparing') && (
         <Link href={`/app/orders/${o.id}/prepare`} className="btn btn-primary w-full">
           {o.status === 'accepted' ? tPrep('start') : tPrep('continue')}
         </Link>
       )}
 
-      {staff && o.status === 'delivered' && hasAnyRole(me, 'sales', 'stock_manager') && (
+      {staff && o.status === 'delivered' && may(me, 'returns.start') && (
         <Link href={`/app/returns/new?orderId=${o.id}`} className="btn btn-secondary w-full">
           {tRet('new')}
         </Link>

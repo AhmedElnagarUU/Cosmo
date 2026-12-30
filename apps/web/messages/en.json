@@ -47,9 +47,6 @@
     "addAnother": "Add another",
     "open": "Open its page",
     "privacy": "Pharmacy and product names are shown here. Prices, orders, and invoices are never shown.",
-    "owners": "Owner",
-    "ownersHelp": "Call the owner and check who they are before you change the password.",
-    "ownerOff": "Account off",
     "reset": "New password",
     "resetTitle": "New password for {name}?",
     "resetText": "The current password stops working and the owner is logged out everywhere. You will see a temporary password once.",
@@ -133,7 +130,9 @@
     "withoutPhoto": "Without photo",
     "suggestionAdded": "Suggestion added",
     "photoFailed": "The suggestion was saved, but the photo was not. Press Edit on it and choose the photo again.",
-    "usedBy": "Wholesalers using it: {n}"
+    "usedBy": "Wholesalers using it: {n}",
+    "owner": "Owner",
+    "ownerHelp": "Call the owner and check who they are before you change the password."
   },
   "app": {
     "name": "Cosmo",
@@ -150,13 +149,38 @@
     "language": "العربية",
     "error": "Something went wrong"
   },
-  "roles": {
-    "owner": "Owner",
-    "sales": "Sales",
-    "stock_manager": "Stock manager",
-    "delivery_manager": "Delivery manager",
-    "accountant": "Accountant",
-    "delivery": "Delivery"
+  "boxes": {
+    "title": "What can they do?",
+    "quickStart": "Quick start. You can change it after.",
+    "quick_sales": "Sales",
+    "quick_warehouse": "Warehouse",
+    "quick_delivery": "Delivery",
+    "quick_accountant": "Accountant",
+    "selling": "Selling",
+    "selling_help": "Adds customers and orders for them",
+    "orders": "Orders",
+    "orders_help": "Accepts and rejects orders",
+    "preparation": "Preparation",
+    "preparation_help": "Picks and packs orders",
+    "delivery_planning": "Delivery planning",
+    "delivery_planning_help": "Makes trips and chooses who delivers",
+    "my_deliveries": "My deliveries",
+    "my_deliveries_help": "Delivers orders and takes the payment",
+    "stock": "Products and stock",
+    "stock_help": "Adds products and corrects stock",
+    "suppliers": "Suppliers",
+    "suppliers_help": "Receives goods and returns them to suppliers",
+    "returns": "Returns",
+    "returns_help": "Checks goods that come back",
+    "money": "Money",
+    "money_help": "Confirms payments and follows balances",
+    "reports": "Reports",
+    "reports_help": "Reads sales, stock value, and balances",
+    "chooseOne": "Choose at least one",
+    "cashWarning": "This person can confirm cash that they collected themselves. That is allowed, but check it sometimes.",
+    "willSee": "{name} will see:",
+    "willSeeNoName": "They will see:",
+    "comma": ", "
   },
   "days": {
     "0": "Sunday",
@@ -236,7 +260,8 @@
     "closeMenu": "Close menu",
     "hideMenu": "Hide menu",
     "showMenu": "Show menu",
-    "back": "Back"
+    "back": "Back",
+    "shortageList": "Shortage list"
   },
   "open": {
     "openNow": "Open now",
@@ -247,7 +272,7 @@
   },
   "home": {
     "hello": "Hello, {name}",
-    "staffIntro": "Your roles: {roles}",
+    "staffIntro": "Your work: {boxes}",
     "customerIntro": "Browse the catalog and place an order. You can order at any time.",
     "comingSoon": "More screens are added in the next phases.",
     "salesToday": "Sales today",
@@ -261,7 +286,6 @@
     "add": "Add employee",
     "name": "Name",
     "phone": "Phone",
-    "roles": "Roles",
     "status": "Status",
     "active": "Active",
     "inactive": "Deactivated",
@@ -270,9 +294,10 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "resetPassword": "Set temporary password",
-    "chooseRole": "Choose at least one role",
     "edit": "Edit employee",
-    "confirmDeactivate": "Deactivate this employee? They are logged out at once."
+    "confirmDeactivate": "Deactivate this employee? They are logged out at once.",
+    "owner": "Owner",
+    "ownerHelp": "Has everything, always. Nobody can change this."
   },
   "customers": {
     "title": "Customers",
@@ -923,7 +948,8 @@
     "type": "Type",
     "all": "All",
     "none": "Nothing yet",
-    "system": "System"
+    "system": "System",
+    "boxesChanged": "Before: {before}. Now: {after}"
   },
   "actions": {
     "wholesaler_stopped": "Account stopped by the platform",

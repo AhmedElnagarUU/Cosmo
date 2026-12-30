@@ -99,18 +99,18 @@ As an owner, I want to add a product with only its names and price, so that I ca
 
 **BOX-01 Give boxes to an employee.** As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
 
-- [ ] I can switch each of the ten boxes on or off for a person
-- [ ] A quick start button fills the boxes, and I can still change them
-- [ ] I see what the person will see before I save
-- [ ] An employee with no box cannot be saved
-- [ ] The change works on the person's next tap, without a new login
-- [ ] The activity screen shows who changed the boxes, with the old and new list
+- [x] I can switch each of the ten boxes on or off for a person
+- [x] A quick start button fills the boxes, and I can still change them
+- [x] I see what the person will see before I save
+- [x] An employee with no box cannot be saved
+- [x] The change works on the person's next tap, without a new login
+- [x] The activity screen shows who changed the boxes, with the old and new list
 
 **BOX-02 See only my work.** As an employee, I want to see only my boxes, so that I am not lost.
 
-- [ ] My menu, home page, and notifications show only my boxes
-- [ ] The backend refuses everything outside my boxes, even with a direct link
-- [ ] With one box, the app opens directly on its screen
+- [x] My menu, home page, and notifications show only my boxes
+- [x] The backend refuses everything outside my boxes, even with a direct link
+- [x] With one box, the app opens directly on its screen
 
 **HOME-01 Know what to do now.** As an employee, I want one short list of waiting work, so that I can start without searching.
 
@@ -260,7 +260,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 |---|---|---|
 | **0. Agree** | You answer the questions below. The answers go into [Decisions](../docs/02-decisions.md) | No question is open |
 | **1. Delete and shorten** (done, waiting for you to try it) | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with two names and a price, the settings page has 3 lines, and that product can go from cart to paid |
-| **2. Boxes** | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
+| **2. Boxes** (done, waiting for you to try it) | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
 | **3. Menu and screens** | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
 | **4. Home pages** | HOME-01 and the pharmacy home | Every line opens a list with the same number |
 | **5. Daily work** | Section 5 | A normal order with 10 products is picked in 2 taps |
@@ -270,7 +270,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 
 **One list of boxes** in `packages/shared/src/boxes.ts` replaces `roles.ts`: the box names, and which boxes open each action. The API, the menu, the home page, and the notifications all read it.
 
-**Backend.** `requireRoles(...)` becomes `requireBox(...)`. There are 73 route checks to change. Some checks are hidden inside the code and are easy to miss:
+**Backend.** `requireRoles(...)` becomes `allow(...)`. There are 73 route checks to change. Some checks are hidden inside the code and are easy to miss:
 
 - `billing.routes.ts`, `products.service.ts` (who sees cost and stock numbers), `reports.routes.ts`, `orders.routes.ts`
 - `preparation.service.ts` and `delivery.service.ts` (the owner can continue someone else's work)

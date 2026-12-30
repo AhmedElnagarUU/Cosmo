@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
+import { JOBS, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { withTenant } from '../src/core/db';
 import { reportWaitingOrders } from '../src/jobs/waiting-orders';
 
@@ -19,7 +19,7 @@ let base: Record<string, unknown>;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, roles: [role] });
+  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 async function customer(name: string) {

@@ -25,7 +25,7 @@ flowchart LR
 |---|---|
 | apps/web | Everything the user sees: pages, buttons, forms, in Arabic and English |
 | apps/api | Every business rule, every database query, and the background jobs |
-| packages/shared | Things both sides must agree on: input rules, status names, role names, error codes, money helpers |
+| packages/shared | Things both sides must agree on: input rules, boxes, status names, error codes, money helpers |
 
 **Why one repository?** When we add a field to a request, the frontend and the backend change in the same commit. The shared input rules mean a form and the backend check the same thing in the same way. The frontend checks only to show helpful messages quickly. The backend always checks again, because it never trusts the client (see the [API design](02-api-design.md)).
 
@@ -59,7 +59,7 @@ cosmo/
 │   │   ├── app/[locale]/        Pages, per language (ar, en)
 │   │   │   ├── (auth)/          Login, change password, forgot password
 │   │   │   ├── (customer)/      Catalog, cart, orders, invoices, returns
-│   │   │   └── (staff)/         Screens for every employee role
+│   │   │   └── (staff)/         Screens for every employee
 │   │   ├── features/            One folder per module, with its forms and lists
 │   │   ├── components/          Shared buttons, tables, dialogs
 │   │   ├── lib/api/             The only place that sends requests to the backend
@@ -79,7 +79,7 @@ cosmo/
 ├── packages/
 │   └── shared/
 │       ├── schemas/             Zod input rules per request
-│       ├── enums/               Status names, role names, error codes
+│       ├── enums/               Status names, boxes, error codes
 │       └── money/               Exact money calculations
 │
 ├── docs/                        These planning documents
@@ -96,9 +96,9 @@ cosmo/
 | Folder | What it does |
 |---|---|
 | core/db | Opens the database connection and runs a function inside one transaction |
-| core/auth | Reads the session, loads the user, their roles, and their wholesaler |
+| core/auth | Reads the session, loads the user, their boxes, and their wholesaler |
 | core/tenancy | Tells PostgreSQL the current wholesaler, so row level security works |
-| core/permissions | The role table from the user stories (C-64), and the check each route uses |
+| core/permissions | The check each route uses, from the list of boxes (C-64) |
 | core/validation | Checks the request body against the shared Zod rules |
 | core/idempotency | Handles the `Idempotency-Key` header |
 | core/errors | The error shape and the error codes |
@@ -115,7 +115,7 @@ Each business area is one **module**. Each module is built in the phase shown.
 |---|---|---|
 | auth | Login, logout, passwords | 1 |
 | settings | Settings, working hours, closed days | 1 |
-| people | Employees, roles, customers | 1 |
+| people | Employees, boxes, customers | 1 |
 | catalog | Products, lists, offers, search | 2 |
 | stock | Batches, stock summaries, movements, adjustments | 2 |
 | suppliers | Suppliers, receipts, supplier returns, supplier payments | 3 |
@@ -133,7 +133,7 @@ Every module has the same files, so a developer always knows where to look.
 
 ```text
 modules/orders/
-├── orders.routes.ts       The paths, and which roles may call them
+├── orders.routes.ts       The paths, and which action each one needs
 ├── orders.service.ts      The business rules, inside a transaction
 ├── orders.repository.ts   The SQL queries for the module's own tables
 ├── orders.rules.ts        Small pure functions, such as "can this order be cancelled?"
@@ -144,7 +144,7 @@ The three layers have strict jobs:
 
 ```mermaid
 flowchart TD
-    R[Route<br/>reads the request, checks the role,<br/>validates the input] --> S[Service<br/>applies business rules,<br/>opens the transaction]
+    R[Route<br/>reads the request, checks the boxes,<br/>validates the input] --> S[Service<br/>applies business rules,<br/>opens the transaction]
     S --> P[Repository<br/>runs SQL on its own tables]
     S --> O[Other modules' services<br/>inside the same transaction]
     P --> DB[(PostgreSQL)]
@@ -188,9 +188,9 @@ This keeps every stock rule in one place, the stock module. Orders, preparation,
 |---|---|---|
 | (auth) | Everyone | Login, change password, forgot password |
 | (customer) | Customers | Catalog, product, cart, orders, order answer, invoices, payments, returns, notifications |
-| (staff) | Employees | A home screen per role, then the screens of that role (C-64) |
+| (staff) | Employees | A home screen, then the screens of the person's boxes (C-64) |
 
-After login, each person lands on the home screen that fits their roles. A person with several roles (C-31) sees the menu items of all their roles.
+After login, each person sees the menu items of all their boxes (C-31). `lib/menu.ts` decides them. Someone with one box starts on its screen (BOX-02).
 
 ### Rules for the frontend
 

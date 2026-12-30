@@ -136,7 +136,7 @@ Rules when updating:
 | A 4 MB JSON limit on these two routes only. The rest of the API keeps 100 KB | `apps/api/src/app.ts` |
 | Rate limit: 10 imports per 10 minutes per wholesaler | same routes |
 | Permissions: owner and stock manager, as for creating a product | same routes |
-| Tests: a good file, bad rows, new brands and categories, update mode, prices by role, another wholesaler's products never touched | `apps/api/tests/import.test.ts` |
+| Tests: a good file, bad rows, new brands and categories, update mode, prices only by the owner, another wholesaler's products never touched | `apps/api/tests/import.test.ts` |
 
 **No database change.** Everything goes into the existing tables through the existing code.
 

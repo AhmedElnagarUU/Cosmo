@@ -11,7 +11,7 @@ import {
   updateSupplierSchema,
 } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
@@ -31,12 +31,12 @@ import { readInvoice } from './invoice-reading.service';
 
 export function supplierRoutes(): Router {
   const r = Router();
-  const readers = requireRoles('stock_manager', 'accountant');
-  const writers = requireRoles('stock_manager');
-  const money = requireRoles('accountant');
+  const readers = allow('suppliers.view');
+  const writers = allow('suppliers.manage');
+  const money = allow('money.manage');
 
   // ---------- Suppliers (C-03) ----------
-  r.get('/suppliers', readers, async (req, res) => {
+  r.get('/suppliers', allow('suppliers.list'), async (req, res) => {
     const ctx = auth(req);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       let q = trx.selectFrom('suppliers').selectAll();

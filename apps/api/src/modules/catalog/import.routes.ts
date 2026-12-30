@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { sql } from 'kysely';
 import { IMPORT_FIELDS, importRequestSchema, normalizeSearch, type ImportReport, type ProductExport } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { requireRoles } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
@@ -49,7 +49,7 @@ export function productSheetRoutes(): Router {
     let report: ImportReport;
     try {
       const kept = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-        const result = await runImport(trx, actor, ctx.roles, input);
+        const result = await runImport(trx, actor, ctx.isOwner, input);
         if (!save || (result.problems.length > 0 && !input.skipBadRows)) throw new Undo(result);
         if (result.counts.added + result.counts.updated > 0) {
           await logActivity(trx, actor, {
@@ -76,11 +76,11 @@ export function productSheetRoutes(): Router {
     res.json(report);
   };
 
-  r.post('/products/import/preview', requireRoles('stock_manager'), importLimit, run(false));
-  r.post('/products/import', requireRoles('stock_manager'), importLimit, run(true));
+  r.post('/products/import/preview', allow('products.manage'), importLimit, run(false));
+  r.post('/products/import', allow('products.manage'), importLimit, run(true));
 
   // The same columns as the import template, so a person can export, edit, and import back
-  r.get('/products/export', requireRoles('stock_manager'), async (req, res) => {
+  r.get('/products/export', allow('products.manage'), async (req, res) => {
     const ctx = auth(req);
     const str = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string).trim() : '');
     const uuid = (k: string) => (/^[0-9a-f-]{36}$/i.test(str(k)) ? str(k) : undefined);

@@ -1,4 +1,4 @@
-import type { Role } from '@cosmo/shared';
+import { ACTIONS, type Action } from '@cosmo/shared';
 import type { Trx } from './db';
 import type { Text } from './errors';
 
@@ -43,16 +43,28 @@ export async function notify(
     .execute();
 }
 
-// User ids of active employees with one of these roles
-export async function usersWithRoles(trx: Trx, roles: Role[]): Promise<string[]> {
+// The owner, unless they did it themselves
+export async function theOwner(trx: Trx, except?: string | null): Promise<string[]> {
   const rows = await trx
-    .selectFrom('employee_roles as r')
-    .innerJoin('employees as e', 'e.id', 'r.employee_id')
+    .selectFrom('employees as e')
     .innerJoin('users as u', 'u.id', 'e.user_id')
-    .where('r.role', 'in', roles)
+    .where('e.is_owner', '=', true)
+    .where('u.is_active', '=', true)
+    .select('u.id')
+    .execute();
+  return rows.map((r) => r.id).filter((id) => id !== except);
+}
+
+// Active employees whose box does this work. Work that nobody has a box for is the owner's work (C-22).
+export async function peopleWho(trx: Trx, action: Action, except?: string | null): Promise<string[]> {
+  const rows = await trx
+    .selectFrom('employee_boxes as b')
+    .innerJoin('employees as e', 'e.id', 'b.employee_id')
+    .innerJoin('users as u', 'u.id', 'e.user_id')
+    .where('b.box', 'in', [...ACTIONS[action]])
     .where('u.is_active', '=', true)
     .select('u.id')
     .distinct()
     .execute();
-  return rows.map((r) => r.id);
+  return rows.length ? rows.map((r) => r.id).filter((id) => id !== except) : theOwner(trx, except);
 }
