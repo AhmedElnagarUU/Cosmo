@@ -11,7 +11,7 @@ import { localStorage, setStorage } from '../src/core/storage';
 import { createPlatformAdmin } from '../src/modules/platform/platform.auth';
 import { codeForStep, stepAt } from '../src/modules/platform/totp';
 
-// The panel's lists and the product suggestions (docs/sub-plans/15-product-suggestions.md, C-105 to C-107)
+// The panel's lists and the product suggestions (docs/workflows/15-product-suggestions.md, C-105 to C-107)
 const { db, ownerDb } = setup();
 const KEY = randomBytes(32);
 const app = createApp(db, null, KEY);

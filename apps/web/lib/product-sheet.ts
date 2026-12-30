@@ -1,6 +1,6 @@
 import { IMPORT_FIELDS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, numberCellText, safeSheetText, sheetHeader, type ProductExport } from '@cosmo/shared';
 
-// Reads and writes product sheets in the browser (docs/sub-plans/10-data-import-and-export.md).
+// Reads and writes product sheets in the browser (docs/workflows/12-product-import-and-export.md).
 // The spreadsheet libraries load only when one of these functions runs.
 
 export interface SheetRows {

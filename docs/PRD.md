@@ -1,4 +1,10 @@
-# Overview
+# PRD — what we are building, and why
+
+**State on 2026-12-30:** every flow is built and has automatic tests. The project owner still has to try and approve them. Next is a pilot with one wholesaler. What is left before it: [Release checklist](RELEASE-CHECKLIST.md).
+
+## The problem
+
+Pharmacies and cosmetics stores in Egypt order from wholesalers by phone and WhatsApp. Orders, stock, and money are tracked on paper or in spreadsheets. The wholesaler has this problem, and is the one who pays for Cosmo.
 
 ## What we are building
 
@@ -71,27 +77,28 @@ flowchart TD
     B4 --> C1
 ```
 
-## Modules
+## Goals of the pilot
 
-1. Dashboard
-2. Customer management
-3. Product management
-4. Inventory management
-5. Supplier management
-6. Purchasing and goods receiving
-7. Order management
-8. Warehouse preparation
-9. Delivery management
-10. Invoice management
-11. Payment management
-12. Returns management
-13. Employee management
-14. Basic reports and activity history
-15. AI assistance: order from a shortage list, and reading supplier invoices (planned)
+**ASSUMED**, waiting for the project owner:
+
+- One real wholesaler runs its daily orders in Cosmo for two weeks.
+- At the end, stock in Cosmo matches the shelf, and balances match the accountant's.
+- If AI is on: at least 9 of 10 rows of real shortage lists are found or offered correctly.
+
+## Still open
+
+| Question | ID |
+|---|---|
+| Where the app is hosted | [Release checklist](RELEASE-CHECKLIST.md) |
+| Which AI model, the monthly limit, and real samples to test with | A-32, A-33, O-11, O-12 |
+| Details of product photos | A-34 to A-38 |
 
 ## What we are not building in the first version
 
 - More than one warehouse
+- Customers registering themselves (C-48)
+- Exchanging one product for another. It is a return and a new order
+- Editing an order after it is placed. The customer cancels and orders again
 - GPS, live tracking of delivery people, automatic route planning
 - Supplier login or supplier portal
 - Different prices for different customers
@@ -105,6 +112,13 @@ flowchart TD
 - Full accounting
 - Controlled medicines that need special records
 - Product variants. Each shade or size is its own product
+
+## How we work
+
+1. A feature starts with its decisions, stories, and one workflow file. The project owner approves them before code.
+2. One complete flow at a time: database, backend, and screens together.
+3. It is finished when its acceptance checks pass and the project owner has tried it.
+4. Nothing marked ASSUMED or OPEN in [Decisions](02-decisions.md) is final.
 
 ## Glossary
 

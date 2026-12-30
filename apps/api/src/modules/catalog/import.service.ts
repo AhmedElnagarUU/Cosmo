@@ -29,7 +29,7 @@ import type { Actor } from '../../core/activity';
 import { AppError } from '../../core/errors';
 import { changePrices, createProduct, getProduct, updateProduct } from './products.service';
 
-// Product import (docs/sub-plans/10-data-import-and-export.md).
+// Product import (docs/workflows/12-product-import-and-export.md).
 // Every row goes through the same code as the product form. Each row has its own savepoint,
 // so one bad row does not undo the others. The caller decides whether the transaction is kept.
 

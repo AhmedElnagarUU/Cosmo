@@ -35,7 +35,7 @@ SAL-05, STK-13, ACC-11, ACC-13, CUS-13
 
 ## Workflow
 
-[Customer returns](../workflows/06-returns.md)
+[Customer returns](../../workflows/06-returns.md)
 
 ```mermaid
 flowchart LR

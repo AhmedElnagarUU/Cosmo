@@ -2,7 +2,7 @@ import { normalizeSearch } from '@cosmo/shared';
 import type { Db } from '../../core/db';
 import { imageUrls } from './images.service';
 
-// Names and photos the platform offers for the "add product" screen (docs/sub-plans/15-product-suggestions.md, C-106).
+// Names and photos the platform offers for the "add product" screen (docs/workflows/15-product-suggestions.md, C-106).
 // They are managed in modules/platform/suggestions.service.ts.
 
 export function likeTerm(q: string): string | null {

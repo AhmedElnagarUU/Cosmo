@@ -1,4 +1,4 @@
-# Sub-plan 10 — Product import and export (MVP)
+# Product import and export
 
 ## Goal
 
@@ -152,16 +152,6 @@ Rules when updating:
 | "Import" and "Download" buttons | `apps/web/app/[locale]/app/products/page.tsx` |
 | Template and export file builders | `apps/web/lib/product-sheet.ts` |
 | Texts in Arabic and English | `apps/web/messages/ar.json`, `en.json` |
-
-## Build order
-
-1. Shared rules: header names, number and yes/no readers, row checks, with unit tests
-2. Backend preview and save, with tests
-3. Import page: choose file, match columns, preview, confirm
-4. Template download
-5. Export
-
-Each step can be tried on its own.
 
 ## Not in the MVP (future)
 

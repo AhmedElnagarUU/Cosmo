@@ -74,7 +74,7 @@ cosmo/
 │   │   ├── migrations/          Numbered SQL files that create and change tables
 │   │   └── tests/               API tests against a real database
 │   │
-│   └── e2e/                     Browser tests of the whole app, see 05-testing.md
+│   └── e2e/                     Browser tests of the whole app, see docs/TEST-PLAN.md
 │
 ├── packages/
 │   └── shared/
@@ -208,7 +208,7 @@ After login, each person lands on the home screen that fits their roles. A perso
 | Staging | The project owner, to try a phase before approving it | Test data that looks real |
 | Production | Real wholesalers | Real data, backed up every day |
 
-Hosting is decided before the pilot (stage 4 of the [Master plan](../01-master-plan.md)).
+Hosting is decided before the pilot. See the [Release checklist](../RELEASE-CHECKLIST.md).
 
 ## How code gets in
 

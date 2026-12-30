@@ -44,7 +44,7 @@ STK-20, OWN-16
 
 ## Workflow
 
-[AI assistance](../workflows/11-ai-assistance.md), part 2
+[AI assistance](../../workflows/11-ai-assistance.md), part 2
 
 ```mermaid
 flowchart LR

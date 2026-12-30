@@ -4,17 +4,26 @@ import type { ReactNode, InputHTMLAttributes } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
+import { Icon, type IconName } from '@/components/icon';
 
 export function Field({
   label,
   error,
   hint,
+  icon,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; icon?: IconName }) {
   return (
     <label className="block space-y-1">
       <span className="text-sm font-medium">{label}</span>
-      <input className="field" aria-invalid={error ? true : undefined} {...props} />
+      {icon ? (
+        <span className="field-box">
+          <Icon name={icon} size={20} className="muted" />
+          <input aria-invalid={error ? true : undefined} {...props} />
+        </span>
+      ) : (
+        <input className="field" aria-invalid={error ? true : undefined} {...props} />
+      )}
       {hint && !error && <span className="text-xs muted">{hint}</span>}
       {error && <span className="text-sm text-red-600">{error}</span>}
     </label>

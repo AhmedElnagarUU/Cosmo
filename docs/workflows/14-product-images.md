@@ -1,4 +1,4 @@
-# Sub-plan 14 — Product images
+# Product images
 
 ## Goal
 
@@ -8,7 +8,7 @@ Every product can have one photo. Pharmacies see it in the catalog, so they reco
 
 ## Why
 
-The product fields already list an optional image that customers see ([Product fields](../workflows/10-product-fields.md)), and the database has kept a place for it since phase 2. Two products from the same brand often have similar names ("Panadol" and "Panadol Extra"). A photo of the pack stops wrong orders, and it makes the catalog feel like a real shop.
+The product fields already list an optional image that customers see ([Product fields](10-product-fields.md)), and the database has kept a place for it since phase 2. Two products from the same brand often have similar names ("Panadol" and "Panadol Extra"). A photo of the pack stops wrong orders, and it makes the catalog feel like a real shop.
 
 ## What a person can do at the end
 
@@ -64,7 +64,7 @@ Each file is saved as `{wholesaler}/products/{product}/{random}.webp` and `{rand
 
 ## What is built
 
-1. A storage part in the backend with two drivers: local folder and R2 (`apps/api/src/core/storage.ts`)
+1. A storage part in the backend with three drivers: local folder, R2, and any other S3 service (`apps/api/src/core/storage.ts`)
 2. Image checks and re-saving with `sharp` (`apps/api/src/modules/catalog/images.service.ts`)
 3. `PUT /products/{id}/image` and `DELETE /products/{id}/image`
 4. `imageUrl` and `thumbUrl` on every product the API returns
@@ -88,10 +88,26 @@ Each file is saved as `{wholesaler}/products/{product}/{random}.webp` and `{rand
 | `R2_BUCKET` | `cosmo-images-production` |
 | `R2_PUBLIC_URL` | `https://images.cosmo.example` |
 
+## Using Supabase Storage or another S3 service instead
+
+1. Create a **public** bucket, for example `cosmo-images`. Keep only product photos in it.
+2. In the Storage settings, turn on the S3 protocol connection and create an access key.
+3. Give the backend these settings:
+
+| Setting | Example |
+|---|---|
+| `STORAGE_DRIVER` | `s3` |
+| `S3_ENDPOINT` | `https://PROJECT_REF.storage.supabase.co/storage/v1/s3` |
+| `S3_REGION` | `eu-west-1` |
+| `S3_ACCESS_KEY_ID` | From the access key |
+| `S3_SECRET_ACCESS_KEY` | From the access key. Keep it secret: never in the code or in Git |
+| `S3_BUCKET` | `cosmo-images` |
+| `S3_PUBLIC_URL` | `https://PROJECT_REF.supabase.co/storage/v1/object/public/cosmo-images` |
+
 ## Not in this phase (future)
 
 - More than one photo per product
-- Images from a link column in the product import (sub-plan 10)
+- Images from a link column in the product import ([Product import and export](12-product-import-and-export.md))
 - Cropping or rotating inside the app
 - Photos for brands, categories, or customers
 

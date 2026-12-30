@@ -2,25 +2,20 @@
 
 A platform for small and medium wholesalers in Egypt who sell pharmaceutical and cosmetics products to pharmacies and retail stores.
 
-**Current stage: phases 1 to 10 and the platform admin panel (phase 13) are written and tested, waiting for the project owner to try them.** Next is the pilot with one wholesaler. Planning documents are in `docs/`. Code is in `apps/` and `packages/`.
+**Current stage:** every flow is built and tested, waiting for the project owner to try it. Next is the pilot with one wholesaler. Documents are in `docs/`. Code is in `apps/` and `packages/`.
 
 ## Where to start reading
 
-| Order | Document | What it answers |
-|---|---|---|
-| 1 | [Overview](docs/00-overview.md) | What are we building, and for whom? |
-| 2 | [Decisions](docs/02-decisions.md) | What is confirmed, what is assumed, what is still open? |
-| 3 | [Master plan](docs/01-master-plan.md) | In what order will we build it? |
-| 3b | [Decision journal](docs/03-decision-journal.md) | Why does the product work this way? |
-| 4 | [Journeys](docs/journeys/) | What does a day look like for each person? |
-| 5 | [User stories](docs/user-stories/) | What must each role be able to do? |
-| 6 | [Workflows](docs/workflows/) | How does each business flow work, step by step? |
-| 7 | [Sub-plans](docs/sub-plans/) | What exactly is in each phase? |
-| 8 | [Database design](docs/technical/01-database-design.md) | How is the data stored? |
-| 9 | [API design](docs/technical/02-api-design.md) | Which requests does the app send to the backend? |
-| 10 | [Project structure](docs/technical/03-project-structure.md) | How is the code organized, and with which tools? |
-| 11 | [Security](docs/technical/04-security.md) | How are logins, permissions, and data protected? |
-| 12 | [Testing](docs/technical/05-testing.md) | How do we know that a change did not break anything? |
+| Document | What it answers |
+|---|---|
+| [PRD](docs/PRD.md) | What are we building, for whom, and why? |
+| [SRS](docs/SRS.md) | What must the system do? An index to the rules, stories, and technical design of each flow |
+| [Test plan](docs/TEST-PLAN.md) | How do we know that it works? |
+| [Release checklist](docs/RELEASE-CHECKLIST.md) | Is it ready for real users? |
+| [Decisions](docs/02-decisions.md) | What is confirmed, what is assumed, what is still open? |
+| [Decision journal](docs/03-decision-journal.md) | Why does the product work this way? |
+
+Rules for AI agents are in [CLAUDE.md](CLAUDE.md). Old plans are in [the archive](docs/archive/README.md).
 
 ## Diagrams
 
@@ -59,7 +54,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | Runs every check: types, tests, build, and the app in a real browser. Use it after a change. See [Testing](docs/technical/05-testing.md) |
+| `pnpm check` | Runs every check: types, tests, build, and the app in a real browser. Use it after a change. See [Testing](docs/TEST-PLAN.md) |
 | `pnpm test` | Runs the quick tests. The backend tests need the database from `docker compose` |
 | `pnpm e2e` | Builds the app and clicks through it in a real browser |
 | `pnpm typecheck` | Checks types in every part |
@@ -78,7 +73,7 @@ pnpm --filter @cosmo/api platform:create-admin --email you@example.com --name "Y
 
 Scan the QR code with an authenticator app, then open `http://localhost:3000/ar/platform/login`.
 Lost phone or password: `pnpm --filter @cosmo/api platform:reset-admin --email you@example.com`.
-More in [Platform admin panel](docs/sub-plans/13-platform-admin-panel.md).
+More in [Platform admin panel](docs/workflows/13-platform-admin-panel.md).
 
 ## Installing Cosmo on a phone
 
@@ -92,7 +87,7 @@ The website must be online with HTTPS first. On the server, set `WEB_ORIGIN` to 
 
 The name, colors, and icons are in `apps/web/app/manifest.ts`, `apps/web/public`, and `apps/web/app/apple-icon.png`.
 
-Product photos are saved in `apps/api/uploads` on your computer. In staging and production they go to Cloudflare R2: see [Product images](docs/sub-plans/14-product-images.md) for the settings.
+Product photos are saved in `apps/api/uploads` on your computer. In staging and production they go to Cloudflare R2: see [Product images](docs/workflows/14-product-images.md) for the settings.
 
 ## Code layout
 

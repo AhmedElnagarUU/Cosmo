@@ -1,9 +1,10 @@
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { CopyObjectCommand, DeleteObjectsCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectsCommand, PutObjectCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3';
 
-// Where saved files (product photos) live (docs/sub-plans/14-product-images.md, C-104).
+// Where saved files (product photos) live (docs/workflows/14-product-images.md, C-104).
 // "local" writes to a folder, for development and tests. "r2" writes to Cloudflare R2.
+// "s3" writes to any other service that speaks the S3 protocol, such as Supabase Storage.
 // Nothing outside this file knows which one is used.
 export interface Storage {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
@@ -17,9 +18,9 @@ export interface Storage {
 // Files never change once saved: every upload gets a new random name
 const CACHE = 'public, max-age=31536000, immutable';
 
-function required(name: string): string {
+function required(name: string, driver: 'r2' | 's3'): string {
   const v = process.env[name];
-  if (!v) throw new Error(`Missing environment variable ${name} (needed when STORAGE_DRIVER=r2)`);
+  if (!v) throw new Error(`Missing environment variable ${name} (needed when STORAGE_DRIVER=${driver})`);
   return v;
 }
 
@@ -51,13 +52,27 @@ export function localStorage(dir: string, urlPrefix = '/api/v1/media/'): Storage
 }
 
 export function r2Storage(): Storage {
-  const bucket = required('R2_BUCKET');
-  const publicBase = required('R2_PUBLIC_URL').replace(/\/+$/, '');
-  const client = new S3Client({
+  return bucketStorage(required('R2_BUCKET', 'r2'), required('R2_PUBLIC_URL', 'r2'), {
     region: 'auto',
-    endpoint: `https://${required('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId: required('R2_ACCESS_KEY_ID'), secretAccessKey: required('R2_SECRET_ACCESS_KEY') },
+    endpoint: `https://${required('R2_ACCOUNT_ID', 'r2')}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: required('R2_ACCESS_KEY_ID', 'r2'), secretAccessKey: required('R2_SECRET_ACCESS_KEY', 'r2') },
   });
+}
+
+export function s3Storage(): Storage {
+  return bucketStorage(required('S3_BUCKET', 's3'), required('S3_PUBLIC_URL', 's3'), {
+    region: required('S3_REGION', 's3'),
+    endpoint: required('S3_ENDPOINT', 's3'),
+    // The bucket goes in the path, not in the host name. Supabase needs this.
+    forcePathStyle: true,
+    credentials: { accessKeyId: required('S3_ACCESS_KEY_ID', 's3'), secretAccessKey: required('S3_SECRET_ACCESS_KEY', 's3') },
+  });
+}
+
+// What R2 and the other S3 services share
+function bucketStorage(bucket: string, publicUrl: string, options: S3ClientConfig): Storage {
+  const publicBase = publicUrl.replace(/\/+$/, '');
+  const client = new S3Client(options);
   return {
     async put(key, body, contentType) {
       await client.send(new PutObjectCommand({ Bucket: bucket, Key: safeKey(key), Body: body, ContentType: contentType, CacheControl: CACHE }));
@@ -80,8 +95,9 @@ export function storage(): Storage {
   if (!current) {
     const driver = process.env.STORAGE_DRIVER ?? 'local';
     if (driver === 'r2') current = r2Storage();
+    else if (driver === 's3') current = s3Storage();
     else if (driver === 'local') current = localStorage(LOCAL_UPLOAD_DIR);
-    else throw new Error(`Unknown STORAGE_DRIVER "${driver}". Use local or r2`);
+    else throw new Error(`Unknown STORAGE_DRIVER "${driver}". Use local, r2, or s3`);
   }
   return current;
 }

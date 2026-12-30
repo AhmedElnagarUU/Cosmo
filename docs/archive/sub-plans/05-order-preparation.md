@@ -35,7 +35,7 @@ STK-06 to STK-11
 
 ## Workflow
 
-[Order preparation](../workflows/03-order-preparation.md)
+[Order preparation](../../workflows/03-order-preparation.md)
 
 ```mermaid
 flowchart LR

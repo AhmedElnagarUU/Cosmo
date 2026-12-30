@@ -9,7 +9,7 @@ import { searchSuggestions } from './suggestions.service';
 import { getProduct, type Viewer } from './products.service';
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, deleteOldImage, imageError, removeProductImage, setProductImage } from './images.service';
 
-// Product photos (docs/sub-plans/14-product-images.md). The owner and the stock manager only (A-35).
+// Product photos (docs/workflows/14-product-images.md). The owner and the stock manager only (A-35).
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: IMAGE_MAX_BYTES, files: 1, fields: 0 },

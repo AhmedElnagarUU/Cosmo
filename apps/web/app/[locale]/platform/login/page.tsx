@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
 import { platformPost } from '@/lib/platform';
-import { Card, ErrorBox, Field } from '@/components/ui';
-import { AuthShell } from '@/components/auth-shell';
+import { ErrorBox, Field } from '@/components/ui';
+import { AUTH_CORNER, AuthShell } from '@/components/auth-shell';
 import { LanguageSwitch } from '@/components/language-switch';
 
 // Email, password, and the 6-digit code, together. The answer never says which one was wrong.
@@ -40,10 +40,9 @@ export default function PlatformLoginPage() {
   const fields = error instanceof ApiError ? error.fields : {};
   const off = error instanceof ApiError && error.status === 404;
   return (
-    <AuthShell>
-      <Card>
-        <form onSubmit={submit} className="space-y-4">
-          <h1 className="text-xl font-bold">{t('title')}</h1>
+    <AuthShell top={<LanguageSwitch className={AUTH_CORNER} />}>
+      <form onSubmit={submit} className="space-y-5">
+          <h1 className="text-2xl font-bold">{t('title')}</h1>
           {ended && (
             <p role="status" className="rounded-2xl bg-[var(--soft-peach)] px-3 py-2 text-sm">
               {t('ended')}
@@ -57,6 +56,7 @@ export default function PlatformLoginPage() {
             <ErrorBox error={error} />
           )}
           <Field
+            icon="mail"
             label={t('email')}
             type="email"
             autoComplete="username"
@@ -66,8 +66,9 @@ export default function PlatformLoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             error={fields.email && t('invalid_email')}
           />
-          <Field label={t('password')} type="password" autoComplete="current-password" dir="ltr" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field icon="lock" label={t('password')} type="password" autoComplete="current-password" dir="ltr" required value={password} onChange={(e) => setPassword(e.target.value)} />
           <Field
+            icon="key"
             label={t('code')}
             hint={t('codeHelp')}
             inputMode="numeric"
@@ -79,14 +80,10 @@ export default function PlatformLoginPage() {
             onChange={(e) => setCode(e.target.value)}
             error={fields.code && t('invalid_code')}
           />
-          <button className="btn btn-primary w-full" disabled={busy}>
+          <button className="btn btn-primary min-h-13 w-full" disabled={busy}>
             {t('login')}
           </button>
-          <div className="text-center">
-            <LanguageSwitch />
-          </div>
-        </form>
-      </Card>
+      </form>
     </AuthShell>
   );
 }

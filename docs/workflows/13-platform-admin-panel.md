@@ -1,4 +1,4 @@
-# Sub-plan 13 — Platform admin panel
+# Platform admin panel
 
 ## Goal
 

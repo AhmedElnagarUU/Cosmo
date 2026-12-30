@@ -132,7 +132,7 @@ This is the single list of business decisions. Every other document refers to th
 
 ### Platform admin panel
 
-See [Platform admin panel](sub-plans/13-platform-admin-panel.md).
+See [Platform admin panel](workflows/13-platform-admin-panel.md).
 
 | ID | Decision |
 |---|---|
@@ -143,7 +143,7 @@ See [Platform admin panel](sub-plans/13-platform-admin-panel.md).
 
 ### Product images and suggestions
 
-See [Product images](sub-plans/14-product-images.md) and [Product suggestions](sub-plans/15-product-suggestions.md).
+See [Product images](workflows/14-product-images.md) and [Product suggestions](workflows/15-product-suggestions.md).
 
 | ID | Decision |
 |---|---|
@@ -183,7 +183,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | O-11 | AI cost limit | How much may AI cost each wholesaler per month? 5 US dollars is only the starting value | Sets the limit in C-95 |
 | O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
 
-Small questions that belong to one phase are listed in that phase's sub-plan.
+Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 
 ## Change history
 

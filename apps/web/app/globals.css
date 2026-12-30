@@ -69,6 +69,41 @@ body {
     outline: 2px solid var(--color-brand);
     outline-offset: 0;
   }
+  /* A field with an icon inside it, for the pages before login */
+  .field-box {
+    margin-top: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 3.25rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 1rem;
+    padding-inline: 0.9rem;
+  }
+  .field-box:focus-within {
+    outline: 2px solid var(--brand-text);
+    border-color: transparent;
+  }
+  .field-box:has([aria-invalid='true']) {
+    border-color: #dc2626;
+  }
+  .field-box input {
+    flex: 1;
+    min-width: 0;
+    height: 3.125rem;
+    background: transparent;
+    font-size: 1rem;
+    outline: none;
+  }
+  /* The browser paints saved logins in its own blue */
+  .field-box input:autofill {
+    box-shadow: inset 0 0 0 4rem var(--bg);
+    -webkit-text-fill-color: var(--text);
+  }
+  .auth-brand {
+    background: linear-gradient(150deg, #1a2c4d, #243a63 45%, #4d6a97);
+  }
   .btn {
     display: inline-flex;
     align-items: center;

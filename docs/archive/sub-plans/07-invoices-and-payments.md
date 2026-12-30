@@ -45,7 +45,7 @@ ACC-01 to ACC-08, ACC-12, CUS-11, CUS-12
 
 ## Workflow
 
-[Invoices and payments](../workflows/05-invoices-and-payments.md)
+[Invoices and payments](../../workflows/05-invoices-and-payments.md)
 
 ```mermaid
 flowchart LR

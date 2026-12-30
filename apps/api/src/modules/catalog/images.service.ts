@@ -5,7 +5,7 @@ import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
 import { storage } from '../../core/storage';
 
-// Product photos (docs/sub-plans/14-product-images.md, C-104, A-34 to A-38)
+// Product photos (docs/workflows/14-product-images.md, C-104, A-34 to A-38)
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const FORMATS = new Set(['jpeg', 'png', 'webp']);

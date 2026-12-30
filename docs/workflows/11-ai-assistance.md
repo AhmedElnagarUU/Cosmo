@@ -18,7 +18,7 @@ The LLM never sets a price, moves stock, accepts an order, or confirms a payment
 
 ## 1. Order from a shortage list
 
-**Built.** Not yet tried on real lists, see [what is still open](../sub-plans/11-order-from-shortage-list.md#still-open).
+**Built.** Not yet tried on real lists, see [what is still open](#still-to-decide).
 
 ### What the pharmacy can send
 

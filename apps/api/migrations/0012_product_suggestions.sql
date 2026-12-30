@@ -1,4 +1,4 @@
--- Product suggestions and the platform panel's lists (docs/sub-plans/15-product-suggestions.md, C-105 to C-107).
+-- Product suggestions and the platform panel's lists (docs/workflows/15-product-suggestions.md, C-105 to C-107).
 
 -- A name and a photo the platform offers. A wholesaler starts a product from one and owns the copy.
 CREATE TABLE product_suggestions (

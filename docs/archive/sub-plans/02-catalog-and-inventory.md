@@ -40,7 +40,7 @@ OWN-06, OWN-07, OWN-15, OWN-13 (creating offers; they affect orders from phase 4
 
 ## Workflow
 
-[Inventory movements](../workflows/07-inventory-movements.md) and [Product fields](../workflows/10-product-fields.md)
+[Inventory movements](../../workflows/07-inventory-movements.md) and [Product fields](../../workflows/10-product-fields.md)
 
 ```mermaid
 flowchart LR

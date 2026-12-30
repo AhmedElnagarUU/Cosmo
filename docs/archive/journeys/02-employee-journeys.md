@@ -148,9 +148,9 @@ journey
 
 ## Related stories
 
-- [Owner](../user-stories/owner.md)
-- [Sales](../user-stories/sales.md)
-- [Stock manager](../user-stories/stock-manager.md)
-- [Delivery manager](../user-stories/delivery-manager.md)
-- [Delivery](../user-stories/delivery.md)
-- [Accountant](../user-stories/accountant.md)
+- [Owner](../../user-stories/owner.md)
+- [Sales](../../user-stories/sales.md)
+- [Stock manager](../../user-stories/stock-manager.md)
+- [Delivery manager](../../user-stories/delivery-manager.md)
+- [Delivery](../../user-stories/delivery.md)
+- [Accountant](../../user-stories/accountant.md)

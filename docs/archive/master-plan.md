@@ -5,7 +5,7 @@
 1. **Plan before code.** Each phase has a sub-plan, user stories, and workflow diagrams. The project owner approves them before any code for that phase is written.
 2. **One complete flow at a time.** Each phase delivers its part of the database, the backend, and the screens together. We do not build one whole layer first.
 3. **Every phase ends with something a person can use.** At the end of a phase, a real user can do a real job in the app.
-4. **Decisions are tracked.** Nothing marked ASSUMED or OPEN in [Decisions](02-decisions.md) is treated as final.
+4. **Decisions are tracked.** Nothing marked ASSUMED or OPEN in [Decisions](../02-decisions.md) is treated as final.
 
 ## Stages of the project
 
@@ -26,7 +26,7 @@ flowchart LR
 |---|---|---|
 | 0. Planning documents | Write overview, decisions, stories, journeys, workflows, sub-plans | This repository. Done |
 | 1. Review | The project owner reads the documents and confirms or changes each assumption | Decisions list with no unreviewed assumptions. Done |
-| 2. Technical design | Database tables, API actions, project structure, security | A technical design document. Done: all four parts are written: [database](technical/01-database-design.md), [API](technical/02-api-design.md), [project structure](technical/03-project-structure.md), and [security](technical/04-security.md). The project owner approved them. All nine phases are built (see below) |
+| 2. Technical design | Database tables, API actions, project structure, security | A technical design document. Done: all four parts are written: [database](../technical/01-database-design.md), [API](../technical/02-api-design.md), [project structure](../technical/03-project-structure.md), and [security](../technical/04-security.md). The project owner approved them. All nine phases are built (see below) |
 | 3. Build | Build phases 1 to 9 below, one at a time | Working app |
 | 4. Pilot | One real wholesaler uses the app | Feedback and fixes |
 
@@ -101,12 +101,12 @@ An arrow means "must be finished first".
 | 7 | [Invoices and payments](sub-plans/07-invoices-and-payments.md) | The accountant can confirm payments and follow balances |
 | 8 | [Returns](sub-plans/08-returns.md) | An employee can record a customer return |
 | 9 | [Dashboard and reports](sub-plans/09-dashboard-and-reports.md) | The owner can see the state of the business on one screen |
-| 10 | [Product import and export](sub-plans/10-data-import-and-export.md) | The owner or stock manager imports products from a sheet and exports them |
+| 10 | [Product import and export](../workflows/12-product-import-and-export.md) | The owner or stock manager imports products from a sheet and exports them |
 | 11 | [Order from a shortage list](sub-plans/11-order-from-shortage-list.md) | A pharmacy uploads its shortage list and gets a cart to review |
 | 12 | [Receipt from supplier invoice](sub-plans/12-receipt-from-supplier-invoice.md) | The stock manager photographs an invoice and gets a receipt draft |
-| 13 | [Platform admin panel](sub-plans/13-platform-admin-panel.md) | The owner of the platform adds, stops, and helps wholesalers from a private page |
-| 14 | [Product images](sub-plans/14-product-images.md) | The owner or stock manager adds a photo to a product, and pharmacies see it in the catalog |
-| 15 | [Product suggestions](sub-plans/15-product-suggestions.md) | The platform offers product names and photos, and sees every wholesaler's pharmacies and products |
+| 13 | [Platform admin panel](../workflows/13-platform-admin-panel.md) | The owner of the platform adds, stops, and helps wholesalers from a private page |
+| 14 | [Product images](../workflows/14-product-images.md) | The owner or stock manager adds a photo to a product, and pharmacies see it in the catalog |
+| 15 | [Product suggestions](../workflows/15-product-suggestions.md) | The platform offers product names and photos, and sees every wholesaler's pharmacies and products |
 
 After phase 7, the full main journey works from start to finish: goods in, order, acceptance, preparation, delivery, invoice, payment.
 

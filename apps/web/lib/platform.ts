@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 import { ApiError, api } from './api';
 
-// Requests of the platform admin panel (docs/sub-plans/13-platform-admin-panel.md).
+// Requests of the platform admin panel (docs/workflows/13-platform-admin-panel.md).
 // When the session has ended, the page is loaded again at the panel's own login, so nothing stays on the screen.
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   try {

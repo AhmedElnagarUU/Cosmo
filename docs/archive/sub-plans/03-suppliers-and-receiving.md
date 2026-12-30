@@ -33,7 +33,7 @@ STK-01, STK-02, STK-19, OWN-14, ACC-09, ACC-10
 
 ## Workflow
 
-[Receiving goods from a supplier](../workflows/02-receiving-from-supplier.md) and [Supplier returns](../workflows/09-supplier-returns.md)
+[Receiving goods from a supplier](../../workflows/02-receiving-from-supplier.md) and [Supplier returns](../../workflows/09-supplier-returns.md)
 
 ```mermaid
 flowchart LR

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { phoneSchema } from './schemas';
 
-// Input rules for the platform admin panel (docs/sub-plans/13-platform-admin-panel.md).
+// Input rules for the platform admin panel (docs/workflows/13-platform-admin-panel.md).
 
 // Words that are, or may become, paths of the website. A wholesaler cannot use them as a login code.
 export const RESERVED_LOGIN_CODES = [

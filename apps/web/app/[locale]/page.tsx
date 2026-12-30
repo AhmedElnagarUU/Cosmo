@@ -4,8 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { get } from '@/lib/api';
-import { Card, Field } from '@/components/ui';
-import { AuthShell } from '@/components/auth-shell';
+import { Field } from '@/components/ui';
+import { AUTH_CORNER, AuthShell } from '@/components/auth-shell';
 import { LanguageSwitch } from '@/components/language-switch';
 
 // People may paste the whole login link instead of typing the code
@@ -47,13 +47,14 @@ export default function StartPage() {
   }
 
   return (
-    <AuthShell>
-      <Card className="space-y-3 text-center">
+    <AuthShell top={<LanguageSwitch className={AUTH_CORNER} />}>
+      <div>
         <h1 className="sr-only">{t('app.name')}</h1>
         {checked ? (
-          <form onSubmit={submit} className="space-y-3 text-start">
+          <form onSubmit={submit} className="space-y-5">
             <p className="muted">{t('login.noCode')}</p>
             <Field
+              icon="shop"
               label={t('login.code')}
               name="loginCode"
               dir="ltr"
@@ -65,13 +66,12 @@ export default function StartPage() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
-            <button className="btn btn-primary w-full">{t('login.continue')}</button>
+            <button className="btn btn-primary min-h-13 w-full">{t('login.continue')}</button>
           </form>
         ) : (
-          <p className="muted">{t('app.loading')}</p>
+          <p className="muted py-6 text-center">{t('app.loading')}</p>
         )}
-        <LanguageSwitch />
-      </Card>
+      </div>
     </AuthShell>
   );
 }

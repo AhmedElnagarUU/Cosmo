@@ -42,7 +42,7 @@ DM-01 to DM-06, DEL-01 to DEL-08, STK-12
 
 ## Workflow
 
-[Delivery](../workflows/04-delivery.md)
+[Delivery](../../workflows/04-delivery.md)
 
 ```mermaid
 flowchart TD

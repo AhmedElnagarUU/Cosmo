@@ -1,4 +1,4 @@
--- Phase 13: the platform admin panel. See docs/sub-plans/13-platform-admin-panel.md (C-91, C-98, C-99).
+-- Phase 13: the platform admin panel. See docs/workflows/13-platform-admin-panel.md (C-91, C-98, C-99).
 
 -- The people who run the platform. They do not belong to any wholesaler.
 CREATE TABLE platform_admins (

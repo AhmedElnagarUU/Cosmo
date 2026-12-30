@@ -46,7 +46,7 @@ CUS-03 to CUS-10, CUS-14 to CUS-16, SAL-02 to SAL-04, STK-03 to STK-05, STK-17, 
 
 ## Workflow
 
-[Order lifecycle](../workflows/01-order-lifecycle.md)
+[Order lifecycle](../../workflows/01-order-lifecycle.md)
 
 ```mermaid
 flowchart TD

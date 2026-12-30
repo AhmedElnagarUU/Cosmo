@@ -4,8 +4,9 @@ import { use, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { post } from '@/lib/api';
-import { Card, ErrorBox, Field, fieldError } from '@/components/ui';
-import { AuthShell } from '@/components/auth-shell';
+import { ErrorBox, Field, fieldError } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { AUTH_CORNER, AuthShell } from '@/components/auth-shell';
 import { LanguageSwitch } from '@/components/language-switch';
 
 // Each wholesaler has its own login link, for example /ar/login/ahmed-pharma (C-86)
@@ -36,12 +37,12 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
   }
 
   return (
-    <AuthShell>
-      <Card>
-        <form onSubmit={submit} className="space-y-4">
-          <h1 className="text-xl font-bold">{t('title')}</h1>
+    <AuthShell top={<LanguageSwitch className={AUTH_CORNER} />}>
+      <form onSubmit={submit} className="space-y-5">
+          <h1 className="text-2xl font-bold">{t('title')}</h1>
           <ErrorBox error={error} />
           <Field
+            icon="phone"
             label={t('phone')}
             name="phone"
             type="tel"
@@ -54,6 +55,7 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
             error={fieldError(error, 'phone', tErr)}
           />
           <Field
+            icon="lock"
             label={t('password')}
             name="password"
             type="password"
@@ -62,20 +64,21 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <button className="btn btn-primary w-full" disabled={busy}>
+          <button className="btn btn-primary min-h-13 w-full" disabled={busy}>
             {t('submit')}
           </button>
-          <div className="flex items-center justify-between text-sm">
-            <Link href={`/login/${loginCode}/forgot`} className="underline">
+          <div className="text-center">
+            <Link href={`/login/${loginCode}/forgot`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--brand-text)] underline-offset-4 hover:underline">
               {t('forgot')}
             </Link>
-            <LanguageSwitch />
           </div>
-          <Link href="/?change" className="block text-center text-sm underline">
-            {t('changeWholesaler')}
-          </Link>
-        </form>
-      </Card>
+          <div className="border-t border-[var(--line)] pt-5">
+            <Link href="/?change" className="btn btn-secondary w-full text-sm">
+              <Icon name="shop" size={18} />
+              {t('changeWholesaler')}
+            </Link>
+          </div>
+      </form>
     </AuthShell>
   );
 }

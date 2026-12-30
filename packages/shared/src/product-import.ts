@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { normalizeSearch } from './search';
 
-// Product import and export (docs/sub-plans/10-data-import-and-export.md).
+// Product import and export (docs/workflows/12-product-import-and-export.md).
 // The browser reads the sheet and matches columns. The backend reads each cell with the readers below.
 
 export const IMPORT_MAX_ROWS = 2000;

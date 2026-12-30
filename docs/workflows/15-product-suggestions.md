@@ -1,4 +1,4 @@
-# Sub-plan 15 — Product suggestions and the platform's lists
+# Product suggestions and the platform's lists
 
 ## Goal
 

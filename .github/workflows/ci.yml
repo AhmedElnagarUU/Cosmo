@@ -1,6 +1,6 @@
 name: Checks
 
-# Runs after every push and on every pull request. How to run the same checks yourself: docs/technical/05-testing.md
+# Runs after every push and on every pull request. How to run the same checks yourself: docs/TEST-PLAN.md
 
 # A change that touches only documents does not need them
 on:

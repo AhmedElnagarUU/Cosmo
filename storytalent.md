@@ -74,7 +74,7 @@ One employee can hold several roles. That fits small wholesalers, where one pers
 
 ### Out of scope — and why
 
-I wrote down what I would **not** build (`docs/00-overview.md`):
+I wrote down what I would **not** build (`docs/PRD.md`):
 
 | Not built | Why |
 |---|---|

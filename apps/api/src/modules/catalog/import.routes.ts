@@ -11,7 +11,7 @@ import { config } from '../../core/config';
 import { AppError } from '../../core/errors';
 import { runImport } from './import.service';
 
-// Product import and export (docs/sub-plans/10-data-import-and-export.md).
+// Product import and export (docs/workflows/12-product-import-and-export.md).
 // Mounted before the catalog routes, so /products/export is not read as a product id.
 
 export const IMPORT_PATHS = ['/api/v1/products/import', '/api/v1/products/import/preview'];

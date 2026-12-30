@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ORIGIN, firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 import { localStorage, r2Storage, setStorage } from '../src/core/storage';
 
-// Product photos (docs/sub-plans/14-product-images.md, C-104, A-34 to A-38)
+// Product photos (docs/workflows/14-product-images.md, C-104, A-34 to A-38)
 const { db, ownerDb, app } = setup();
 let dir: string;
 let w: Awaited<ReturnType<typeof newWholesaler>>;

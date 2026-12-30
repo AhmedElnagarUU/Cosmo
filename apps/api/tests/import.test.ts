@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { firstLogin, newWholesaler, setup, uniquePhone, type Client } from './helpers';
 
-// Product import and export (docs/sub-plans/10-data-import-and-export.md)
+// Product import and export (docs/workflows/12-product-import-and-export.md)
 
 const { db, ownerDb, app } = setup();
 afterAll(async () => {

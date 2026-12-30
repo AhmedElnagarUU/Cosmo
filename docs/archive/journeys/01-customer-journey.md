@@ -91,4 +91,4 @@ flowchart TD
 
 ## Related stories
 
-[Customer stories](../user-stories/customer.md): CUS-01 to CUS-16.
+[Customer stories](../../user-stories/customer.md): CUS-01 to CUS-16.

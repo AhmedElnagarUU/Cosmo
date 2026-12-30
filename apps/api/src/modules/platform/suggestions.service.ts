@@ -5,7 +5,7 @@ import { deleteOldImage, imageUrls, storeImage } from '../catalog/images.service
 import { likeTerm } from '../catalog/suggestions.service';
 import { logPlatform } from './platform.auth';
 
-// The platform manages product suggestions (docs/sub-plans/15-product-suggestions.md, C-106): a name and a photo,
+// The platform manages product suggestions (docs/workflows/15-product-suggestions.md, C-106): a name and a photo,
 // nothing else. A wholesaler starts a product from one and owns the copy.
 
 export async function listSuggestions(db: Db, input: { q: string; withoutImage: boolean; limit: number; offset: number }) {

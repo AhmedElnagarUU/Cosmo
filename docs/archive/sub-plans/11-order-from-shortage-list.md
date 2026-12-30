@@ -57,7 +57,7 @@ CUS-17, SAL-06, OWN-16
 
 ## Workflow
 
-[AI assistance](../workflows/11-ai-assistance.md), part 1
+[AI assistance](../../workflows/11-ai-assistance.md), part 1
 
 ## Depends on
 
