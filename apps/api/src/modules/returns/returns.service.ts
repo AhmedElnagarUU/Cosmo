@@ -2,7 +2,7 @@ import { fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, peopleWho, theOwner } from '../../core/notifications';
+import { notify, peopleWho, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { receiveCustomerReturn } from '../stock/stock.service';
@@ -121,7 +121,13 @@ export async function checkReturn(trx: Trx, ctx: AuthContext, id: string, condit
   await notify(trx, ctx.wholesalerId, [...(await theOwner(trx, ctx.userId)), ...(leftOver > 0 ? await peopleWho(trx, 'money.manage', ctx.userId) : [])], {
     type: 'return_completed',
     title: { en: `Return ${r.return_number} completed: ${r.credit_amount} EGP`, ar: `اكتمل المرتجع ${r.return_number}: ${r.credit_amount} جنيه` },
-    body: leftOver > 0 ? { en: `${fromPiasters(leftOver)} EGP left over: refund or keep as credit`, ar: `متبقي ${fromPiasters(leftOver)} جنيه: يُرد أو يبقى رصيداً` } : undefined,
+    body: await signed(
+      trx,
+      ctx.userId,
+      leftOver > 0
+        ? { en: `${fromPiasters(leftOver)} EGP left over. Refund it or keep it as credit`, ar: `متبقي ${fromPiasters(leftOver)} جنيه. يُرد أو يبقى رصيداً` }
+        : { en: 'goods checked', ar: 'تم فحص البضاعة' },
+    ),
     entityType: 'customer_return',
     entityId: id,
   });
@@ -176,7 +182,8 @@ export async function recordRefund(
   await logActivity(trx, ctx, { action: 'refund_paid', entityType: 'customer_return', entityId: id, details: { amount: input.amount, method: input.method }, important: true });
   await notify(trx, ctx.wholesalerId, await theOwner(trx, ctx.userId), {
     type: 'refund_paid',
-    title: { en: `${input.amount} EGP paid back for return ${r.return_number}`, ar: `تم رد ${input.amount} جنيه للمرتجع ${r.return_number}` },
+    title: { en: `${input.amount} EGP paid back to the customer`, ar: `تم رد ${input.amount} جنيه للعميل` },
+    body: await signed(trx, ctx.userId, { en: `return ${r.return_number}`, ar: `المرتجع ${r.return_number}` }),
     entityType: 'customer_return',
     entityId: id,
   });

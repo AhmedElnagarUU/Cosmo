@@ -320,6 +320,13 @@ timeline
 - **Change of old data:** Everyone got the boxes of their old roles, so nobody lost work. Where there were several owners, the oldest active one stayed, and the others became employees with all ten boxes. They no longer change prices, settings, or employees.
 - **Trade-off:** A box sometimes shows a little more than the old role did, for example an accountant now sees the trips whose cash they receive.
 
+### J-34 · The activity log can be given to another person
+*2026-12-30 · changes C-22, C-30, C-64*
+
+- **Context:** Only the owner could read who did what. In some wholesalers another person watches the daily work. The project owner asked for a box for it, with everyone's name on every line.
+- **Decision:** "Activity log" is the eleventh box. It only reads.
+- **Trade-off:** The log is about the whole business, so this person also sees amounts, prices, and changes of boxes. Hiding parts of it would make it useless for finding a mistake.
+
 ## How to add an entry
 
 When an important decision is made:

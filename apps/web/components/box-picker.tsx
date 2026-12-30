@@ -11,7 +11,7 @@ export function BoxPicker({ value, onChange, name, missing }: { value: readonly 
   const t = useTranslations('boxes');
   const tNav = useTranslations('nav');
   const has = (b: Box) => value.includes(b);
-  const sees = staffMenu({ isOwner: false, boxes: value }).filter((i) => i.group !== '');
+  const sees = staffMenu({ isOwner: false, boxes: value }).filter((i) => i.href !== '/app');
 
   return (
     <fieldset className="space-y-3">

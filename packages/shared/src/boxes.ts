@@ -12,6 +12,7 @@ export const BOXES = [
   'returns',
   'money',
   'reports',
+  'activity',
 ] as const;
 export type Box = (typeof BOXES)[number];
 
@@ -58,6 +59,8 @@ export const ACTIONS = {
 
   'reports.sales': ['reports'],
   'reports.stockValue': ['reports', 'stock'],
+
+  'activity.view': ['activity'], // who did what, everywhere in the app
 
   'ai.use': ['selling', 'suppliers'],
 } as const satisfies Record<string, readonly Box[]>;

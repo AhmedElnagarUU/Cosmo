@@ -111,7 +111,7 @@ export default function CartPage() {
           <ProductPicker placeholder={tC('search')} onPick={(p) => add(p)} />
         </Card>
       )}
-      <ShortageLink />
+      {isCustomer && <ShortageLink />}
       <ErrorBox error={error} />
       {cart.lines.length === 0 ? (
         <Card className="space-y-3 text-center">

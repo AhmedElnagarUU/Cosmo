@@ -91,7 +91,7 @@ An invoice's paid amount and status come from its confirmed payments. A customer
 
 ### 10. Every important action is written to the activity log (C-30)
 
-The activity log is append-only. Rows are added and never changed. The owner's activity screen and alerts are built from it.
+The activity log is append-only. Rows are added and never changed. The activity log screen is built from it.
 
 ## The whole picture
 
@@ -209,7 +209,7 @@ erDiagram
     }
     EMPLOYEE_BOXES {
         uuid employee_id PK, FK
-        enum box PK "selling, orders, preparation, delivery_planning, my_deliveries, stock, suppliers, returns, money, reports"
+        enum box PK "selling, orders, preparation, delivery_planning, my_deliveries, stock, suppliers, returns, money, reports, activity"
         uuid wholesaler_id FK
     }
     CUSTOMERS {

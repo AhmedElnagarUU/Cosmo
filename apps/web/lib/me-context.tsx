@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 import { can, type Action } from '@cosmo/shared';
 import type { Me } from './api';
 
-export const MeContext = createContext<{ me: Me; reloadMe: () => Promise<void> } | null>(null);
+export const MeContext = createContext<{ me: Me; reloadMe: () => Promise<void>; reloadCounts: () => void } | null>(null);
 
 export function useMe() {
   const v = useContext(MeContext);

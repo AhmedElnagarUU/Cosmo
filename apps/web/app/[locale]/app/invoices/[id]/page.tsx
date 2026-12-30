@@ -9,6 +9,7 @@ import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, Money } from '@/components/ui';
+import { ReasonButton } from '@/components/reason-button';
 import { InvoiceStatus } from '@/components/invoice-status';
 
 interface Invoice {
@@ -181,17 +182,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               <span className="flex items-center gap-2">
                 <Badge tone={p.status === 'confirmed' ? 'green' : p.status === 'waiting' ? 'accent' : 'red'}>{t(p.status as 'waiting')}</Badge>
                 {accountant && p.status === 'confirmed' && (
-                  <button
-                    type="button"
-                    className="text-red-700 underline"
-                    disabled={busy}
-                    onClick={() => {
-                      const reason = prompt(t('cancelReason'));
-                      if (reason) void run(() => post(`/payments/${p.id}/cancel`, { reason }));
-                    }}
-                  >
-                    {t('cancelPayment')}
-                  </button>
+                  <ReasonButton kind="cancelPayment" label={t('cancelPayment')} className="text-red-700 underline" disabled={busy} onReason={(reason) => void run(() => post(`/payments/${p.id}/cancel`, { reason }))} />
                 )}
               </span>
               {(p.rejectionReason || p.cancelReason) && <span className="w-full text-xs text-red-700">{p.rejectionReason ?? p.cancelReason}</span>}

@@ -2,7 +2,7 @@ import { applyDiscount, bonusUnits, fromPiasters, toPiasters, type CartInput, ty
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, peopleWho, theOwner } from '../../core/notifications';
+import { notify, peopleWho, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { offerIsCurrent } from '../catalog/products.service';
@@ -441,7 +441,7 @@ export async function rejectOrder(trx: Trx, actor: Actor, id: string, reason: st
   await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
     type: 'order_rejected',
     title: { en: `Order ${o.order_number} was rejected`, ar: `تم رفض الطلب ${o.order_number}` },
-    body: { en: reason, ar: reason },
+    body: await signed(trx, actor.userId, { en: reason, ar: reason }),
     entityType: 'order',
     entityId: id,
   });
@@ -513,7 +513,7 @@ export async function cancelOrder(trx: Trx, actor: AuthContext, id: string, reas
     await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
       type: 'order_cancelled',
       title,
-      body: { en: `${actor.name}: ${reason}`, ar: `${actor.name}: ${reason}` },
+      body: await signed(trx, actor.userId, { en: reason!, ar: reason! }),
       entityType: 'order',
       entityId: id,
     });

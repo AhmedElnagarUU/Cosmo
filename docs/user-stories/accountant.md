@@ -17,7 +17,7 @@ As an accountant, I want to check each payment a delivery person recorded, so th
 - I see a list of payments waiting for confirmation, with the delivery person's name, the customer, the method, the amount, and the reference number (C-27).
 - For InstaPay and Vodafone Cash, I check that the money reached our account, then confirm.
 - For cash, I confirm when the delivery person hands the cash to me.
-- If the money did not arrive, I reject the payment and write a reason. The invoice stays unpaid, and the owner gets an alert (C-30).
+- If the money did not arrive, I reject the payment and give a reason: I tap a common one or write my own. Without a reason it is not rejected. The invoice stays unpaid, and the owner gets an alert (C-30).
 - Only a confirmed payment changes the invoice status and the customer's balance.
 
 ### ACC-03 Receive cash after a trip

@@ -16,7 +16,7 @@ As an owner, I want to create an account for each employee and choose their work
 ### BOX-01 Give boxes to an employee
 As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
 
-- I can switch each of the ten boxes on or off for a person (C-22).
+- I can switch each of the eleven boxes on or off for a person (C-22).
 - A quick start button ticks boxes for me: Sales, Warehouse, Delivery, or Accountant. I can still change them.
 - I see what the person will see before I save, in the words of the menu.
 - An employee with no box cannot be saved.
@@ -116,13 +116,15 @@ As an owner, I want one screen that shows what needs attention today, so that I 
 - I see failed deliveries that need a decision.
 - I see products that are out of stock or close to expiry.
 - I see payments waiting for the accountant, overdue credit invoices, total unpaid invoices, and the total owed to suppliers.
+- The "Orders" link always shows how many orders wait to be accepted, for everyone who can accept them. It is hidden at zero and updates every 30 seconds.
 
-### OWN-10 Activity screen
-As an owner, I want to see who did what and when, so that I know who is working and can investigate mistakes.
+### OWN-10 Activity log
+As an owner, or a person with the "Activity log" box, I want to see who did what and when, so that I know who is working and can investigate mistakes.
 
-- I see every important action with the employee's name, the date, and the time (C-30).
+- I see every important action with the person's name, what it was about, the date, and the time (C-30).
+- A tap on the order, product, or person opens it, if my boxes allow it.
 - This includes accepted and rejected orders, prepared orders, deliveries, payments, stock changes, and price changes.
-- I can filter by employee, by date, and by type of action.
+- I can filter by person, by day, and by type of action.
 - Entries cannot be edited or deleted.
 
 ### OWN-11 Alerts for important events
@@ -132,6 +134,9 @@ As an owner, I want an alert when something important happens, so that I do not 
 - Each alert shows the employee's name and the reason they wrote.
 - Ordinary actions do not create alerts. They appear only on the activity screen.
 - Alerts are inside the app only. There is no SMS or WhatsApp (C-46).
+
+- Messages are under their day, new ones first. A picture and a color show the kind of news, and new messages have a dot.
+- I can see only the new messages, or mark all as read. A tap opens what the message is about.
 
 ### OWN-12 Basic reports
 As an owner, I want a few simple reports, so that I understand how the business is doing.

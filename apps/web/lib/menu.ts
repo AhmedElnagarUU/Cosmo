@@ -1,58 +1,129 @@
 import { can, type Access, type Action, type Box } from '@cosmo/shared';
 import type { IconName } from '@/components/icon';
 
-export type Group = '' | 'sell' | 'stock' | 'money' | 'manage';
-export interface MenuItem {
+export interface Tab {
   href: string;
-  icon: IconName;
-  group: Group;
   label: string; // a key of "nav" in the message files
 }
+export interface MenuItem extends Tab {
+  icon: IconName;
+  // The screens of this link. More than one: they are shown as tabs at the top.
+  tabs: Tab[];
+  // Other addresses that belong to this link, for example one trip
+  also?: string[];
+}
+type Screen = Tab & { needs: Action | 'everyone' | 'owner' };
 
-// The menu of employees. The boxes decide what is shown (C-64), so the employee form can show
-// what a person will see before it is saved. The backend checks every request again.
-const STAFF: Array<MenuItem & { needs: Action | 'everyone' | 'owner' }> = [
-  { href: '/app', icon: 'home', group: '', label: 'home', needs: 'everyone' },
-  { href: '/app/cart', icon: 'bag', group: 'sell', label: 'cart', needs: 'orders.place' },
-  { href: '/app/shortage-list', icon: 'paste', group: 'sell', label: 'shortageList', needs: 'orders.place' },
-  { href: '/app/orders', icon: 'list', group: 'sell', label: 'orders', needs: 'orders.view' },
-  { href: '/app/delivery', icon: 'truck', group: 'sell', label: 'delivery', needs: 'trips.list' },
-  { href: '/app/my-trips', icon: 'truck', group: 'sell', label: 'myTrips', needs: 'trips.drive' },
-  { href: '/app/returns', icon: 'undo', group: 'sell', label: 'returns', needs: 'returns.view' },
-  { href: '/app/customers', icon: 'users', group: 'sell', label: 'customers', needs: 'customers.list' },
-  { href: '/app/goods-back', icon: 'inbox', group: 'stock', label: 'goodsBack', needs: 'goodsBack.list' },
-  { href: '/app/products', icon: 'box', group: 'stock', label: 'products', needs: 'products.view' },
-  { href: '/app/stock', icon: 'clock', group: 'stock', label: 'stock', needs: 'expiry.view' },
-  { href: '/app/lists', icon: 'tag', group: 'stock', label: 'lists', needs: 'products.manage' },
-  { href: '/app/receipts', icon: 'inbox', group: 'stock', label: 'receipts', needs: 'suppliers.view' },
-  { href: '/app/supplier-returns', icon: 'undo', group: 'stock', label: 'supplierReturns', needs: 'suppliers.view' },
-  { href: '/app/suppliers', icon: 'shop', group: 'stock', label: 'suppliers', needs: 'suppliers.list' },
-  { href: '/app/payments', icon: 'money', group: 'money', label: 'payments', needs: 'money.manage' },
-  { href: '/app/invoices', icon: 'invoice', group: 'money', label: 'invoices', needs: 'invoices.view' },
-  { href: '/app/balances', icon: 'scale', group: 'money', label: 'balances', needs: 'balances.view' },
-  { href: '/app/reports', icon: 'chart', group: 'money', label: 'reports', needs: 'reports.sales' },
-  { href: '/app/resets', icon: 'key', group: 'manage', label: 'resets', needs: 'customers.manage' },
-  { href: '/app/activity', icon: 'pulse', group: 'manage', label: 'activity', needs: 'owner' },
-  { href: '/app/employees', icon: 'user', group: 'manage', label: 'employees', needs: 'owner' },
-  { href: '/app/settings', icon: 'gear', group: 'manage', label: 'settings', needs: 'owner' },
-  { href: '/app/notifications', icon: 'bell', group: '', label: 'notifications', needs: 'everyone' },
+// The menu of employees: at most eleven links, in the order of the work. Notifications are the bell.
+// The boxes decide what is shown (C-64), so the employee form can show what a person will see
+// before it is saved. The backend checks every request again.
+const STAFF: Array<{ label: string; icon: IconName; screens: Screen[]; also?: string[] }> = [
+  { label: 'home', icon: 'home', screens: [{ href: '/app', label: 'home', needs: 'everyone' }] },
+  {
+    label: 'newOrder',
+    icon: 'bag',
+    screens: [
+      { href: '/app/cart', label: 'cart', needs: 'orders.place' },
+      { href: '/app/shortage-list', label: 'shortageList', needs: 'orders.place' },
+    ],
+  },
+  { label: 'orders', icon: 'list', screens: [{ href: '/app/orders', label: 'orders', needs: 'orders.view' }] },
+  {
+    label: 'delivery',
+    icon: 'truck',
+    also: ['/app/trips'],
+    screens: [
+      { href: '/app/delivery', label: 'allTrips', needs: 'trips.list' },
+      { href: '/app/my-trips', label: 'myTrips', needs: 'trips.drive' },
+    ],
+  },
+  {
+    label: 'returns',
+    icon: 'undo',
+    screens: [
+      { href: '/app/returns', label: 'returns', needs: 'returns.view' },
+      { href: '/app/goods-back', label: 'goodsBack', needs: 'goodsBack.list' },
+    ],
+  },
+  {
+    label: 'products',
+    icon: 'box',
+    screens: [
+      { href: '/app/products', label: 'products', needs: 'products.view' },
+      { href: '/app/stock', label: 'stock', needs: 'expiry.view' },
+      { href: '/app/lists', label: 'lists', needs: 'products.manage' },
+    ],
+  },
+  {
+    label: 'suppliers',
+    icon: 'shop',
+    screens: [
+      { href: '/app/suppliers', label: 'suppliers', needs: 'suppliers.list' },
+      { href: '/app/receipts', label: 'receipts', needs: 'suppliers.view' },
+      { href: '/app/supplier-returns', label: 'supplierReturns', needs: 'suppliers.view' },
+    ],
+  },
+  {
+    label: 'customers',
+    icon: 'users',
+    screens: [
+      { href: '/app/customers', label: 'customers', needs: 'customers.list' },
+      { href: '/app/resets', label: 'resets', needs: 'customers.manage' },
+    ],
+  },
+  {
+    label: 'money',
+    icon: 'money',
+    also: ['/app/statement'],
+    screens: [
+      { href: '/app/payments', label: 'payments', needs: 'money.manage' },
+      { href: '/app/invoices', label: 'invoices', needs: 'invoices.view' },
+      { href: '/app/balances', label: 'balances', needs: 'balances.view' },
+    ],
+  },
+  {
+    label: 'reports',
+    icon: 'chart',
+    screens: [
+      { href: '/app/reports', label: 'reports', needs: 'reports.sales' },
+      { href: '/app/activity', label: 'activity', needs: 'activity.view' },
+    ],
+  },
+  {
+    label: 'myBusiness',
+    icon: 'gear',
+    screens: [
+      { href: '/app/employees', label: 'employees', needs: 'owner' },
+      { href: '/app/settings', label: 'settings', needs: 'owner' },
+    ],
+  },
 ];
 
 export const staffMenu = (who: Access): MenuItem[] =>
-  STAFF.filter(({ needs }) => (needs === 'everyone' ? true : needs === 'owner' ? who.isOwner : can(who, needs)));
+  STAFF.flatMap(({ label, icon, screens, also }) => {
+    const tabs = screens.filter(({ needs }) => (needs === 'everyone' ? true : needs === 'owner' ? who.isOwner : can(who, needs)));
+    const first = tabs[0];
+    if (!first) return [];
+    // With only one of the later screens, the link says exactly what it opens, for example "My trips"
+    return [{ href: first.href, label: tabs.length > 1 || first === screens[0] ? label : first.label, icon, also, tabs }];
+  });
 
+const single = (href: string, icon: IconName, label: string): MenuItem => ({ href, icon, label, tabs: [{ href, label }] });
 export const CUSTOMER_MENU: MenuItem[] = [
-  { href: '/app', icon: 'home', group: '', label: 'home' },
-  { href: '/app/catalog', icon: 'grid', group: '', label: 'catalog' },
-  { href: '/app/cart', icon: 'bag', group: 'sell', label: 'cart' },
-  { href: '/app/shortage-list', icon: 'paste', group: 'sell', label: 'shortageList' },
-  { href: '/app/orders', icon: 'list', group: 'sell', label: 'myOrders' },
-  { href: '/app/returns', icon: 'undo', group: 'sell', label: 'returns' },
-  { href: '/app/invoices', icon: 'invoice', group: 'money', label: 'invoices' },
-  { href: '/app/statement', icon: 'scale', group: 'money', label: 'statement' },
-  { href: '/app/profile', icon: 'user', group: '', label: 'profile' },
-  { href: '/app/notifications', icon: 'bell', group: '', label: 'notifications' },
+  single('/app', 'home', 'home'),
+  single('/app/catalog', 'grid', 'catalog'),
+  single('/app/cart', 'bag', 'cart'),
+  single('/app/shortage-list', 'paste', 'shortageList'),
+  single('/app/orders', 'list', 'myOrders'),
+  single('/app/returns', 'undo', 'returns'),
+  single('/app/invoices', 'invoice', 'invoices'),
+  single('/app/statement', 'scale', 'statement'),
+  single('/app/profile', 'user', 'profile'),
 ];
+
+// Is this address inside this link of the menu?
+export const isInside = (item: { tabs: Array<{ href: string }>; also?: string[] }, pathname: string) =>
+  [...item.tabs.map((t) => t.href), ...(item.also ?? [])].some((href) => pathname === href || (href !== '/app' && pathname.startsWith(href + '/')));
 
 export const BOX_ICONS: Record<Box, IconName> = {
   selling: 'bag',
@@ -65,6 +136,7 @@ export const BOX_ICONS: Record<Box, IconName> = {
   returns: 'undo',
   money: 'money',
   reports: 'chart',
+  activity: 'pulse',
 };
 
 // The main screen of each box. Someone with one box starts there, not on the home page (BOX-02).
@@ -79,6 +151,7 @@ const MAIN_SCREEN: Record<Box, string> = {
   returns: '/app/returns',
   money: '/app/payments',
   reports: '/app/reports',
+  activity: '/app/activity',
 };
 export const firstScreen = (who: Access) => (!who.isOwner && who.boxes.length === 1 ? MAIN_SCREEN[who.boxes[0]!] : '/app');
 

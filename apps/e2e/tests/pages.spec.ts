@@ -81,13 +81,17 @@ for (const who of ['customer', ...BOXES] as const) {
     const menu = page.locator('nav a[href*="/app"]');
     await expect(menu.first()).toBeVisible();
     const links = await menu.evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')!))]);
-    expect(links.length).toBeGreaterThan(2);
+    expect(links.length).toBeGreaterThan(1);
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const href of links.filter((x) => who === 'customer' || !x.endsWith('/app'))) {
+    // The tabs of each link too
+    const todo = links.filter((x) => who === 'customer' || !x.endsWith('/app'));
+    for (let i = 0; i < todo.length; i++) {
+      const href = todo[i]!;
       await page.goto(href, { waitUntil: 'networkidle' });
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       const wide = await tooWide(page);
       if (wide) problems.push(`${href}: ${wide} px too wide`);
+      for (const tab of await page.locator('main nav a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!))) if (!todo.includes(tab)) todo.push(tab);
     }
     if (who !== 'customer') {
       // Home is still there, by its link

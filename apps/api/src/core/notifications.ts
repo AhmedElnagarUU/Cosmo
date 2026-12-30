@@ -43,6 +43,12 @@ export async function notify(
     .execute();
 }
 
+// "Mona Adel: the transfer did not arrive". Every alert about someone's work carries their name (OWN-11).
+export async function signed(trx: Trx, userId: string | null, text: Text): Promise<Text> {
+  const e = userId ? await trx.selectFrom('employees').select('name').where('user_id', '=', userId).executeTakeFirst() : undefined;
+  return e ? { en: `${e.name}: ${text.en}`, ar: `${e.name}: ${text.ar}` } : text;
+}
+
 // The owner, unless they did it themselves
 export async function theOwner(trx: Trx, except?: string | null): Promise<string[]> {
   const rows = await trx

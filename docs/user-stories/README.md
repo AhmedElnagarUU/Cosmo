@@ -36,6 +36,7 @@ The owner can do everything. Everyone else can do what their boxes allow, and se
 | Returns | Start, check, and cancel returns. Take back goods from a failed delivery | Orders |
 | Money | Confirm and record payments, receive trip cash, pay refunds and suppliers | Invoices, customers and balances, orders, trips, returns, products with cost prices, suppliers and receipts |
 | Reports | Read the five reports (C-85) | Balances of customers and suppliers |
+| Activity log | Read who did what and when, for everyone (C-30) | |
 
 What only the owner can do is in C-64. A customer sees the catalog, "in stock" or not, and only their own orders, invoices, payments, and returns.
 

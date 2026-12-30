@@ -115,13 +115,13 @@ This is the single list of business decisions. Every other document refers to th
 
 | ID | Decision |
 |---|---|
-| C-22 | The work is divided into ten boxes: Selling, Orders, Preparation, Delivery planning, My deliveries, Products and stock, Suppliers, Returns, Money, and Reports. A box is on or off for a person, without levels, and it brings everything its work needs. The owner has every box, always. Work that nobody has a box for is the owner's, alerts included |
+| C-22 | The work is divided into eleven boxes: Selling, Orders, Preparation, Delivery planning, My deliveries, Products and stock, Suppliers, Returns, Money, Reports, and Activity log. A box is on or off for a person, without levels, and it brings everything its work needs. The owner has every box, always. Work that nobody has a box for is the owner's, alerts included |
 | C-29 | The owner creates each employee account with a name and a password. The employee must change the password at first login |
 | C-85 | The first version has five reports: sales, stock value, customer balances, supplier balances, and stock close to expiry. More are added only when real users ask |
-| C-30 | The owner has an activity screen showing who did what and when. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a supplier return |
+| C-30 | The activity log shows who did what and when, every line with the person's name. The owner reads it, and anyone with the "Activity log" box. That person sees everything in it, prices and amounts included. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a supplier return |
 | C-31 | The owner chooses the boxes of each employee: one or more, and they add up. No job name is saved. A change works on the person's next request, without a new login. One person may have both "My deliveries" and "Money", so they can confirm cash they collected: the app warns the owner, and allows it |
 | C-34 | Accepting orders and preparing them are two boxes, "Orders" and "Preparation". One person can have both |
-| C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, turning a customer off, and the activity screen |
+| C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, and turning a customer off |
 | C-108 | A wholesaler has exactly one owner, made by the platform team with the wholesaler. Nobody can make a second one, give the owner boxes, or turn the owner off. The owner's name can be changed |
 | C-86 | Each wholesaler has its own login link, for example `cosmo.app/ahmed-pharma`. A phone number is unique only inside one wholesaler |
 | C-87 | A customer who forgets the password taps "forgot password". The owner or a person with "Selling" sets a temporary password and sends it by WhatsApp to the phone number on file. A forgotten owner password is reset by the platform team after checking the owner's identity by phone |
@@ -224,6 +224,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 | Simpler products and settings (refactor phase 1) | Only two names and a price are required (C-66). Three settings remain (C-40), so C-26, C-45, C-58, C-65, and C-95 became fixed. Own product fields removed (C-71). Signed papers no longer followed (C-44, C-30). O-11 answered: 5 US dollars (C-95) |
 | Boxes (refactor phase 2) | The five job roles became ten boxes (C-22, C-31, C-34, C-64), and the owner is fixed (C-108). Older decisions and documents still use job names: the table in [User stories](user-stories/README.md) says which boxes each one means |
+| Activity log (refactor phase 3) | It was only for the owner. Now it is the eleventh box, at the project owner's request (C-22, C-30, C-64) |
 
 ## How decisions change
 

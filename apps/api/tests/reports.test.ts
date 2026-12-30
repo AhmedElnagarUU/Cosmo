@@ -56,8 +56,25 @@ describe('dashboard, activity, reports (OWN-09, OWN-10, OWN-12)', () => {
     await pharmacy.get('/api/v1/dashboard').expect(403);
   });
 
-  it('only the owner sees the activity screen, filtered by type and person', async () => {
+  it('the activity log names who did what, and only its box opens it (C-30)', async () => {
     await sales.get('/api/v1/activity').expect(403);
+    const phone = uniquePhone();
+    const made = (await w.owner.post('/api/v1/employees', { name: 'Reader', phone, boxes: ['activity'] }).expect(201)).body;
+    const reader = await firstLogin(app, w.loginCode, phone, made.temporaryPassword);
+    await reader.get('/api/v1/employees').expect(403);
+    const log = (await reader.get('/api/v1/activity?limit=100').expect(200)).body;
+    expect(log.items.find((a: { action: string }) => a.action === 'order_accepted')).toMatchObject({ by: 'stock_manager', about: expect.stringMatching(/^ORD-/) });
+    expect(log.items.find((a: { action: string }) => a.action === 'order_placed')).toMatchObject({ by: 'Pharmacy' });
+    expect(log.items.find((a: { action: string }) => a.action === 'stock_adjusted')).toMatchObject({ by: 'stock_manager', about: 'Item' });
+
+    const who = log.people.find((p: { name: string }) => p.name === 'stock_manager');
+    const theirs = (await reader.get(`/api/v1/activity?userId=${who.userId}`).expect(200)).body.items;
+    expect(theirs.length).toBeGreaterThan(0);
+    expect(theirs.every((a: { by: string }) => a.by === 'stock_manager')).toBe(true);
+    expect((await reader.get('/api/v1/activity?from=2020-01-01&to=2020-01-02').expect(200)).body.items).toEqual([]);
+  });
+
+  it('the activity log is filtered by type and importance', async () => {
     const all = (await w.owner.get('/api/v1/activity?limit=100').expect(200)).body.items;
     expect(all.some((a: { action: string }) => a.action === 'order_accepted')).toBe(true);
     const important = (await w.owner.get('/api/v1/activity?important=1').expect(200)).body.items;

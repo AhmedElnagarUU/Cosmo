@@ -10,6 +10,7 @@ import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
+import { ReasonButton } from '@/components/reason-button';
 import { OrderStatusBadge } from '@/components/order-status';
 
 interface Line {
@@ -246,17 +247,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               >
                 {t('changeQty')}
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary text-red-700"
-                disabled={busy}
-                onClick={() => {
-                  const reason = prompt(t('rejectReason'));
-                  if (reason) void act('reject', { reason });
-                }}
-              >
-                {t('reject')}
-              </button>
+              <ReasonButton kind="rejectOrder" label={t('reject')} className="btn btn-secondary text-red-700" disabled={busy} onReason={(reason) => void act('reject', { reason })} />
             </>
           )}
         </Card>
@@ -274,21 +265,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         </Link>
       )}
 
-      {(customerCanCancel || staffCanCancel) && (
-        <button
-          type="button"
-          className="btn btn-secondary text-red-700"
-          disabled={busy}
-          onClick={() => {
-            if (staff) {
-              const reason = prompt(t('cancelReason'));
-              if (reason) void act('cancel', { reason });
-            } else if (confirm(t('confirmCancel'))) void act('cancel', {});
-          }}
-        >
-          {t('cancel')}
-        </button>
-      )}
+      {staff
+        ? staffCanCancel && <ReasonButton kind="cancelOrder" label={t('cancel')} className="btn btn-secondary text-red-700" disabled={busy} onReason={(reason) => void act('cancel', { reason })} />
+        : customerCanCancel && (
+            <button type="button" className="btn btn-secondary text-red-700" disabled={busy} onClick={() => confirm(t('confirmCancel')) && void act('cancel', {})}>
+              {t('cancel')}
+            </button>
+          )}
 
       <Card className="space-y-1">
         <h2 className="font-bold">{t('history')}</h2>

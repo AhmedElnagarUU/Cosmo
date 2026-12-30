@@ -370,10 +370,10 @@ Built in phase 9. Notifications are used from phase 1.
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | GET | /dashboard | Employees | The numbers for the home screen. Each box adds its part | OWN-09 |
-| GET | /activity | Owner | The activity screen, filtered by employee, date, and type (C-30) | OWN-10 |
+| GET | /activity | Activity log | Who did what, filtered by `userId`, `from`, `to`, `type`, and `important` (C-30). `by` is the name, `about` is the order number or name, and `people` is the list for the filter | OWN-10 |
 | GET | /reports/sales | Reports | Sales by period, product, or customer | OWN-12 |
 | GET | /reports/stock-value | Products and stock, Reports | Current stock value, and how many products have no cost price | OWN-12 |
-| GET | /notifications | Everyone | My notifications, newest first | OWN-11, CUS-16 |
+| GET | /notifications | Everyone | My notifications, newest first. `unread=1` gives only the new ones | OWN-11, CUS-16 |
 | POST | /notifications/{id}/read | Everyone | Marks one as read | |
 | POST | /notifications/read-all | Everyone | Marks all as read | |
 

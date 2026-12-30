@@ -37,7 +37,7 @@ flowchart LR
 
 ## People inside the wholesaler
 
-There is one owner (C-108). The owner creates every employee account and chooses the person's work from ten boxes, so a small wholesaler can give one person several jobs (C-22, C-31). What each box can do is in [User stories](user-stories/README.md).
+There is one owner (C-108). The owner creates every employee account and chooses the person's work from eleven boxes, so a small wholesaler can give one person several jobs (C-22, C-31). What each box can do is in [User stories](user-stories/README.md).
 
 ## The whole business in one picture
 

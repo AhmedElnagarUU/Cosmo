@@ -7,12 +7,12 @@ const { boxes, nav, employees, app, activity } = texts.en;
 test('the owner gives boxes, and the person sees only their work (BOX-01, BOX-02)', async ({ browser, world }) => {
   const { page: owner, problems } = await loggedIn(browser, world, 'owner');
   await owner.goto('/en/app/employees/new');
-  await owner.getByLabel(employees.name).fill('Hana');
+  await owner.getByRole('textbox', { name: employees.name }).fill('Hana');
   await owner.getByLabel(employees.phone).fill('01234567890');
   // Without a box nothing is saved, and nothing typed is lost
   await owner.getByRole('button', { name: app.save }).click();
   await expect(owner.getByText(boxes.chooseOne)).toBeVisible();
-  await expect(owner.getByLabel(employees.name)).toHaveValue('Hana');
+  await expect(owner.getByRole('textbox', { name: employees.name })).toHaveValue('Hana');
 
   // A quick start ticks boxes, and they can still be changed
   await owner.getByRole('button', { name: boxes.quick_warehouse, exact: true }).click();
@@ -41,7 +41,7 @@ test('a change of boxes shows at the next tap, and the activity screen says what
   await owner.getByRole('button', { name: app.save }).click();
   await expect(owner.getByText(app.saved)).toBeVisible();
 
-  await page.getByRole('link', { name: nav.notifications, exact: true }).first().click();
+  await page.getByRole('link', { name: nav.home, exact: true }).first().click();
   await expect(page.getByRole('link', { name: nav.suppliers, exact: true })).toBeVisible();
   await owner.goto('/en/app/activity');
   await expect(owner.getByText(fill(activity.boxesChanged, { before: boxes.orders, after: `${boxes.orders}, ${boxes.suppliers}` }))).toBeVisible();

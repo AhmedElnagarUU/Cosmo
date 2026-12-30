@@ -9,6 +9,7 @@ import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
+import { ReasonButton } from '@/components/reason-button';
 
 interface Supplier {
   id: string;
@@ -137,17 +138,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
                 </Badge>
               ) : (
                 canPay && (
-                  <button
-                    type="button"
-                    className="text-red-700 underline"
-                    disabled={busy}
-                    onClick={() => {
-                      const reason = prompt(t('cancelReason'));
-                      if (reason) void run(() => post(`/supplier-payments/${p.id}/cancel`, { reason }));
-                    }}
-                  >
-                    {t('cancelPayment')}
-                  </button>
+                  <ReasonButton kind="cancelPayment" label={t('cancelPayment')} className="text-red-700 underline" disabled={busy} onReason={(reason) => void run(() => post(`/supplier-payments/${p.id}/cancel`, { reason }))} />
                 )
               )}
             </li>

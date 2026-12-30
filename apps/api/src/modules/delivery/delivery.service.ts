@@ -2,7 +2,7 @@ import { ACTIONS, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, peopleWho, theOwner } from '../../core/notifications';
+import { notify, peopleWho, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { returnShippedOrder, shipOrder, todayIn } from '../stock/stock.service';
@@ -257,6 +257,13 @@ export async function deliverStop(trx: Trx, ctx: AuthContext, stopId: string, in
   await finishIfDone(trx, ctx, t.id);
 }
 
+const FAIL_REASONS = {
+  not_available: { en: 'the customer was not available', ar: 'العميل غير موجود' },
+  address_problem: { en: 'a problem with the address', ar: 'مشكلة في العنوان' },
+  refused: { en: 'the customer refused the order', ar: 'العميل رفض الاستلام' },
+  other: { en: 'another reason', ar: 'سبب آخر' },
+};
+
 // DEL-06: a failure needs a reason (C-21). The goods stay with the delivery person until they are back.
 export async function failStop(trx: Trx, ctx: AuthContext, stopId: string, input: { reason: 'not_available' | 'address_problem' | 'refused' | 'other'; note?: string | null }) {
   const { s, t } = await lockStop(trx, ctx, stopId);
@@ -271,7 +278,7 @@ export async function failStop(trx: Trx, ctx: AuthContext, stopId: string, input
   await notify(trx, ctx.wholesalerId, [...(await peopleWho(trx, 'trips.plan')), ...(await theOwner(trx))], {
     type: 'delivery_failed',
     title: { en: `Delivery of ${o.order_number} failed`, ar: `فشل توصيل الطلب ${o.order_number}` },
-    body: { en: input.note ?? input.reason, ar: input.note ?? input.reason },
+    body: await signed(trx, ctx.userId, input.note ? { en: input.note, ar: input.note } : FAIL_REASONS[input.reason]),
     entityType: 'order',
     entityId: o.id,
   });

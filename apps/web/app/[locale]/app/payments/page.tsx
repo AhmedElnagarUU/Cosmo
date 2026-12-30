@@ -7,6 +7,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
+import { ReasonButton } from '@/components/reason-button';
 
 interface Row {
   id: string;
@@ -83,23 +84,13 @@ export default function PaymentsPage() {
                 </Link>
               )}
             </div>
-            {p.rejectionReason && <p className="text-sm text-red-700">{p.rejectionReason}</p>}
+            {p.rejectionReason && <p className="text-sm text-red-700">{t('reasonIs', { reason: p.rejectionReason })}</p>}
             {p.status === 'waiting' && (
               <div className="flex gap-2">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => post(`/payments/${p.id}/confirm`))}>
                   ✓ {t('confirm')}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary text-red-700"
-                  disabled={busy}
-                  onClick={() => {
-                    const reason = prompt(t('rejectReason'));
-                    if (reason) void run(() => post(`/payments/${p.id}/reject`, { reason }));
-                  }}
-                >
-                  {t('reject')}
-                </button>
+                <ReasonButton kind="rejectPayment" label={t('reject')} className="btn btn-secondary text-red-700" disabled={busy} onReason={(reason) => void run(() => post(`/payments/${p.id}/reject`, { reason }))} />
               </div>
             )}
             {p.status !== 'waiting' && <Badge tone={p.status === 'confirmed' ? 'green' : 'red'}>{t(p.status as 'confirmed')}</Badge>}

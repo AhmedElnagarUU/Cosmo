@@ -190,7 +190,7 @@ This keeps every stock rule in one place, the stock module. Orders, preparation,
 | (customer) | Customers | Catalog, product, cart, orders, order answer, invoices, payments, returns, notifications |
 | (staff) | Employees | A home screen, then the screens of the person's boxes (C-64) |
 
-After login, each person sees the menu items of all their boxes (C-31). `lib/menu.ts` decides them. Someone with one box starts on its screen (BOX-02).
+After login, each person sees the menu items of all their boxes (C-31). `lib/menu.ts` decides them: at most eleven links, and the screens of one link are tabs at its top. Someone with one box starts on its screen (BOX-02).
 
 ### Rules for the frontend
 

@@ -2,7 +2,7 @@ import { fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, theOwner } from '../../core/notifications';
+import { notify, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import { todayIn } from '../stock/stock.service';
 
@@ -229,11 +229,12 @@ export async function decidePayment(trx: Trx, actor: Actor, id: string, decision
     important: !decision.confirm,
   });
   if (!decision.confirm) {
-    // The owner gets an alert with the reason (C-30)
+    // The owner gets an alert with the customer, the person, and the reason (C-30)
+    const customer = await trx.selectFrom('customers').select('business_name').where('id', '=', p.customer_id).executeTakeFirstOrThrow();
     await notify(trx, actor.wholesalerId, await theOwner(trx, actor.userId), {
       type: 'payment_rejected',
-      title: { en: `A payment of ${p.amount} was rejected`, ar: `تم رفض دفعة بقيمة ${p.amount}` },
-      body: { en: decision.reason, ar: decision.reason },
+      title: { en: `Payment of ${p.amount} EGP from ${customer.business_name} was rejected`, ar: `تم رفض دفعة ${p.amount} جنيه من ${customer.business_name}` },
+      body: await signed(trx, actor.userId, { en: decision.reason, ar: decision.reason }),
       entityType: 'payment',
       entityId: id,
     });

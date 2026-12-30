@@ -29,7 +29,8 @@ test('the first login asks for an own password, and a wrong password is refused'
   await expect(page.getByText(t.changePassword.mismatch)).toBeVisible();
   await page.getByLabel(t.changePassword.repeat).fill(PASSWORD);
   await page.getByRole('button', { name: t.changePassword.submit }).click();
-  await expect(page).toHaveURL(/\/ar\/app$/);
+  // With one box, the app opens on its screen (BOX-02)
+  await expect(page).toHaveURL(/\/ar\/app\/cart$/);
 
   // Log out, and the app is closed again
   await page.getByRole('button', { name: t.nav.openMenu }).click();

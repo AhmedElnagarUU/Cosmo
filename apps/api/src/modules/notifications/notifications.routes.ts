@@ -13,8 +13,9 @@ export function notificationRoutes(): Router {
     const { page, limit, offset } = pageOf(req);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const base = trx.selectFrom('notifications').where('recipient_user_id', '=', ctx.userId);
-      const items = await base.selectAll().orderBy('created_at', 'desc').limit(limit).offset(offset).execute();
-      const total = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+      const list = req.query.unread === '1' ? base.where('read_at', 'is', null) : base;
+      const items = await list.selectAll().orderBy('created_at', 'desc').limit(limit).offset(offset).execute();
+      const total = await list.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       const unread = await base.where('read_at', 'is', null).select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       return { items, total: Number(total.n), unread: Number(unread.n) };
     });

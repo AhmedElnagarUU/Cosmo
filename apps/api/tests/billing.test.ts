@@ -134,9 +134,11 @@ describe('credit, office payments, overdue (C-26, C-33, C-36, ACC-04 to ACC-08, 
     await driver.post(`/api/v1/trip-stops/${s.id}/deliver`, {}).expect(200);
     await driver.post(`/api/v1/trip-stops/${s.id}/payments`, { method: 'instapay', amount: '20.00', reference: 'IP-1' }).expect(201);
     const p = (await accountant.get('/api/v1/payments?status=waiting')).body.items[0];
+    // Without a reason nothing happens
+    for (const body of [{}, { reason: '' }, { reason: '   ' }]) await accountant.post(`/api/v1/payments/${p.id}/reject`, body).expect(400);
     await accountant.post(`/api/v1/payments/${p.id}/reject`, { reason: 'Transfer not found' }).expect(200);
     expect((await invoiceFor(o.id)).status).toBe('unpaid');
     const notes = (await w.owner.get('/api/v1/notifications')).body.items;
-    expect(notes[0]).toMatchObject({ type: 'payment_rejected', body: 'Transfer not found' });
+    expect(notes[0]).toMatchObject({ type: 'payment_rejected', title: expect.stringContaining('20.00'), body: expect.stringMatching(/^.+: Transfer not found$/) });
   });
 });

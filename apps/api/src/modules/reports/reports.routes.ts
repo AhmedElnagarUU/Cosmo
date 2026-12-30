@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
 import { can, fromPiasters, toPiasters } from '@cosmo/shared';
-import { allow, requireEmployee, requireOwner } from '../../core/permissions';
+import { allow, requireEmployee } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { pageOf } from '../../core/http';
@@ -13,6 +13,30 @@ async function n(trx: Trx, build: (t: Trx) => { executeTakeFirst: () => Promise<
 }
 
 const dateParam = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+// The number or name of what each line of the log is about
+async function namesOf(trx: Trx, rows: Array<{ entity_type: string; entity_id: string | null }>, en: boolean) {
+  const ids = (type: string) => [...new Set(rows.filter((r) => r.entity_type === type && r.entity_id).map((r) => r.entity_id!))];
+  const find = {
+    order: (x: string[]) => trx.selectFrom('orders').select(['id', 'order_number as label']).where('id', 'in', x).execute(),
+    trip: (x: string[]) => trx.selectFrom('trips').select(['id', 'trip_number as label']).where('id', 'in', x).execute(),
+    product: (x: string[]) => trx.selectFrom('products').select(['id', en ? 'name_en as label' : 'name_ar as label']).where('id', 'in', x).execute(),
+    customer: (x: string[]) => trx.selectFrom('customers').select(['id', 'business_name as label']).where('id', 'in', x).execute(),
+    employee: (x: string[]) => trx.selectFrom('employees').select(['id', 'name as label']).where('id', 'in', x).execute(),
+    supplier: (x: string[]) => trx.selectFrom('suppliers').select(['id', 'name as label']).where('id', 'in', x).execute(),
+    invoice: (x: string[]) => trx.selectFrom('invoices').select(['id', 'invoice_number as label']).where('id', 'in', x).execute(),
+    payment: (x: string[]) => trx.selectFrom('payments as p').innerJoin('customers as c', 'c.id', 'p.customer_id').select(['p.id', 'c.business_name as label']).where('p.id', 'in', x).execute(),
+    receipt: (x: string[]) => trx.selectFrom('receipts').select(['id', 'receipt_number as label']).where('id', 'in', x).execute(),
+    customer_return: (x: string[]) => trx.selectFrom('customer_returns').select(['id', 'return_number as label']).where('id', 'in', x).execute(),
+    supplier_return: (x: string[]) => trx.selectFrom('supplier_returns').select(['id', 'return_number as label']).where('id', 'in', x).execute(),
+  };
+  const names = new Map<string, string | null>();
+  for (const [type, load] of Object.entries(find)) {
+    const wanted = ids(type);
+    if (wanted.length) for (const row of await load(wanted)) names.set(row.id, row.label);
+  }
+  return names;
+}
 
 export function reportRoutes(): Router {
   const r = Router();
@@ -92,11 +116,12 @@ export function reportRoutes(): Router {
     res.json(out);
   });
 
-  // OWN-10: who did what and when (C-30)
-  r.get('/activity', requireOwner, async (req, res) => {
+  // OWN-10: who did what and when (C-30), for the owner and people with the "Activity log" box
+  r.get('/activity', allow('activity.view'), async (req, res) => {
     const ctx = auth(req);
     const { page, limit, offset } = pageOf(req);
-    const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => {
+    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      const zone = (await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow()).time_zone;
       let q = trx
         .selectFrom('activity_log as a')
         .leftJoin('employees as e', 'e.user_id', 'a.user_id')
@@ -107,16 +132,22 @@ export function reportRoutes(): Router {
       if (req.query.important === '1') q = q.where('a.is_important', '=', true);
       const from = dateParam(req.query.from);
       const to = dateParam(req.query.to);
-      if (from) q = q.where(sql`a.created_at::date`, '>=', from);
-      if (to) q = q.where(sql`a.created_at::date`, '<=', to);
-      return q.orderBy('a.created_at', 'desc').limit(limit).offset(offset).execute();
+      if (from) q = q.where(sql`(a.created_at at time zone ${zone})::date`, '>=', from);
+      if (to) q = q.where(sql`(a.created_at at time zone ${zone})::date`, '<=', to);
+      const rows = await q.orderBy('a.created_at', 'desc').orderBy('a.id').limit(limit).offset(offset).execute();
+      const people = await trx.selectFrom('employees').select(['user_id as userId', 'name']).orderBy('name').execute();
+      return { rows, people, about: await namesOf(trx, rows, req.lang === 'en') };
     });
     res.json({
-      items: rows.map((a) => ({
+      // Everyone who can be chosen in the filter
+      people: out.people,
+      items: out.rows.map((a) => ({
         id: a.id,
         action: a.action,
         entityType: a.entity_type,
         entityId: a.entity_id,
+        // Which order, product, or person it was about, as people know it
+        about: (a.entity_id && out.about.get(a.entity_id)) || null,
         reason: a.reason,
         details: a.details,
         important: a.is_important,

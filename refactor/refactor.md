@@ -47,12 +47,13 @@ A **box** is one part of the work, with its own screens, its own stories, and it
 | 8 | **Returns** (المرتجعات) | Start a return, check returned goods, take back goods from a failed delivery | The order and its batches | Stock manager |
 | 9 | **Money** (الحسابات) | Confirm payments, receive trip cash, record payments, refunds, and supplier payments | Invoices, balances, customers, orders, trips, cost price, supplier receipts | Accountant |
 | 10 | **Reports** (التقارير) | Read the five reports (C-85) | | New. Only the owner has it at first |
+| 11 | **Activity log** (سجل النشاط) | Read who did what and when, with every person's name | Everything that is in the log | New, added in phase 3. Only the owner has it at first |
 
-**Only the owner, never in a box:** employees and their boxes, settings, selling prices, offers, credit for a customer, turning a customer off, and the activity screen.
+**Only the owner, never in a box:** employees and their boxes, settings, selling prices, offers, credit for a customer, and turning a customer off.
 
 ### How the owner gives boxes
 
-The employee page has a name, a phone number, and ten cards. Each card has a picture, the box name, and one sentence, for example "Accepts and rejects orders". Tap to switch on.
+The employee page has a name, a phone number, and eleven cards. Each card has a picture, the box name, and one sentence, for example "Accepts and rejects orders". Tap to switch on.
 
 - **Quick start buttons** fill the cards: Sales, Warehouse, Delivery, Accountant. They only tick the cards. Nothing named "role" is saved.
 - **At the bottom:** "Ahmed will see: Orders, Preparation, Returns", in the same words as Ahmed's menu.
@@ -99,7 +100,7 @@ As an owner, I want to add a product with only its names and price, so that I ca
 
 **BOX-01 Give boxes to an employee.** As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
 
-- [x] I can switch each of the ten boxes on or off for a person
+- [x] I can switch each of the boxes on or off for a person
 - [x] A quick start button fills the boxes, and I can still change them
 - [x] I see what the person will see before I save
 - [x] An employee with no box cannot be saved
@@ -149,7 +150,7 @@ As an owner, I want to add a product with only its names and price, so that I ca
 | Plan a trip | Choose orders, choose a person, create | The same, but the person is already chosen if there is only one |
 | Deliver | Delivered, confirm, record payment, save: 4 taps | One button: **Delivered and paid in cash**. Other buttons for "other payment", "some items refused", and "not delivered" |
 | Check the money | Enter the cash for the trip, then also confirm each payment | Enter the cash once. If it matches, all cash payments of the trip are confirmed. If not, check them one by one. InstaPay and Vodafone Cash are still confirmed one by one |
-| Give a reason | A plain browser pop-up | A proper small window with common reasons to tap |
+| Give a reason (done in phase 3) | A plain browser pop-up | A proper small window with common reasons to tap |
 
 What does not change: every step is still recorded with who and when, picking still blocks expired batches (C-55), and a payment still counts only after someone with Money confirms it (C-27).
 
@@ -170,7 +171,7 @@ The owner sees 11 links, not 24. An employee sees only the links of their boxes.
 | Suppliers | Suppliers, Receipts, Supplier returns (as tabs) |
 | Customers | Customers, Password resets |
 | Money | Payments, Invoices, Balances (as tabs) |
-| Reports | Reports, Activity (owner only) |
+| Reports | Reports, Activity log (as tabs) |
 | My business | Employees, Settings |
 
 Notifications stay as the bell at the top. Extra fields is deleted.
@@ -261,7 +262,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 | **0. Agree** | You answer the questions below. The answers go into [Decisions](../docs/02-decisions.md) | No question is open |
 | **1. Delete and shorten** (done, waiting for you to try it) | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with two names and a price, the settings page has 3 lines, and that product can go from cart to paid |
 | **2. Boxes** (done, waiting for you to try it) | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
-| **3. Menu and screens** | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
+| **3. Menu and screens** (done, waiting for you to try it) | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
 | **4. Home pages** | HOME-01 and the pharmacy home | Every line opens a list with the same number |
 | **5. Daily work** | Section 5 | A normal order with 10 products is picked in 2 taps |
 | **6. Clean and try** | Story files by box, remove unused code and texts, and a trial with a real wholesaler's staff | A new employee completes one order without help |

@@ -145,8 +145,8 @@ const ACCESS: Record<string, string> = {
   'POST /returns/:id/left-over': 'money',
   'POST /returns/:id/refund': 'money',
 
-  'GET /dashboard': 'selling orders preparation delivery_planning my_deliveries stock suppliers returns money reports',
-  'GET /activity': 'owner',
+  'GET /dashboard': 'selling orders preparation delivery_planning my_deliveries stock suppliers returns money reports activity',
+  'GET /activity': 'activity',
   'GET /reports/sales': 'reports',
   'GET /reports/stock-value': 'stock reports',
   'GET /notifications': 'all',

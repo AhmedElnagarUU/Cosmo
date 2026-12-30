@@ -5,20 +5,13 @@ import { useTranslations } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { ApiError, get, post, type Me } from '@/lib/api';
 import { MeContext, may } from '@/lib/me-context';
-import { CUSTOMER_MENU, firstScreen, staffMenu } from '@/lib/menu';
+import { CUSTOMER_MENU, firstScreen, isInside, staffMenu } from '@/lib/menu';
 import { Loading } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { useCart } from '@/lib/cart';
 import { LanguageSwitch } from '@/components/language-switch';
+import { SectionTabs } from '@/components/section-tabs';
 import { BarLink, NavLink, Shell, barItem, navRow as row } from '@/components/shell';
-
-const GROUPS = [
-  ['', null],
-  ['sell', 'groupSell'],
-  ['stock', 'groupStock'],
-  ['money', 'groupMoney'],
-  ['manage', 'groupManage'],
-] as const;
 
 // Every screen after login. Loads who is logged in and shows the menu of their boxes (C-64).
 // Hidden menu items are only for comfort. The backend checks every request again.
@@ -57,23 +50,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     else setStarted(true);
   }, [me, started, start, router]);
 
-  // New notifications every 30 seconds (docs/technical/02-api-design.md)
-  useEffect(() => {
+  // The numbers on the bell and on "Orders": now, on every new screen, and every 30 seconds
+  // (docs/technical/02-api-design.md). "Orders" counts what waits to be accepted, for people who accept.
+  const reloadCounts = useCallback(() => {
     if (!me) return;
-    const check = () =>
-      get<{ unread: number }>('/notifications?limit=1')
-        .then((r) => setUnread(r.unread))
-        .catch(() => {});
-    // The number on "Orders" in the bottom bar, for people who accept orders
+    get<{ unread: number }>('/notifications?limit=1')
+      .then((r) => setUnread(r.unread))
+      .catch(() => {});
     if (may(me, 'orders.decide')) {
-      get<{ ordersToAccept?: number }>('/dashboard')
-        .then((d) => setToAccept(d.ordersToAccept ?? 0))
+      get<{ total: number }>('/orders?status=placed&limit=1')
+        .then((r) => setToAccept(r.total))
         .catch(() => {});
-    }
-    void check();
-    const id = setInterval(check, 30_000);
+    } else setToAccept(0);
+  }, [me]);
+  useEffect(() => {
+    reloadCounts();
+    const id = setInterval(reloadCounts, 30_000);
     return () => clearInterval(id);
-  }, [me, pathname]);
+  }, [reloadCounts, pathname]);
 
   useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
@@ -90,19 +84,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   if (!me || start !== '/app') return <Loading />;
 
   const customer = me.userType === 'customer';
-  const items = (customer ? CUSTOMER_MENU : staffMenu(me)).map((i) => ({ ...i, label: t(i.label), badge: i.href === '/app/notifications' ? unread : undefined }));
-  const isActive = (href: string) => (href === '/app' ? pathname === '/app' : pathname === href || pathname.startsWith(href + '/'));
-  const current = items.find((i) => i.href !== '/app' && isActive(i.href));
+  const badges: Record<string, number> = { '/app/orders': toAccept, ...(customer && { '/app/cart': cart.lines.length }) };
+  const items = (customer ? CUSTOMER_MENU : staffMenu(me)).map((i) => ({ ...i, label: t(i.label), badge: badges[i.href] }));
+  const current = items.find((i) => i.href !== '/app' && isInside(i, pathname));
+  const inNews = isInside({ tabs: [{ href: '/app/notifications' }] }, pathname);
+  const onTab = current?.tabs.some((x) => x.href === pathname);
 
   // The bottom bar on a phone: home, the screens this person uses most, and the rest under "More"
   const favorites = customer
     ? ['/app/catalog', '/app/cart', '/app/orders', '/app/profile']
     : [firstScreen(me), ...(me.isOwner ? [] : ['/app/my-trips', '/app/payments']), '/app/orders', '/app/delivery', '/app/products', '/app/customers', '/app/receipts', '/app/returns', '/app/reports'];
-  const bar = [...new Set(['/app', ...favorites])]
-    .map((href) => items.find((i) => i.href === href))
-    .filter((i) => i !== undefined)
-    .slice(0, customer ? 5 : 4);
-  const barBadge: Record<string, number> = { '/app/cart': cart.lines.length, '/app/orders': toAccept };
+  const bar = [...new Set(['/app', ...favorites].map((href) => items.find((i) => i.tabs.some((x) => x.href === href))))].filter((i) => i !== undefined).slice(0, customer ? 5 : 4);
 
   async function logout() {
     await post('/auth/logout').catch(() => {});
@@ -116,18 +108,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="flex flex-col gap-0.5">
-      {GROUPS.map(([group, title]) => {
-        const list = items.filter((i) => i.group === group);
-        if (!list.length) return null;
-        return (
-          <div key={group} className="flex flex-col gap-0.5">
-            {title && !customer && <div className="muted px-3 pt-4 pb-1 text-xs font-semibold">{t(title)}</div>}
-            {list.map((i) => (
-              <NavLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={isActive(i.href)} badge={i.badge} />
-            ))}
-          </div>
-        );
-      })}
+      {items.map((i) => (
+        <NavLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={i === current || (i.href === '/app' && pathname === '/app')} badge={i.badge} />
+      ))}
       <hr className="my-2 border-[var(--line)]" />
       <Link href="/change-password" className={row}>
         <Icon name="key" size={19} className="muted" />
@@ -150,17 +133,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     </Link>
   );
   return (
-    <MeContext.Provider value={{ me, reloadMe }}>
+    <MeContext.Provider value={{ me, reloadMe, reloadCounts }}>
       <Shell
         title={me.wholesaler.name}
         person={me.name}
         nav={nav}
-        crumb={current ? { label: current.label, href: pathname === current.href ? undefined : current.href } : { label: t('home') }}
+        crumb={current ? { label: current.label, href: onTab ? undefined : current.href } : { label: inNews ? t('notifications') : t('home') }}
         actions={bell}
         phoneTop={
           <>
             <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[var(--bg)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
-              {pathname === '/app' || pathname === firstScreen(me) ? (
+              {pathname === '/app' || (onTab && !customer) ? (
                 <button type="button" className="btn-icon" aria-label={t('openMenu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
                   <Icon name="menu" />
                 </button>
@@ -169,7 +152,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   <Icon name="chevron" />
                 </button>
               )}
-              <span className="truncate text-lg font-bold">{current?.label ?? me.wholesaler.name}</span>
+              <span className="truncate text-lg font-bold">{current?.label ?? (inNews ? t('notifications') : me.wholesaler.name)}</span>
               {bell}
             </header>
             {menuOpen && (
@@ -194,7 +177,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         phoneBar={
           <>
             {bar.map((i) => (
-              <BarLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={isActive(i.href)} badge={barBadge[i.href]} />
+              <BarLink key={i.href} href={i.href} icon={i.icon} label={i.label} active={i === current || (i.href === '/app' && pathname === '/app')} badge={i.badge} />
             ))}
             {!customer && (
               <button type="button" className={`${barItem} muted`} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
@@ -205,6 +188,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </>
         }
       >
+        {current && onTab && current.tabs.length > 1 && <SectionTabs label={current.label} tabs={current.tabs} pathname={pathname} />}
         {children}
       </Shell>
     </MeContext.Provider>

@@ -147,7 +147,10 @@
     "copy": "نسخ",
     "copied": "تم النسخ",
     "language": "English",
-    "error": "حدث خطأ ما"
+    "error": "حدث خطأ ما",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "now": "الآن"
   },
   "boxes": {
     "title": "ماذا يعمل؟",
@@ -180,7 +183,9 @@
     "cashWarning": "هذا الشخص يمكنه تأكيد النقدية التي استلمها بنفسه. هذا مسموح، لكن راجعه أحياناً.",
     "willSee": "سيرى {name}:",
     "willSeeNoName": "سيرى:",
-    "comma": "، "
+    "comma": "، ",
+    "activity": "سجل النشاط",
+    "activity_help": "يرى من فعل ماذا، بالاسم"
   },
   "days": {
     "0": "الأحد",
@@ -249,19 +254,18 @@
     "balances": "الأرصدة",
     "statement": "كشف حسابي",
     "returns": "المرتجعات",
-    "activity": "النشاط",
+    "activity": "سجل النشاط",
     "reports": "التقارير",
-    "groupSell": "البيع والتوصيل",
-    "groupStock": "المخزون",
-    "groupMoney": "الحسابات",
-    "groupManage": "الإدارة",
     "more": "المزيد",
     "openMenu": "فتح القائمة",
     "closeMenu": "إغلاق القائمة",
     "hideMenu": "إخفاء القائمة",
     "showMenu": "إظهار القائمة",
     "back": "رجوع",
-    "shortageList": "قائمة النواقص"
+    "shortageList": "قائمة النواقص",
+    "allTrips": "الرحلات",
+    "money": "الحسابات",
+    "myBusiness": "شركتي"
   },
   "open": {
     "openNow": "مفتوح الآن",
@@ -367,7 +371,11 @@
   "notifications": {
     "title": "الإشعارات",
     "none": "لا توجد إشعارات",
-    "markAll": "تحديد الكل كمقروء"
+    "markAll": "تحديد الكل كمقروء",
+    "all": "الكل",
+    "new": "جديد",
+    "noneNew": "لا جديد. قرأت كل شيء.",
+    "more": "عرض المزيد"
   },
   "profile": {
     "title": "حسابي",
@@ -528,7 +536,6 @@
     "paidOn": "التاريخ",
     "reference": "الرقم المرجعي",
     "cancelPayment": "إلغاء الدفعة",
-    "cancelReason": "لماذا تُلغى هذه الدفعة؟",
     "cancelled": "ملغاة",
     "switchOff": "إيقاف",
     "switchOn": "تشغيل",
@@ -720,9 +727,7 @@
     "accept": "قبول",
     "acceptWithChanges": "قبول مع تغييرات",
     "reject": "رفض",
-    "rejectReason": "لماذا يُرفض الطلب؟ سيرى العميل السبب.",
     "cancel": "إلغاء الطلب",
-    "cancelReason": "لماذا يُلغى الطلب؟ سيرى العميل السبب.",
     "confirmCancel": "إلغاء هذا الطلب؟",
     "answerTitle": "تم تغيير منتج ضروري لك",
     "acceptChange": "قبول التغيير",
@@ -859,9 +864,7 @@
     "cancelled": "ملغاة",
     "confirm": "تأكيد",
     "reject": "رفض",
-    "rejectReason": "لماذا تُرفض الدفعة؟",
     "cancelPayment": "إلغاء",
-    "cancelReason": "لماذا تُلغى هذه الدفعة؟",
     "collectedBy": "حصّلها {name}",
     "trip": "الرحلة",
     "statement": "كشف الحساب",
@@ -878,7 +881,8 @@
     "returns": "المرتجعات",
     "price": "السعر",
     "qty": "الكمية",
-    "rowRefund": "مبلغ مردود"
+    "rowRefund": "مبلغ مردود",
+    "reasonIs": "السبب: {reason}"
   },
   "returns": {
     "title": "المرتجعات",
@@ -943,13 +947,31 @@
     "money": "المال"
   },
   "activity": {
-    "title": "النشاط",
+    "title": "سجل النشاط",
     "important": "المهم فقط",
     "type": "النوع",
-    "all": "الكل",
+    "all": "كل الأنواع",
     "none": "لا يوجد شيء بعد",
     "system": "النظام",
-    "boxesChanged": "قبل: {before}. الآن: {after}"
+    "boxesChanged": "قبل: {before}. الآن: {after}",
+    "person": "الشخص",
+    "everyone": "كل الأشخاص",
+    "day": "اليوم",
+    "importantOne": "مهم",
+    "reason": "السبب: {reason}",
+    "more": "عرض المزيد",
+    "type_order": "الطلبات",
+    "type_trip": "الرحلات",
+    "type_payment": "المدفوعات",
+    "type_invoice": "الفواتير",
+    "type_customer_return": "المرتجعات",
+    "type_product": "المنتجات",
+    "type_supplier": "الموردون",
+    "type_receipt": "الاستلام",
+    "type_supplier_return": "مرتجعات الموردين",
+    "type_customer": "العملاء",
+    "type_employee": "الموظفون",
+    "type_settings": "الإعدادات"
   },
   "actions": {
     "wholesaler_stopped": "إيقاف الحساب من إدارة المنصة",
@@ -1231,5 +1253,26 @@
     "none": "لا توجد اقتراحات. املأ البيانات بالأسفل.",
     "clear": "إلغاء الاقتراح",
     "hint": "يملأ الاسمين فقط ويمكنك تعديلهما. صورتك الخاصة تُستخدم بدل الصورة المقترحة."
+  },
+  "reasons": {
+    "reason": "السبب",
+    "missing": "اكتب السبب، أو اختر واحداً من الأعلى.",
+    "rejectPayment": "لماذا ترفض هذه الدفعة؟",
+    "rejectPayment_help": "ستبقى الفاتورة غير مدفوعة، ويرى المالك السبب مع اسمك.",
+    "cancelPayment": "لماذا تلغي هذه الدفعة؟",
+    "cancelPayment_help": "يُحفظ السبب مع اسمك.",
+    "rejectOrder": "لماذا ترفض هذا الطلب؟",
+    "rejectOrder_help": "سيرى العميل السبب.",
+    "cancelOrder": "لماذا تلغي هذا الطلب؟",
+    "cancelOrder_help": "سيرى العميل السبب.",
+    "notArrived": "المبلغ لم يصل",
+    "wrongAmount": "المبلغ غير صحيح",
+    "wrongReference": "رقم التحويل غير صحيح",
+    "mistake": "سُجلت بالخطأ",
+    "twice": "مكرر",
+    "notAvailable": "المنتجات غير متوفرة",
+    "latePayment": "يوجد مبلغ سابق متأخر",
+    "farAway": "لا نوصل إلى هذه المنطقة",
+    "customerAsked": "العميل طلب ذلك"
   }
 }

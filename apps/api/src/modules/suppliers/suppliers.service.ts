@@ -3,7 +3,7 @@ import { comparableName, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
-import { notify, theOwner } from '../../core/notifications';
+import { notify, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import { sameMoney } from '../catalog/products.service';
 import { rememberNames } from '../matching/matching.service';
@@ -399,7 +399,7 @@ export async function createSupplierReturn(
   await notify(trx, actor.wholesalerId, owners, {
     type: 'supplier_return_confirmed',
     title: { en: `Goods returned to ${supplier.name}`, ar: `تم إرجاع بضاعة إلى ${supplier.name}` },
-    body: { en: `${number} · ${total} EGP`, ar: `${number} · ${total} جنيه` },
+    body: await signed(trx, actor.userId, { en: `${number} · ${total} EGP`, ar: `${number} · ${total} جنيه` }),
     entityType: 'supplier_return',
     entityId: r.id,
   });

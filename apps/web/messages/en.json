@@ -147,7 +147,10 @@
     "copy": "Copy",
     "copied": "Copied",
     "language": "العربية",
-    "error": "Something went wrong"
+    "error": "Something went wrong",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "now": "Now"
   },
   "boxes": {
     "title": "What can they do?",
@@ -180,7 +183,9 @@
     "cashWarning": "This person can confirm cash that they collected themselves. That is allowed, but check it sometimes.",
     "willSee": "{name} will see:",
     "willSeeNoName": "They will see:",
-    "comma": ", "
+    "comma": ", ",
+    "activity": "Activity log",
+    "activity_help": "Reads who did what, with their name"
   },
   "days": {
     "0": "Sunday",
@@ -249,19 +254,18 @@
     "balances": "Balances",
     "statement": "My statement",
     "returns": "Returns",
-    "activity": "Activity",
+    "activity": "Activity log",
     "reports": "Reports",
-    "groupSell": "Sales and delivery",
-    "groupStock": "Stock",
-    "groupMoney": "Money",
-    "groupManage": "Management",
     "more": "More",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "hideMenu": "Hide menu",
     "showMenu": "Show menu",
     "back": "Back",
-    "shortageList": "Shortage list"
+    "shortageList": "Shortage list",
+    "allTrips": "Trips",
+    "money": "Money",
+    "myBusiness": "My business"
   },
   "open": {
     "openNow": "Open now",
@@ -367,7 +371,11 @@
   "notifications": {
     "title": "Notifications",
     "none": "No notifications",
-    "markAll": "Mark all as read"
+    "markAll": "Mark all as read",
+    "all": "All",
+    "new": "New",
+    "noneNew": "Nothing new. You have read everything.",
+    "more": "Show more"
   },
   "profile": {
     "title": "My account",
@@ -528,7 +536,6 @@
     "paidOn": "Date",
     "reference": "Reference number",
     "cancelPayment": "Cancel payment",
-    "cancelReason": "Why is this payment cancelled?",
     "cancelled": "Cancelled",
     "switchOff": "Switch off",
     "switchOn": "Switch on",
@@ -720,9 +727,7 @@
     "accept": "Accept",
     "acceptWithChanges": "Accept with changes",
     "reject": "Reject",
-    "rejectReason": "Why is the order rejected? The customer will see this.",
     "cancel": "Cancel order",
-    "cancelReason": "Why is the order cancelled? The customer will see this.",
     "confirmCancel": "Cancel this order?",
     "answerTitle": "A product you must have was changed",
     "acceptChange": "Accept the change",
@@ -859,9 +864,7 @@
     "cancelled": "Cancelled",
     "confirm": "Confirm",
     "reject": "Reject",
-    "rejectReason": "Why is the payment rejected?",
     "cancelPayment": "Cancel",
-    "cancelReason": "Why is this payment cancelled?",
     "collectedBy": "Collected by {name}",
     "trip": "Trip",
     "statement": "Statement",
@@ -878,7 +881,8 @@
     "returns": "Returns",
     "price": "Price",
     "qty": "Qty",
-    "rowRefund": "Money paid back"
+    "rowRefund": "Money paid back",
+    "reasonIs": "Reason: {reason}"
   },
   "returns": {
     "title": "Returns",
@@ -943,13 +947,31 @@
     "money": "Money"
   },
   "activity": {
-    "title": "Activity",
+    "title": "Activity log",
     "important": "Important only",
     "type": "Type",
-    "all": "All",
+    "all": "Everything",
     "none": "Nothing yet",
     "system": "System",
-    "boxesChanged": "Before: {before}. Now: {after}"
+    "boxesChanged": "Before: {before}. Now: {after}",
+    "person": "Person",
+    "everyone": "Everyone",
+    "day": "Day",
+    "importantOne": "Important",
+    "reason": "Reason: {reason}",
+    "more": "Show more",
+    "type_order": "Orders",
+    "type_trip": "Trips",
+    "type_payment": "Payments",
+    "type_invoice": "Invoices",
+    "type_customer_return": "Returns",
+    "type_product": "Products",
+    "type_supplier": "Suppliers",
+    "type_receipt": "Receiving",
+    "type_supplier_return": "Supplier returns",
+    "type_customer": "Customers",
+    "type_employee": "Employees",
+    "type_settings": "Settings"
   },
   "actions": {
     "wholesaler_stopped": "Account stopped by the platform",
@@ -1231,5 +1253,26 @@
     "none": "No suggestions found. Fill the form below.",
     "clear": "Clear suggestion",
     "hint": "It fills the two names only. You can change them. Your own photo is used instead of the suggested one."
+  },
+  "reasons": {
+    "reason": "Reason",
+    "missing": "Write the reason, or tap one above.",
+    "rejectPayment": "Why do you reject this payment?",
+    "rejectPayment_help": "The invoice stays unpaid. The owner sees the reason with your name.",
+    "cancelPayment": "Why do you cancel this payment?",
+    "cancelPayment_help": "The reason is saved with your name.",
+    "rejectOrder": "Why do you reject this order?",
+    "rejectOrder_help": "The customer sees the reason.",
+    "cancelOrder": "Why do you cancel this order?",
+    "cancelOrder_help": "The customer sees the reason.",
+    "notArrived": "The money did not arrive",
+    "wrongAmount": "The amount is wrong",
+    "wrongReference": "The transfer number is wrong",
+    "mistake": "Recorded by mistake",
+    "twice": "Entered twice",
+    "notAvailable": "Products are not available",
+    "latePayment": "An old payment is late",
+    "farAway": "We do not deliver to this area",
+    "customerAsked": "The customer asked for it"
   }
 }
