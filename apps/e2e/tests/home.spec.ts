@@ -59,6 +59,13 @@ test('a chosen list stays in the address, so "back" returns to it', async ({ bro
   await expect(page.getByRole('button', { name: orders.tabAll, exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('on a phone, the chosen list is inside the screen', async ({ browser, busy }) => {
+  const { page, problems } = await loggedIn(browser, busy, 'owner', { viewport: { width: 360, height: 740 } });
+  await page.goto('/ar/app/orders?tab=all');
+  await expect(page.getByRole('button', { name: texts.ar.orders.tabAll, exact: true })).toBeInViewport({ ratio: 1 });
+  expect(problems).toEqual([]);
+});
+
 test('a pharmacy sees where its order is, and what it owes (CUS-18)', async ({ browser, world }) => {
   const { page, problems } = await loggedIn(browser, world, 'customer');
   const main = page.getByRole('main');

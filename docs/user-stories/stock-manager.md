@@ -84,7 +84,7 @@ As a stock manager, I want to open an order and see what to pick, so that I can 
 - I see each product, its quantity, and the recommended batches, already filled in (C-14, C-110).
 - A product stored in the fridge shows a "keep cold" mark (C-68).
 - Opening the order marks it as Preparing automatically.
-- While I prepare it, no other stock manager can open it (C-77).
+- While I prepare it, no other stock manager can open it. They see my name on the order (C-77).
 - The customer can no longer cancel the order (C-57).
 
 ### STK-08 Choose the batch
@@ -121,12 +121,19 @@ As a stock manager, I want to confirm that the order is packed, so that it can b
 - If one product is not right, nothing is saved, and I see which one.
 - The delivery manager now sees the order (C-28).
 
-### STK-21 Tell the owner about a problem
-As a stock manager, I want to report a problem in an order, so that the owner can help me at once.
+### STK-21 Tell the manager about a problem
+As a stock manager, I want to report a problem in an order, so that the manager can help me at once.
 
 - "There is a problem" is on the preparation page. I tap a common reason or write my own (C-111).
-- The owner gets an alert with my name. I can still finish the order.
-- When the owner solves it, I get a message.
+- The manager gets an alert with my name. I can still finish the order.
+- When it is solved, I get a message.
+
+### STK-22 Solve a problem in an order
+As a manager with the "Orders" box, I want to see the problems my colleagues report, so that I can help quickly.
+
+- "Solve a problem" is the first line of my home page, and it opens these orders (C-111). The owner has it too.
+- The order shows the reason, who reported it, and when.
+- I tap "Solved". The mark goes away from the lists, and the person gets a message. Both steps stay in the activity log with our names.
 
 ## After delivery
 

@@ -2,10 +2,10 @@ import type { Trx } from '../../core/db';
 import type { AuthContext } from '../../core/context';
 import { errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
-import { notify, signed, theOwner } from '../../core/notifications';
+import { notify, peopleWho, signed, theOwner } from '../../core/notifications';
 import { lockPreparing } from './preparation.service';
 
-// C-111: a problem is a message to the owner. It does not stop the order.
+// C-111: a problem is a message to the managers, the people with "Orders". It does not stop the order.
 
 export async function problemsOf(trx: Trx, orderId: string) {
   const rows = await trx
@@ -19,7 +19,7 @@ export async function problemsOf(trx: Trx, orderId: string) {
   return rows.map((p) => ({ id: p.id, reason: p.reason, by: p.reported_by, at: p.reported_at, solvedBy: p.solved_by, solvedAt: p.solved_at }));
 }
 
-// Orders with a problem that the owner did not solve yet. In a cancelled order there is nothing left to solve.
+// Orders with a problem that is not solved yet. In a cancelled order there is nothing left to solve.
 export const withOpenProblem = (trx: Trx) =>
   trx
     .selectFrom('order_problems as p')
@@ -39,7 +39,9 @@ export async function reportProblem(trx: Trx, ctx: AuthContext, orderId: string,
     .executeTakeFirst();
   if (!added) return;
   await logActivity(trx, ctx, { action: 'order_problem_reported', entityType: 'order', entityId: orderId, reason, details: { number: o.order_number }, important: true });
-  await notify(trx, ctx.wholesalerId, await theOwner(trx, ctx.userId), {
+  // Without another manager, the owner is the manager
+  const managers = await peopleWho(trx, 'orders.decide', ctx.userId);
+  await notify(trx, ctx.wholesalerId, managers.length ? managers : await theOwner(trx, ctx.userId), {
     type: 'order_problem',
     title: { en: `There is a problem in order ${o.order_number}`, ar: `توجد مشكلة في الطلب ${o.order_number}` },
     body: await signed(trx, ctx.userId, { en: reason, ar: reason }),
@@ -48,7 +50,7 @@ export async function reportProblem(trx: Trx, ctx: AuthContext, orderId: string,
   });
 }
 
-// OWN-17: the owner says that it is solved, and the person who reported it is told
+// STK-22: a manager says that it is solved, and the person who reported it is told
 export async function solveProblem(trx: Trx, ctx: AuthContext, orderId: string, problemId: string) {
   const p = await trx.selectFrom('order_problems').selectAll().where('id', '=', problemId).where('order_id', '=', orderId).forUpdate().executeTakeFirst();
   if (!p) throw errors.notFound();

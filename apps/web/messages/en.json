@@ -804,7 +804,10 @@
     "notFull": "{n, plural, one {One product is} other {# products are}} not right yet. Look for the red border.",
     "ticked": "{n} of {all}",
     "problem": "There is a problem",
-    "sendToOwner": "Send to the owner"
+    "sendToManager": "Send to the manager",
+    "someoneElse": "{name} is preparing this order",
+    "takeOver": "Prepare it myself",
+    "takeOverSure": "Take this order from {name}?"
   },
   "delivery": {
     "title": "Delivery",
@@ -1286,7 +1289,7 @@
     "farAway": "We do not deliver to this area",
     "customerAsked": "The customer asked for it",
     "orderProblem": "What is the problem?",
-    "orderProblem_help": "The owner gets an alert with your name. You can still finish the order.",
+    "orderProblem_help": "The manager gets an alert with your name. You can still finish the order.",
     "damaged": "A product is damaged",
     "notFound": "A product cannot be found",
     "strangeOrder": "The price or quantity looks wrong"

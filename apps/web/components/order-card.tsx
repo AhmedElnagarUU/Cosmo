@@ -49,7 +49,7 @@ function OrderLine({ order: o, staff }: { order: OrderRow; staff: boolean }) {
     <Link href={`/app/orders/${o.id}`} className={`row max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)] max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-2 ${COLUMNS}`}>
       <div className="min-w-0">
         <div className="font-semibold">{staff ? o.customerName : <bdi dir="ltr">{o.orderNumber}</bdi>}</div>
-        <div className="muted text-sm">
+        <div className="muted text-sm [&_bdi]:whitespace-nowrap">
           <Meta items={[staff && o.orderNumber, t('lines', { n: o.lines })]} />
         </div>
       </div>

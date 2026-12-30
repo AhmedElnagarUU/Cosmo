@@ -3,13 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { Badge } from './ui';
 
-const tones: Record<string, 'gray' | 'green' | 'red' | 'accent'> = {
+// Peach waits for an answer, blue is on its way, green is finished, red went wrong
+const tones: Record<string, 'gray' | 'green' | 'red' | 'accent' | 'blue'> = {
   placed: 'accent',
   waiting_for_customer: 'accent',
-  accepted: 'green',
-  preparing: 'green',
-  ready: 'green',
-  out_for_delivery: 'green',
+  accepted: 'blue',
+  preparing: 'blue',
+  ready: 'blue',
+  out_for_delivery: 'blue',
   delivered: 'green',
   rejected: 'red',
   cancelled: 'red',

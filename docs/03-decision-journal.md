@@ -337,9 +337,9 @@ timeline
 ### J-36 · A problem is a message, not a stop
 *2026-12-30 · adds C-111*
 
-- **Context:** The person in the warehouse sees a problem that only the owner can answer, and had no way to say it in the app. Other systems (Microsoft Dynamics 365, NetSuite, SAP) save such problems with a reason in a list for managers.
-- **Decision:** The owner gets an alert and a line on the home page. The order can still be finished.
-- **Trade-off:** An order can leave the warehouse before the owner reads the message. Stopping it would make every order wait when the owner is busy.
+- **Context:** The person in the warehouse sees a problem that someone else must answer, and had no way to say it in the app. Other systems (Microsoft Dynamics 365, NetSuite, SAP) save such problems with a reason in a list for managers.
+- **Decision:** The people with "Orders" get an alert and a line on the home page. The owner gets the alert only when there is no other manager, and always has the line. The order can still be finished.
+- **Trade-off:** An order can leave the warehouse before the manager reads the message. Stopping it would make every order wait when the manager is busy.
 
 ## How to add an entry
 

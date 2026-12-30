@@ -174,11 +174,14 @@ describe('there is a problem (C-111)', () => {
   const alerts = async (who: Client, id: string) =>
     ((await who.get('/api/v1/notifications?limit=100').expect(200)).body.items as Array<{ type: string; entityId: string; body: string }>).filter((n) => n.entityId === id && n.type.startsWith('order_problem'));
 
-  it('alerts the owner once, and the order continues', async () => {
+  it('alerts the manager once, not the owner, and the order continues', async () => {
     const o = await start();
     await report(o.id, '  ').expect(400);
     for (let i = 0; i < 2; i++) await report(o.id, 'Damaged').expect(200);
-    const [alert, ...more] = await alerts(w.owner, o.id);
+    const [alert, ...more] = await alerts(accepts, o.id);
+    // The manager does this work now. The owner still has it on the home page.
+    expect(await alerts(w.owner, o.id)).toEqual([]);
+    expect((await w.owner.get('/api/v1/dashboard').expect(200)).body.todo[0].key).toBe('orderProblems');
     expect(more).toEqual([]);
     expect(alert!.body).toMatch(/: Damaged$/);
 
@@ -191,18 +194,29 @@ describe('there is a problem (C-111)', () => {
     expect(row).not.toHaveProperty('hasProblem');
   });
 
-  it('only the owner solves it, and the person who asked is told', async () => {
+  it('a manager solves it, the person who asked is told, and the log has both names', async () => {
     const o = await start();
     const problemId = (await report(o.id, 'Not found').expect(200)).body.problems[0].id;
     const solve = (who: Client, id = o.id) => who.post(`/api/v1/orders/${id}/problems/solve`, { problemId });
-    await solve(w.as.stock_manager).expect(403);
-    await solve(w.owner, (await start()).id).expect(404);
-    for (let i = 0; i < 2; i++) expect((await solve(w.owner).expect(200)).body.problems[0].solvedAt).not.toBeNull();
+    await solve(w.as.sales).expect(403);
+    await solve(accepts, (await start()).id).expect(404);
+    for (let i = 0; i < 2; i++) expect((await solve(accepts).expect(200)).body.problems[0].solvedAt).not.toBeNull();
     expect((await alerts(w.as.stock_manager, o.id)).map((n) => n.type)).toEqual(['order_problem_solved']);
-    const log = (await w.owner.get('/api/v1/activity?type=order&limit=100').expect(200)).body.items as Array<{ action: string; entityId: string }>;
-    expect(log.filter((x) => x.entityId === o.id && x.action.startsWith('order_problem')).map((x) => x.action).sort()).toEqual(['order_problem_reported', 'order_problem_solved']);
+    const log = (await w.owner.get('/api/v1/activity?type=order&limit=100').expect(200)).body.items as Array<{ action: string; entityId: string; by: string }>;
+    const mine = log.filter((x) => x.entityId === o.id && x.action.startsWith('order_problem'));
+    expect(mine.map((x) => x.action).sort()).toEqual(['order_problem_reported', 'order_problem_solved']);
+    expect(mine.find((x) => x.action === 'order_problem_solved')!.by).toBe('Accepts');
     // The same problem again is a new one
     expect((await report(o.id, 'Not found').expect(200)).body.problems).toHaveLength(2);
+  });
+
+  it('without another manager, the owner gets it', async () => {
+    const small = await newWorld(ownerDb, app);
+    const o = await steps(small).order(await small.product('Small'), 1);
+    // The only person with "Orders" is the one who reports
+    await small.as.stock_manager.post(`/api/v1/orders/${o.id}/accept`, { prepare: true }).expect(200);
+    await report(o.id, 'Damaged', small.as.stock_manager).expect(200);
+    expect(await alerts(small.owner, o.id)).toHaveLength(1);
   });
 
   it('only the person who prepares the order can report', async () => {

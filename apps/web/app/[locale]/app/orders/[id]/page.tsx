@@ -42,6 +42,7 @@ interface Order {
   placedAt: string;
   reportedToOwner?: boolean;
   problems?: Problem[];
+  preparing?: { name: string | null; me: boolean } | null;
   lines: Line[];
   history: Array<{ from: string | null; to: string; by: string | null; reason: string | null; at: string }>;
 }
@@ -84,6 +85,18 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     }
   }
 
+  async function takeOver() {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await post(`/orders/${id}/release-preparing`);
+      router.push(`/app/orders/${id}/prepare`);
+    } catch (e) {
+      setActionError(e);
+      setBusy(false);
+    }
+  }
+
   async function solve(problemId: string) {
     setBusy(true);
     setActionError(null);
@@ -101,7 +114,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   if (!data) return <Loading />;
   const o = data;
   const customerCanCancel = !staff && ['placed', 'accepted'].includes(o.status);
-  const staffCanCancel = canDecide && ['placed', 'waiting_for_customer', 'accepted', 'preparing', 'ready'].includes(o.status);
+  // A new order is rejected, not cancelled: two buttons for the same thing are one too many
+  const staffCanCancel = canDecide && ['waiting_for_customer', 'accepted', 'preparing', 'ready'].includes(o.status);
 
   return (
     <div className="space-y-4">
@@ -119,7 +133,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       <OrderProblems
         problems={o.problems ?? []}
         busy={busy}
-        onSolve={me.isOwner && !['cancelled', 'rejected'].includes(o.status) ? (problemId) => void solve(problemId) : undefined}
+        onSolve={canDecide && !['cancelled', 'rejected'].includes(o.status) ? (problemId) => void solve(problemId) : undefined}
       />
 
       {/* C-39: the customer answers a change to a must-have product */}
@@ -237,14 +251,14 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
       {/* STK-04, STK-05, STK-18 */}
       {canDecide && o.status === 'placed' && (
-        <Card className="flex flex-wrap gap-2">
+        <Card className="grid grid-cols-2 gap-2">
           {editing ? (
             <>
               <form id="changes" className="hidden" onSubmit={(e) => e.preventDefault()} />
               <button
                 type="button"
                 form="changes"
-                className="btn btn-primary"
+                className="btn btn-primary col-span-2"
                 disabled={busy}
                 onClick={(e) =>
                   isFilled(e) &&
@@ -257,13 +271,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               >
                 {t('acceptWithChanges')}
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>
-                ✕
+              <button type="button" className="btn btn-secondary col-span-2" onClick={() => setEditing(null)}>
+                {tApp('back')}
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('accept', { changes: [], prepare: acceptAndPrepare })}>
+              <button type="button" className="btn btn-primary col-span-2 text-lg" disabled={busy} onClick={() => act('accept', { changes: [], prepare: acceptAndPrepare })}>
                 {acceptAndPrepare ? t('acceptAndPrepare') : t('accept')}
               </button>
               <button
@@ -279,7 +293,18 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         </Card>
       )}
 
-      {may(me, 'orders.prepare') && (o.status === 'accepted' || o.status === 'preparing') && (
+      {/* C-77: someone else has it. The owner can take it over, for example when that person went home. */}
+      {o.preparing && !o.preparing.me && (
+        <Card className="space-y-3">
+          <p className="font-semibold">{tPrep('someoneElse', { name: o.preparing.name ?? '' })}</p>
+          {me.isOwner && (
+            <button type="button" className="btn btn-secondary w-full" disabled={busy} onClick={() => confirm(tPrep('takeOverSure', { name: o.preparing!.name ?? '' })) && void takeOver()}>
+              {tPrep('takeOver')}
+            </button>
+          )}
+        </Card>
+      )}
+      {may(me, 'orders.prepare') && (o.status === 'accepted' || (o.status === 'preparing' && (!o.preparing || o.preparing.me))) && (
         <Link href={`/app/orders/${o.id}/prepare`} className="btn btn-primary w-full">
           {o.status === 'accepted' ? tPrep('start') : tPrep('continue')}
         </Link>

@@ -58,11 +58,8 @@ export function reportRoutes(): Router {
       const batches = () => trx.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n'));
       const unpaid = () => trx.selectFrom('invoices').where('status', 'in', ['unpaid', 'partially_paid']);
 
-      // Problems. First what someone asks the owner to solve (C-111).
-      if (ctx.isOwner) {
-        const count = await n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('id', 'in', withOpenProblem(trx)));
-        if (count) todo.push({ key: 'orderProblems', count });
-      }
+      // Problems. First what someone asks a manager to solve (C-111).
+      await line('orderProblems', 'orders.decide', () => n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('id', 'in', withOpenProblem(trx))));
       await line('lateOrders', 'orders.follow', () =>
         n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', LATE_STATUSES).where('reported_to_owner', '=', true)),
       );

@@ -70,7 +70,7 @@ export function orderRoutes(): Router {
       if (statuses.length) q = q.where('o.status', 'in', statuses as never[]);
       // Waiting too long, only for employees (C-35, C-39)
       if (req.query.late === '1' && ctx.userType === 'employee') q = q.where('o.status', 'in', LATE_STATUSES).where('o.reported_to_owner', '=', true);
-      // With a problem that the owner did not solve yet (C-111)
+      // With a problem that is not solved yet (C-111)
       if (req.query.problem === '1' && ctx.userType === 'employee') q = q.where('o.id', 'in', withOpenProblem(trx));
       const oldestFirst = req.query.sort === 'oldest';
       const items = await q

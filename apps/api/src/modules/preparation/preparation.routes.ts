@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { confirmPreparationSchema, picksSchema, problemSchema, reduceSchema, solveProblemSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { allow, requireOwner } from '../../core/permissions';
+import { allow } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { param } from '../../core/http';
@@ -76,7 +76,7 @@ export function preparationRoutes(): Router {
     }));
   });
 
-  r.post('/orders/:id/problems/solve', requireOwner, async (req, res) => {
+  r.post('/orders/:id/problems/solve', allow('orders.decide'), async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
     const input = validate(solveProblemSchema, req.body);

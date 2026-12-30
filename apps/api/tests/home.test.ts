@@ -5,8 +5,8 @@ import { firstLogin, setup, uniquePhone, type Client } from './helpers';
 import { newWorld, steps, type World } from './world';
 
 // HOME-01: every line of "Do this now" opens a list with exactly that number of items
-const LISTS: Record<string, { needs: Action | 'owner'; path: string; pick?: (body: any) => unknown[] }> = {
-  orderProblems: { needs: 'owner', path: '/orders?problem=1&limit=100' },
+const LISTS: Record<string, { needs: Action; path: string; pick?: (body: any) => unknown[] }> = {
+  orderProblems: { needs: 'orders.decide', path: '/orders?problem=1&limit=100' },
   lateOrders: { needs: 'orders.follow', path: '/orders?late=1&limit=100' },
   failedDeliveries: { needs: 'goodsBack.list', path: '/trip-stops/goods-to-return' },
   overdueInvoices: { needs: 'money.manage', path: '/invoices?overdue=1&limit=100' },
@@ -115,7 +115,7 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
   it('each box adds only its own lines, and only the owner sees amounts', async () => {
     for (const box of BOXES) {
       const h = await home(people[box]!);
-      const mine = KEYS.filter((k) => k !== 'driveTrips' && ((ACTIONS as Record<string, readonly Box[]>)[LISTS[k]!.needs] ?? []).includes(box));
+      const mine = KEYS.filter((k) => k !== 'driveTrips' && (ACTIONS[LISTS[k]!.needs] as readonly Box[]).includes(box));
       expect(h.todo.map((l) => l.key), box).toEqual(mine);
       expect(h.today, box).toBeUndefined();
     }

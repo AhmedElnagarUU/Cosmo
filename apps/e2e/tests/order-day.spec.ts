@@ -114,11 +114,12 @@ test('a different batch, and less found, change only their own product', async (
   expect(problems).toEqual([]);
 });
 
-test('ticks help the person, and a problem reaches the owner', async ({ browser, world }) => {
+test('ticks help the person, and a problem reaches the manager', async ({ browser, world }) => {
   const products = [await world.product('Tick one', { batches: true }), await world.product('Tick two', { batches: true })];
   const order = (await world.as.customer.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: products.map((productId) => ({ productId, quantity: 1 })) }).expect(201)).body;
-  await world.as.stock_manager.post(`/api/v1/orders/${order.id}/accept`, { prepare: true }).expect(200);
-  const { page, problems } = await loggedIn(browser, world, 'stock_manager');
+  await world.as.stock_manager.post(`/api/v1/orders/${order.id}/accept`).expect(200);
+  // This person only prepares, so someone else solves the problem
+  const { page, problems } = await loggedIn(browser, world, await employee(world, 'Prepares', ['preparation']));
   const { prepare, orders, reasons } = texts.en;
   await page.goto(`/en/app/orders/${order.id}/prepare`);
   await page.getByRole('checkbox', { name: 'Tick one' }).check();
@@ -128,7 +129,7 @@ test('ticks help the person, and a problem reaches the owner', async ({ browser,
 
   await page.getByRole('button', { name: prepare.problem }).click();
   await page.getByRole('button', { name: reasons.damaged }).click();
-  await page.getByRole('dialog').getByRole('button', { name: prepare.sendToOwner }).click();
+  await page.getByRole('dialog').getByRole('button', { name: prepare.sendToManager }).click();
   await expect(page.getByRole('main').getByText(reasons.damaged)).toBeVisible();
 
   // The owner finds it on the home page. Meanwhile the order is finished, without the second tick.
@@ -142,6 +143,22 @@ test('ticks help the person, and a problem reaches the owner', async ({ browser,
   await owner.page.getByRole('button', { name: orders.solve }).click();
   await expect(owner.page.getByText(orders.problemSolved)).toBeVisible();
   expect([...problems, ...owner.problems]).toEqual([]);
+});
+
+test('an order that someone else prepares says who, and the owner can take it over', async ({ browser, world }) => {
+  const order = await steps(world).order(await world.product('Taken', { batches: true }), 1);
+  await world.as.stock_manager.post(`/api/v1/orders/${order.id}/accept`, { prepare: true }).expect(200);
+  const { page, problems } = await loggedIn(browser, world, 'owner');
+  const { prepare } = texts.en;
+  await page.goto(`/en/app/orders/${order.id}`);
+  await expect(page.getByText(/is preparing this order/)).toBeVisible();
+  await expect(page.getByRole('link', { name: prepare.continue })).toBeHidden();
+  page.on('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: prepare.takeOver }).click();
+  await page.getByRole('button', { name: prepare.confirm }).click();
+  await expect(page).toHaveURL(new RegExp(`/orders/${order.id}$`));
+  expect((await world.as.owner.get(`/api/v1/orders/${order.id}`)).body.status).toBe('ready');
+  expect(problems).toEqual([]);
 });
 
 test('someone who only accepts orders sees "Accept", and the order waits for the warehouse', async ({ browser, world }) => {

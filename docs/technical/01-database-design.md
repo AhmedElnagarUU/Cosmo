@@ -689,7 +689,7 @@ A small job runs every few minutes. It counts working hours since `waiting_since
 
 **order_status_history** — Every status change, who did it, and the reason. A rejection or cancellation reason is saved here, and the customer sees it (C-24).
 
-**order_problems** — What the person who prepares an order told the owner (C-111). `solved_at` is empty while it is open. The same reason can be open only once for one order
+**order_problems** — What the person who prepares an order told the manager (C-111). `solved_at` is empty while it is open. The same reason can be open only once for one order
 
 **picks** — Which batch was really taken for each line (C-14). One line can be filled from several batches. `recommended_batch_id` keeps what the system suggested, so a changed choice is visible. This table answers the recall question: which pharmacies received batch X?
 

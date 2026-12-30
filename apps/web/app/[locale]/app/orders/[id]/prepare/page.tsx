@@ -290,7 +290,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
           <ReasonButton
             kind="orderProblem"
             label={`⚠ ${t('problem')}`}
-            send={t('sendToOwner')}
+            send={t('sendToManager')}
             className="btn btn-secondary w-full text-red-700"
             disabled={busy}
             onReason={(reason) =>

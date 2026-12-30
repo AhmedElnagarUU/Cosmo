@@ -13,7 +13,7 @@ export interface Problem {
   solvedAt: string | null;
 }
 
-// What the warehouse told the owner about an order (C-111). Only the owner gets the button "Solved".
+// What the warehouse told the manager about an order (C-111). Only people with "Orders" get the button "Solved".
 export function OrderProblems({ problems, busy, onSolve }: { problems: Problem[]; busy?: boolean; onSolve?: (id: string) => void }) {
   const t = useTranslations('orders');
   const fmt = useDateFormat();

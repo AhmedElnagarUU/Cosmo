@@ -218,8 +218,9 @@ export async function loadOrder(trx: Trx, id: string, viewer: AuthContext) {
     .selectFrom('orders as o')
     .innerJoin('customers as c', 'c.id', 'o.customer_id')
     .leftJoin('employees as e', 'e.user_id', 'o.placed_by')
+    .leftJoin('employees as k', 'k.user_id', 'o.preparing_by')
     .selectAll('o')
-    .select(['c.business_name', 'c.phone as customer_phone', 'c.address as customer_address', 'c.user_id as customer_user_id', 'e.name as placed_by_name'])
+    .select(['c.business_name', 'c.phone as customer_phone', 'c.address as customer_address', 'c.user_id as customer_user_id', 'e.name as placed_by_name', 'k.name as preparing_by_name'])
     .where('o.id', '=', id)
     .executeTakeFirst();
   if (!o) throw errors.notFound();
@@ -267,6 +268,8 @@ export async function loadOrder(trx: Trx, id: string, viewer: AuthContext) {
     placedWhileClosed: o.placed_while_closed,
     placedAt: o.placed_at,
     waitingSince: o.waiting_since,
+    // C-77: who has the order now. Nobody, if it was left for someone else.
+    ...(isEmployee && { preparing: o.status === 'preparing' && o.preparing_by ? { name: o.preparing_by_name, me: o.preparing_by === viewer.userId } : null }),
     ...(isEmployee && { reportedToOwner: o.reported_to_owner, problems: await problemsOf(trx, id) }),
     lines: lines.map((l) => ({
       id: l.id,
