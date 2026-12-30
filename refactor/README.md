@@ -2,6 +2,8 @@
 
 Things to change later. Nothing here is done yet. No code changes until the owner of the project says to start.
 
+The full plan, with the order of work and the questions to answer, is in [refactor.md](refactor.md). It includes these four changes.
+
 | # | Change | Status |
 |---|---|---|
 | 1 | Remove extra fields (C-71, OWN-15) | Not started |
