@@ -21,6 +21,8 @@ export function returnRoutes(): Router {
       if (ctx.userType === 'customer') q = q.where('r.customer_id', '=', ctx.customerId!);
       const st = req.query.status;
       if (st === 'requested' || st === 'completed' || st === 'cancelled') q = q.where('r.status', '=', st);
+      // Completed, and nobody chose what happens with the rest of the money
+      if (req.query.toSettle === '1') q = q.where('r.status', '=', 'completed').where('r.left_over', '>', '0').where('r.left_over_choice', 'is', null);
       return q.orderBy('r.created_at', 'desc').limit(200).execute();
     });
     res.json({

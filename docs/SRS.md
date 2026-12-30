@@ -22,7 +22,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Delivery | [Delivery](workflows/04-delivery.md) | DM-01 to DM-05, DEL-01 to DEL-08, STK-12 | 9 | 6 | `delivery` |
 | Invoices and payments | [Invoices and payments](workflows/05-invoices-and-payments.md) | ACC-01 to ACC-08, ACC-12, CUS-11, CUS-12 | 10 | 7 | `billing` |
 | Customer returns and refunds | [Returns](workflows/06-returns.md) | SAL-05, STK-13, ACC-11, ACC-13, CUS-13 | 11 | 8 | `returns` |
-| Dashboard, activity, alerts, reports | C-30, C-85 in Decisions | OWN-09 to OWN-12 | 12 | 9 | `reports`, `notifications` |
+| Home pages, activity, alerts, reports | C-30, C-85, C-109 in Decisions | HOME-01, OWN-09 to OWN-12, CUS-18 | 12 | 9 | `reports`, `notifications` |
 | Order from a shortage list | [AI assistance](workflows/11-ai-assistance.md) part 1 | CUS-17, SAL-06 | 14 | "AI assistance" | `shortage-lists`, `matching`, `ai` |
 | Receipt from a supplier invoice | [AI assistance](workflows/11-ai-assistance.md) part 2 | STK-20 | 6 | "AI assistance" | `suppliers`, `matching`, `ai` |
 | Platform admin panel | [Platform admin panel](workflows/13-platform-admin-panel.md) | none | 13 | 10 | `platform` |
@@ -54,7 +54,7 @@ A change that breaks one of these is wrong, whatever else it does.
 | Money | A supplier's balance is its receipts minus its returns and payments |
 | Returns | A return never exceeds the invoiced quantity. Damaged goods never become available |
 | Owner | Each important event creates exactly one alert. Activity entries cannot be changed or deleted |
-| Owner | Every dashboard number matches the list it opens |
+| Owner | Every number on the home page matches the list it opens |
 | AI | AI never orders, prices, moves stock, or confirms. Without AI, every feature still works |
 
 ## Quality

@@ -17,7 +17,12 @@ function flat(tree: object, path = ''): Record<string, string> {
 }
 const texts = { ar: flat(ar), en: flat(en) };
 const keys = Object.keys(texts.en);
-const placeholders = (text: string) => [...new Set([...text.matchAll(/\{\s*(\w+)|<(\w+)>/g)].map((m) => m[1] ?? `<${m[2]}>`))].sort();
+// The choices of a plural are not values: {n, plural, one {1 order} other {{n} orders}}
+const withoutChoices = (text: string) => {
+  let depth = 0;
+  return [...text].filter((c) => (c === '{' ? depth++ < 1 : c === '}' ? --depth < 1 : depth < 2)).join('');
+};
+const placeholders = (text: string) => [...new Set([...withoutChoices(text).matchAll(/\{\s*(\w+)|<(\w+)>/g)].map((m) => m[1] ?? `<${m[2]}>`))].sort();
 
 const filesIn = (dir: string, ending: RegExp): string[] =>
   readdirSync(dir, { withFileTypes: true, recursive: true })

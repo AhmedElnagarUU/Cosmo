@@ -124,7 +124,7 @@ Each business area is one **module**. Each module is built in the phase shown.
 | delivery | Trips, stops, cash handover | 6 |
 | billing | Invoices, payments, statements | 7 |
 | returns | Customer returns and refunds | 8 |
-| reports | Dashboard, activity screen, reports | 9 |
+| reports | Home page, activity screen, reports | 9 |
 | platform | Creating wholesaler workspaces, and the platform admin panel | 1 and 13 |
 
 ### Inside one module
@@ -188,7 +188,7 @@ This keeps every stock rule in one place, the stock module. Orders, preparation,
 |---|---|---|
 | (auth) | Everyone | Login, change password, forgot password |
 | (customer) | Customers | Catalog, product, cart, orders, order answer, invoices, payments, returns, notifications |
-| (staff) | Employees | A home screen, then the screens of the person's boxes (C-64) |
+| (staff) | Employees | A home page with the waiting work (C-109, `lib/todo.ts`), then the screens of the person's boxes (C-64) |
 
 After login, each person sees the menu items of all their boxes (C-31). `lib/menu.ts` decides them: at most eleven links, and the screens of one link are tabs at its top. Someone with one box starts on its screen (BOX-02).
 

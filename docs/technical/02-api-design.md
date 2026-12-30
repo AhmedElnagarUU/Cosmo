@@ -369,7 +369,7 @@ Built in phase 9. Notifications are used from phase 1.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /dashboard | Employees | The numbers for the home screen. Each box adds its part | OWN-09 |
+| GET | /dashboard | Employees | The home page: `todo` is the waiting work, the most urgent first, as `{ key, count }` without zeros. Each box adds its lines (C-109). `today` has the date, sales, and unpaid amount, only for the owner. Each count uses the same rule as its list: `/orders?late=1`, `/trips?status=`, `/returns?toSettle=1`, and `/products?stock=out` | HOME-01, OWN-09 |
 | GET | /activity | Activity log | Who did what, filtered by `userId`, `from`, `to`, `type`, and `important` (C-30). `by` is the name, `about` is the order number or name, and `people` is the list for the filter | OWN-10 |
 | GET | /reports/sales | Reports | Sales by period, product, or customer | OWN-12 |
 | GET | /reports/stock-value | Products and stock, Reports | Current stock value, and how many products have no cost price | OWN-12 |

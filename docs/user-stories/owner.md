@@ -107,16 +107,21 @@ As an owner, I want to see every order and act on it when needed, so that work d
 
 ## Watching the business
 
-### OWN-09 Dashboard
+### OWN-09 Home page
 As an owner, I want one screen that shows what needs attention today, so that I can act quickly.
 
-- I see orders waiting for acceptance, with those waiting more than 5 working hours marked clearly (C-35).
-- I see orders waiting for the customer's answer, with those waiting more than 5 working hours marked clearly (C-39).
-- I see orders being prepared, orders ready for delivery, and trips in progress.
-- I see failed deliveries that need a decision.
-- I see products that are out of stock or close to expiry.
-- I see payments waiting for the accountant, overdue credit invoices, total unpaid invoices, and the total owed to suppliers.
+- I see the list "Do this now" of every box (HOME-01).
+- Under it I see two amounts: sales today, and what customers still owe on unpaid invoices. Only I see them.
 - The "Orders" link always shows how many orders wait to be accepted, for everyone who can accept them. It is hidden at zero and updates every 30 seconds.
+
+### HOME-01 Know what to do now
+As an employee, I want one short list of waiting work, so that I can start without searching.
+
+- Each line is an action or a problem with a number, for example "Accept 3 new orders" (C-109).
+- The most urgent line is first. After 6 lines I tap "Show all".
+- A line opens a list with exactly that number of items.
+- Nothing with zero is shown. With no work, I see "All done".
+- The list updates by itself every 30 seconds.
 
 ### OWN-10 Activity log
 As an owner, or a person with the "Activity log" box, I want to see who did what and when, so that I know who is working and can investigate mistakes.

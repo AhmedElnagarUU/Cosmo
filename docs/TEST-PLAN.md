@@ -58,7 +58,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Delivery | `delivery`, `billing` | `e2e/order-day` |
 | Invoices and payments | `billing` | `e2e/order-day` |
 | Customer returns | `returns` | |
-| Dashboard, activity, reports | `reports` | `e2e/pages`, `e2e/menu`, `web/menu` |
+| Home pages, activity, reports | `home`, `reports` | `e2e/home`, `e2e/pages`, `e2e/menu`, `web/menu` |
 | Shortage list | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day` |
 | Supplier invoice reading | `invoice-reading`, `matching` | `shared/invoice-reading` |
 | Platform panel and suggestions | `platform`, `platform-lists` | `e2e/platform` |

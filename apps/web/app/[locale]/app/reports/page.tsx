@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
@@ -24,7 +25,8 @@ export default function ReportsPage() {
   const locale = useLocale();
   const name = useName();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-  const [from, setFrom] = useState(today.slice(0, 8) + '01');
+  // The home page opens only today
+  const [from, setFrom] = useState(useSearchParams().get('from') ?? today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [by, setBy] = useState<'day' | 'product' | 'customer'>('day');
   const sales = useLoad(() => get<Sales>(`/reports/sales?by=${by}&from=${from}&to=${to}`), [by, from, to]);

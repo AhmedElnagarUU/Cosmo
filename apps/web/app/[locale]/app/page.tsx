@@ -2,178 +2,131 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
+import { CURRENT_STATUSES } from '@cosmo/shared';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get } from '@/lib/api';
+import { useDateFormat } from '@/lib/catalog';
+import { useMe } from '@/lib/me-context';
+import { TODO, TODO_SHORT, type TodoKey } from '@/lib/todo';
+import { useFresh } from '@/lib/use-fresh';
 import { useLoad } from '@/lib/use-load';
-import { useCart } from '@/lib/cart';
-import { may, useMe } from '@/lib/me-context';
-import { Card, ErrorBox, Money } from '@/components/ui';
-import { Icon, type IconName } from '@/components/icon';
+import { Card, ErrorBox, Loading, Money } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import { OpenStatusBadge } from '@/components/open-status';
-import { OrderList, type OrderRow } from '@/components/order-card';
-import { ProductCard, type CatalogRow } from '@/components/product-card';
-
-type Dash = Record<string, number | string | undefined>;
-
-// OWN-09 and a home screen for every employee: what needs attention today. Every number opens its list.
-const GROUPS: Array<{ title: 'actions' | 'stock' | 'money'; items: Array<{ key: string; icon: IconName; href: string; alert?: boolean }> }> = [
-  {
-    title: 'actions',
-    items: [
-      { key: 'ordersToAccept', icon: 'list', href: '/app/orders' },
-      { key: 'ordersWaitingLong', icon: 'clock', href: '/app/orders', alert: true },
-      { key: 'ordersWaitingCustomer', icon: 'users', href: '/app/orders' },
-      { key: 'ordersToPrepare', icon: 'box', href: '/app/orders' },
-      { key: 'ordersReady', icon: 'truck', href: '/app/delivery' },
-      { key: 'tripsInProgress', icon: 'truck', href: '/app/delivery' },
-      { key: 'failedDeliveries', icon: 'alert', href: '/app/goods-back', alert: true },
-      { key: 'myTrips', icon: 'truck', href: '/app/my-trips' },
-      { key: 'passwordRequests', icon: 'key', href: '/app/resets' },
-      { key: 'returnsToCheck', icon: 'undo', href: '/app/returns' },
-    ],
-  },
-  {
-    title: 'stock',
-    items: [
-      { key: 'goodsToReturn', icon: 'inbox', href: '/app/goods-back' },
-      { key: 'outOfStock', icon: 'alert', href: '/app/products', alert: true },
-      { key: 'nearExpiry', icon: 'clock', href: '/app/stock' },
-      { key: 'expired', icon: 'alert', href: '/app/stock', alert: true },
-    ],
-  },
-  {
-    title: 'money',
-    items: [
-      { key: 'paymentsWaiting', icon: 'money', href: '/app/payments' },
-      { key: 'tripsToClose', icon: 'truck', href: '/app/delivery' },
-      { key: 'leftOverReturns', icon: 'undo', href: '/app/returns' },
-      { key: 'unpaidTotal', icon: 'invoice', href: '/app/invoices' },
-      { key: 'overdueTotal', icon: 'alert', href: '/app/invoices', alert: true },
-      { key: 'overdueInvoices', icon: 'alert', href: '/app/invoices', alert: true },
-      { key: 'owedToSuppliers', icon: 'shop', href: '/app/suppliers' },
-    ],
-  },
-];
-
-const isZero = (v: number | string) => Number(v) === 0;
+import type { OrderRow } from '@/components/order-card';
+import { OrderStatusBadge } from '@/components/order-status';
 
 export default function HomePage() {
   const { me } = useMe();
   return me.userType === 'employee' ? <StaffHome /> : <CustomerHome />;
 }
 
-function SectionTitle({ children, href }: { children: string; href?: string }) {
+function Hello() {
+  const { me } = useMe();
   const t = useTranslations('home');
   return (
-    <div className="flex items-center justify-between">
-      <h2 className="text-lg font-bold">{children}</h2>
-      {href && (
-        <Link href={href} className="muted py-2 text-sm">
-          {t('viewAll')}
-        </Link>
-      )}
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h1 className="text-xl font-bold">{t('hello', { name: me.name })}</h1>
+      <OpenStatusBadge status={me.openStatus} />
     </div>
   );
 }
 
+interface Home {
+  todo: Array<{ key: TodoKey; count: number }>;
+  today?: { date: string; sales: string; unpaid: string };
+}
+
+// HOME-01, OWN-09: one short list of the work that waits, the most urgent first
 function StaffHome() {
-  const { me } = useMe();
   const t = useTranslations('home');
-  const tD = useTranslations('dash');
-  const tBoxes = useTranslations('boxes');
-  const seesSales = may(me, 'reports.sales');
-  const seesOrders = may(me, 'orders.view');
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-  const dash = useLoad(() => get<Dash>('/dashboard'));
-  const sales = useLoad(() => (seesSales ? get<{ total: string }>(`/reports/sales?by=day&from=${today}&to=${today}`) : Promise.resolve(null)), [seesSales]);
-  const orders = useLoad(() => (seesOrders ? get<{ items: OrderRow[] }>('/orders?limit=3&sort=newest') : Promise.resolve(null)), [seesOrders]);
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => dash.data?.[i.key] !== undefined) })).filter((g) => g.items.length);
-  const waiting = groups.map((g) => ({ ...g, items: g.items.filter((i) => !isZero(dash.data![i.key]!)) })).filter((g) => g.items.length);
-  const quiet = groups.flatMap((g) => g.items.filter((i) => isZero(dash.data![i.key]!)));
+  const tTodo = useTranslations('todo');
+  const { data, error, reload } = useLoad(() => get<Home>('/dashboard'));
+  useFresh(reload);
+  const [all, setAll] = useState(false);
+  const lines = data?.todo.filter((l) => l.key in TODO) ?? [];
 
   return (
-    <div className="space-y-6 md:space-y-8">
-      <div className="hero">
-        <Icon name="chart" size={120} className="absolute -bottom-3 end-2 opacity-15" />
-        <h1 className="font-semibold">{t('hello', { name: me.name })}</h1>
-        {sales.data ? (
-          <>
-            <div className="my-1 text-3xl font-bold">
-              <Money v={sales.data.total} />
-            </div>
-            <div className="text-sm opacity-90">{t('salesToday')}</div>
-          </>
-        ) : (
-          <div className="mt-1 text-sm opacity-90">{t('staffIntro', { boxes: me.boxes.map((b) => tBoxes(b)).join(tBoxes('comma')) })}</div>
-        )}
-      </div>
-      <Card>
-        <OpenStatusBadge status={me.openStatus} />
-      </Card>
-      <ErrorBox error={dash.error} />
-      {dash.data && groups.length > 0 && waiting.length === 0 && <p className="muted py-2 text-center">{t('nothingToDo')}</p>}
-      {waiting.map((g) => (
-        <section key={g.title} className="space-y-2">
-          <SectionTitle>{tD(g.title)}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-            {g.items.map((i) => {
-              const v = dash.data![i.key]!;
+    <div className="mx-auto max-w-2xl space-y-6">
+      <Hello />
+      <ErrorBox error={error} />
+      {!data ? (
+        !error && <Loading />
+      ) : lines.length === 0 ? (
+        <div className="card space-y-2 p-8 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-100 text-green-800">
+            <Icon name="check" size={28} />
+          </span>
+          <h2 className="text-lg font-bold">{t('allDone')}</h2>
+          <p className="muted text-sm">{t('allDoneHelp')}</p>
+        </div>
+      ) : (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">{t('doNow')}</h2>
+          <ul className="card divide-y divide-[var(--line)] overflow-hidden">
+            {(all ? lines : lines.slice(0, TODO_SHORT)).map(({ key, count }) => {
+              const { href, icon, problem } = { problem: false, ...TODO[key] };
               return (
-                <Link key={i.key} href={i.href}>
-                  <Card className="h-full">
-                    {/* A long amount on a small phone: the icon moves above it */}
-                    <div className="flex flex-wrap-reverse items-center justify-between gap-2">
-                      <div className={`font-bold ${typeof v === 'string' ? 'text-lg' : 'text-2xl'} ${i.alert ? 'text-red-700' : ''}`}>
-                        {typeof v === 'string' ? <Money v={v} /> : v}
-                      </div>
-                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${i.alert ? 'bg-[var(--soft-red)]' : g.title === 'actions' ? 'bg-[var(--soft-peach)]' : 'bg-[var(--soft-blue)]'}`}>
-                        <Icon name={i.icon} size={19} />
-                      </span>
-                    </div>
-                    <div className="muted text-sm">{tD(i.key)}</div>
-                  </Card>
-                </Link>
+                <li key={key}>
+                  <Link href={href} className="flex min-h-16 items-center gap-3 p-3 hover:bg-[var(--hover)]">
+                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${problem ? 'bg-[var(--soft-red)] text-red-800' : 'bg-[var(--soft-peach)]'}`}>
+                      <Icon name={icon} size={22} />
+                    </span>
+                    <span className={`min-w-0 flex-1 font-semibold break-words ${problem ? 'text-red-700' : ''}`}>{tTodo(key, { n: count })}</span>
+                    <Icon name="chevron" size={18} className="muted shrink-0 ltr:rotate-180" />
+                  </Link>
+                </li>
               );
             })}
-          </div>
-        </section>
-      ))}
-      {!!orders.data?.items.length && (
-        <section className="space-y-2">
-          <SectionTitle href="/app/orders">{t('latestOrders')}</SectionTitle>
-          <OrderList orders={orders.data.items} staff />
+          </ul>
+          {!all && lines.length > TODO_SHORT && (
+            <button type="button" className="btn btn-secondary w-full" onClick={() => setAll(true)}>
+              {t('showAll', { n: lines.length })}
+            </button>
+          )}
         </section>
       )}
-      {/* Lists with nothing waiting stay small, so the numbers above stand out */}
-      {quiet.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {quiet.map((i) => (
-            <Link key={i.key} href={i.href} className="muted rounded-full border border-[var(--line)] px-3 py-1.5 text-xs">
-              {tD(i.key)} · 0
-            </Link>
-          ))}
-        </div>
+      {data?.today && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">{t('today')}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Amount href={`/app/reports?from=${data.today.date}`} label={t('salesToday')} value={data.today.sales} />
+            <Amount href="/app/invoices?tab=open" label={t('customersOwe')} value={data.today.unpaid} />
+          </div>
+        </section>
       )}
     </div>
   );
 }
 
+function Amount({ href, label, value }: { href: string; label: string; value: string }) {
+  return (
+    <Link href={href}>
+      <Card className="h-full">
+        <div className="muted text-sm">{label}</div>
+        <div className="text-lg font-bold">
+          <Money v={value} />
+        </div>
+      </Card>
+    </Link>
+  );
+}
+
+// How far an order is: sent, accepted, prepared, on the way
+const STEP: Record<string, number> = { placed: 1, waiting_for_customer: 2, accepted: 2, preparing: 2, ready: 3, out_for_delivery: 4, delivery_failed: 3 };
+
+// CUS-18: a pharmacy comes to order again, or to ask "where is my order?"
 function CustomerHome() {
-  const { me } = useMe();
   const t = useTranslations('home');
   const tC = useTranslations('catalog');
-  const tP = useTranslations('products');
-  const tNav = useTranslations('nav');
   const router = useRouter();
-  const { cart, add } = useCart(me.userId);
   const [q, setQ] = useState('');
-  const products = useLoad(() => get<{ items: CatalogRow[] }>('/products?limit=6'));
-  const tiles: Array<{ href: string; icon: IconName; label: string }> = [
-    { href: '/app/catalog', icon: 'grid', label: tP('all') },
-    { href: '/app/catalog?type=medicine', icon: 'pill', label: tP('medicine') },
-    { href: '/app/catalog?type=cosmetic', icon: 'bottle', label: tP('cosmetic') },
-    { href: '/app/invoices', icon: 'invoice', label: tNav('invoices') },
-  ];
+  const orders = useLoad(() => get<{ items: OrderRow[]; total: number }>(`/orders?status=${CURRENT_STATUSES.join()}&limit=50`));
+  const money = useLoad(() => get<{ balance: string; overdue: string }>('/my/statement'));
+  useFresh(orders.reload);
+  // An order that waits for the pharmacy's answer comes first, then the newest
+  const order = orders.data?.items.find((o) => o.status === 'waiting_for_customer') ?? orders.data?.items[0];
+  const owes = money.data && Number(money.data.balance) !== 0 ? money.data : null;
 
   function search(e: FormEvent) {
     e.preventDefault();
@@ -181,43 +134,81 @@ function CustomerHome() {
   }
 
   return (
-    <div className="space-y-5 md:space-y-8">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Hello />
       <form onSubmit={search} role="search" className="relative">
         <Icon name="search" size={20} className="muted absolute start-4 top-1/2 -translate-y-1/2" />
         <input className="field !rounded-full !ps-11" type="search" enterKeyHint="search" aria-label={tC('search')} placeholder={tC('search')} value={q} onChange={(e) => setQ(e.target.value)} />
       </form>
-      <div className="hero">
-        <Icon name="pill" size={150} className="absolute -bottom-6 end-0 opacity-15" />
-        <h1 className="text-xl font-bold">{t('hello', { name: me.name })}</h1>
-        <p className="mb-3 mt-1 max-w-[15rem] text-sm opacity-90">{t('customerIntro')}</p>
-        <Link href="/app/catalog" className="btn btn-accent relative">
-          {t('orderNow')} <Icon name="arrow" size={18} />
+      <ErrorBox error={orders.error ?? money.error} />
+      {order && <CurrentOrder order={order} total={orders.data!.total} />}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/app/shortage-list" className="btn btn-primary min-h-20 !justify-start gap-3 !rounded-2xl px-5 text-start">
+          <Icon name="paste" size={28} className="shrink-0" />
+          {t('fromList')}
+        </Link>
+        <Link href="/app/catalog" className="btn btn-secondary min-h-20 !justify-start gap-3 !rounded-2xl px-5 text-start">
+          <Icon name="grid" size={28} className="shrink-0" />
+          {t('seeProducts')}
         </Link>
       </div>
-      <Card>
-        <OpenStatusBadge status={me.openStatus} />
-      </Card>
-      <div className="grid grid-cols-4 gap-3 text-center text-xs font-semibold">
-        {tiles.map((x, i) => (
-          <Link key={x.href} href={x.href} className="space-y-1.5">
-            <span className={`card grid h-16 place-items-center ${i === 0 ? '!bg-brand text-white' : ''}`}>
-              <Icon name={x.icon} size={27} />
+      {owes && (
+        <Link href="/app/statement" className="block">
+          <Card className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block font-semibold">{owes.balance.startsWith('-') ? t('myCredit') : t('iOwe')}</span>
+              {owes.overdue !== '0.00' && (
+                <span className="block text-sm text-red-700">
+                  {t('overdue')}: <Money v={owes.overdue} />
+                </span>
+              )}
             </span>
-            <span className="block">{x.label}</span>
-          </Link>
-        ))}
-      </div>
-      <ErrorBox error={products.error} />
-      {!!products.data?.items.length && (
-        <section className="space-y-2">
-          <SectionTitle href="/app/catalog">{tC('title')}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
-            {products.data.items.map((p) => (
-              <ProductCard key={p.id} product={p} inCart={cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0} onAdd={() => add(p)} />
-            ))}
-          </div>
-        </section>
+            <b className="text-lg">
+              <Money v={owes.balance.replace('-', '')} />
+            </b>
+          </Card>
+        </Link>
       )}
     </div>
+  );
+}
+
+function CurrentOrder({ order: o, total }: { order: OrderRow; total: number }) {
+  const t = useTranslations('home');
+  const fmt = useDateFormat();
+  const asks = o.status === 'waiting_for_customer';
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">{t('myOrderNow')}</h2>
+        {total > 1 && (
+          <Link href="/app/orders?tab=now" className="py-2 text-sm font-semibold text-[var(--brand-text)] underline underline-offset-4">
+            {t('allCurrent', { n: total })}
+          </Link>
+        )}
+      </div>
+      <Link href={`/app/orders/${o.id}`} className="block">
+        <Card className={`space-y-3 ${asks ? '!border-red-700' : ''}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <bdi dir="ltr" className="font-semibold">
+              {o.orderNumber}
+            </bdi>
+            <OrderStatusBadge status={o.status} staff={false} />
+          </div>
+          <div aria-hidden className="grid grid-cols-4 gap-1.5">
+            {[1, 2, 3, 4].map((n) => (
+              <span key={n} className={`h-2 rounded-full ${n <= (STEP[o.status] ?? 0) ? 'bg-brand' : 'bg-[var(--line)]'}`} />
+            ))}
+          </div>
+          {asks && <p className="font-semibold text-red-700">{t('answerNeeded')}</p>}
+          <div className="muted flex justify-between gap-2 text-sm">
+            <span>{fmt(o.placedAt, true)}</span>
+            <b className="text-[var(--text)]">
+              <Money v={o.total} />
+            </b>
+          </div>
+        </Card>
+      </Link>
+    </section>
   );
 }

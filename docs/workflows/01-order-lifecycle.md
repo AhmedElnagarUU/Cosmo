@@ -182,7 +182,7 @@ An order has no invoice before it is delivered (C-58). Only an old order from be
 
 ## Orders that wait too long (C-35)
 
-Stock stays reserved while an order waits for acceptance. If an order waits more than 5 working hours, the owner sees it on the dashboard and gets an alert. Only hours inside the working hours are counted (C-37), so an order placed at night is not reported while the warehouse is closed.
+Stock stays reserved while an order waits for acceptance. If an order waits more than 5 working hours, the owner sees it on the home page and gets an alert. Only hours inside the working hours are counted (C-37), so an order placed at night is not reported while the warehouse is closed.
 
 The order is never cancelled automatically, because a cancelled order is bad for the pharmacy or store. The owner can accept it, ask the stock manager to decide, or cancel it with a reason. The customer is notified of a cancellation and sees the reason.
 

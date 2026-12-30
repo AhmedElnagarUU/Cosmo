@@ -14,6 +14,10 @@ export const ORDER_STATUSES = [
   'cancelled',
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+// Still on its way: the customer's "my order now"
+export const CURRENT_STATUSES: OrderStatus[] = ['placed', 'waiting_for_customer', 'accepted', 'preparing', 'ready', 'out_for_delivery', 'delivery_failed'];
+// An order can be late only while it waits for an answer (C-35, C-39)
+export const LATE_STATUSES: OrderStatus[] = ['placed', 'waiting_for_customer'];
 
 export const PAYMENT_CHOICES = ['on_arrival', 'credit'] as const;
 export const REDUCE_REASONS = ['not_found', 'damaged', 'expired', 'other'] as const;

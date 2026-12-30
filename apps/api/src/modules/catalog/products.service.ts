@@ -266,7 +266,7 @@ export async function listProducts(
   trx: Trx,
   wholesalerId: string,
   viewer: Viewer,
-  q: { search?: string; type?: string; categoryId?: string; brandId?: string; status?: string; limit: number; offset: number },
+  q: { search?: string; type?: string; categoryId?: string; brandId?: string; status?: string; outOfStock?: boolean; limit: number; offset: number },
 ) {
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', wholesalerId).executeTakeFirstOrThrow();
   const today = todayIn(w.time_zone);
@@ -281,6 +281,7 @@ export async function listProducts(
   if (q.type === 'medicine' || q.type === 'cosmetic') base = base.where('p.product_type', '=', q.type);
   if (q.categoryId) base = base.where('p.category_id', '=', q.categoryId);
   if (q.brandId) base = base.where('p.brand_id', '=', q.brandId);
+  if (q.outOfStock) base = base.whereRef('s.on_hand_sellable', '<=', 's.reserved');
   if (q.search) {
     const term = normalizeSearch(q.search);
     if (term) base = base.where('p.search_text', 'like', `%${term.replace(/[%_\\]/g, (m) => '\\' + m)}%`);
@@ -294,6 +295,7 @@ export async function listProducts(
       'm.storage', 'm.public_price', 'm.active_ingredient', 'p.image_key',
     ])
     .orderBy(sql`lower(p.name_en)`)
+    .orderBy('p.id')
     .limit(q.limit)
     .offset(q.offset)
     .execute();

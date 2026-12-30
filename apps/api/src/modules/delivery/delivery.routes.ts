@@ -58,9 +58,12 @@ export function deliveryRoutes(): Router {
 
   r.get('/trips', allow('trips.list'), async (req, res) => {
     const ctx = auth(req);
+    const statuses = typeof req.query.status === 'string' ? req.query.status.split(',') : [];
+    const wanted = (['planned', 'in_progress', 'finished', 'closed'] as const).filter((s) => statuses.includes(s));
     const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
       trx
         .selectFrom('trips as t')
+        .$if(wanted.length > 0, (q) => q.where('t.status', 'in', wanted))
         .leftJoin('employees as e', 'e.user_id', 't.delivery_person_id')
         .select(['t.id', 't.trip_number', 't.status', 't.created_at', 't.started_at', 'e.name'])
         .select((eb) => eb.selectFrom('trip_stops as s').whereRef('s.trip_id', '=', 't.id').select((e) => e.fn.countAll<string>().as('n')).as('stops'))

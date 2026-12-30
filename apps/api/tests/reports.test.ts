@@ -47,15 +47,6 @@ beforeAll(async () => {
 });
 
 describe('dashboard, activity, reports (OWN-09, OWN-10, OWN-12)', () => {
-  it('each role sees the numbers of its work', async () => {
-    const owner = (await w.owner.get('/api/v1/dashboard').expect(200)).body;
-    expect(owner).toMatchObject({ ordersToAccept: 1, ordersToPrepare: 1, unpaidTotal: '30.00', paymentsWaiting: 0 });
-    const k = (await keeper.get('/api/v1/dashboard').expect(200)).body;
-    expect(k.ordersToAccept).toBe(1);
-    expect(k.unpaidTotal).toBeUndefined();
-    await pharmacy.get('/api/v1/dashboard').expect(403);
-  });
-
   it('the activity log names who did what, and only its box opens it (C-30)', async () => {
     await sales.get('/api/v1/activity').expect(403);
     const phone = uniquePhone();

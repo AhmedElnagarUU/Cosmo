@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { acceptSchema, answerSchema, cancelSchema, cartSchema, ORDER_STATUSES, rejectSchema } from '@cosmo/shared';
+import { acceptSchema, answerSchema, cancelSchema, cartSchema, LATE_STATUSES, ORDER_STATUSES, rejectSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth } from '../../core/context';
@@ -65,11 +65,14 @@ export function orderRoutes(): Router {
       if (ctx.userType === 'customer') q = q.where('o.customer_id', '=', ctx.customerId!);
       else if (customerId) q = q.where('o.customer_id', '=', customerId);
       if (statuses.length) q = q.where('o.status', 'in', statuses as never[]);
+      // Waiting too long, only for employees (C-35, C-39)
+      if (req.query.late === '1' && ctx.userType === 'employee') q = q.where('o.status', 'in', LATE_STATUSES).where('o.reported_to_owner', '=', true);
       const oldestFirst = req.query.sort === 'oldest';
       const items = await q
         .select(['o.id', 'o.order_number', 'o.status', 'o.total', 'o.payment_choice', 'o.placed_at', 'o.placed_while_closed', 'o.waiting_since', 'o.reported_to_owner', 'c.business_name'])
         .select((eb) => eb.selectFrom('order_lines as l').whereRef('l.order_id', '=', 'o.id').where('l.current_qty', '>', 0).select((e) => e.fn.countAll<string>().as('n')).as('lines'))
         .orderBy('o.placed_at', oldestFirst ? 'asc' : 'desc')
+        .orderBy('o.id')
         .limit(limit)
         .offset(offset)
         .execute();

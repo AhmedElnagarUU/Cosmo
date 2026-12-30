@@ -77,6 +77,14 @@ As a customer, I want to see the status of my orders, so that I know when to exp
 - If a quantity was reduced or a product removed, I see the old quantity, the new quantity, and the reason (C-38).
 - I see only my own orders.
 
+### CUS-18 Start from the home page
+As a customer, I want to order again or see where my order is, as soon as I open the app.
+
+- I can search the products.
+- I see my order that is on its way, with its status and how far it is. If it waits for my answer, it comes first. With more than one order, a link opens all of them.
+- Two big buttons: order from my shortage list, and see all products.
+- I see what I owe, or my credit. At zero, nothing is shown.
+
 ### CUS-10 Cancel an order
 As a customer, I want to cancel an order I placed by mistake, so that I do not receive goods I do not want.
 

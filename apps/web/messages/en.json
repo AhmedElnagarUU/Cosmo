@@ -150,7 +150,8 @@
     "error": "Something went wrong",
     "today": "Today",
     "yesterday": "Yesterday",
-    "now": "Now"
+    "now": "Now",
+    "showMore": "Show more"
   },
   "boxes": {
     "title": "What can they do?",
@@ -276,14 +277,21 @@
   },
   "home": {
     "hello": "Hello, {name}",
-    "staffIntro": "Your work: {boxes}",
-    "customerIntro": "Browse the catalog and place an order. You can order at any time.",
-    "comingSoon": "More screens are added in the next phases.",
+    "doNow": "Do this now",
+    "allDone": "All done",
+    "allDoneHelp": "Nothing is waiting for you now.",
+    "showAll": "Show all ({n})",
+    "today": "Today",
     "salesToday": "Sales today",
-    "latestOrders": "Latest orders",
-    "viewAll": "View all",
-    "nothingToDo": "Nothing needs action right now",
-    "orderNow": "Order now"
+    "customersOwe": "Customers owe us",
+    "myOrderNow": "My order now",
+    "allCurrent": "All my current orders ({n})",
+    "answerNeeded": "A product was changed. Tap to answer.",
+    "fromList": "Order from my shortage list",
+    "seeProducts": "See all products",
+    "iOwe": "I owe",
+    "myCredit": "My credit",
+    "overdue": "Overdue"
   },
   "employees": {
     "title": "Employees",
@@ -480,7 +488,8 @@
     "moreDetails": "More details",
     "optional": "optional",
     "notKnown": "Not known",
-    "saveAndAdd": "Save and add another"
+    "saveAndAdd": "Save and add another",
+    "onlyOut": "Only out of stock"
   },
   "movement": {
     "opening": "Opening",
@@ -742,7 +751,8 @@
     "keepCold": "Keep cold",
     "lines": "{n, plural, one {# product} other {# products}}",
     "free": "+{n} free",
-    "customer": "Customer"
+    "customer": "Customer",
+    "tabNow": "Now"
   },
   "orderStatus": {
     "placed": "Waiting for acceptance",
@@ -787,11 +797,9 @@
   },
   "delivery": {
     "title": "Delivery",
-    "ready": "Ready orders",
     "noReady": "No orders waiting for a trip",
     "person": "Delivery person",
     "createTrip": "Create trip",
-    "trips": "Trips",
     "noTrips": "No trips",
     "stops": "{done} of {n} stops",
     "toCollect": "To collect",
@@ -824,7 +832,12 @@
     "noGoodsBack": "Nothing to confirm",
     "confirmBack": "Confirm goods are back",
     "deleteTrip": "Delete trip",
-    "refusedCredit": "Refused: −{amount}"
+    "refusedCredit": "Refused: −{amount}",
+    "tab_ready": "Ready orders",
+    "tab_current": "Current trips",
+    "tab_finished": "Cash to check",
+    "tab_all": "All trips",
+    "waitCash": "Finished, the cash is not checked yet"
   },
   "failReason": {
     "not_available": "Customer not available",
@@ -918,33 +931,10 @@
     "reason_expired": "Expired",
     "reason_other": "Other",
     "reason_refused_at_door": "Refused at the door",
-    "amount": "Amount (EGP)"
-  },
-  "dash": {
-    "ordersToAccept": "Orders to accept",
-    "ordersWaitingCustomer": "Waiting for customers",
-    "ordersWaitingLong": "Waiting too long",
-    "ordersToPrepare": "Orders to prepare",
-    "goodsToReturn": "Goods to confirm back",
-    "returnsToCheck": "Returns to check",
-    "outOfStock": "Out of stock",
-    "nearExpiry": "Batches close to expiry",
-    "expired": "Expired batches",
-    "ordersReady": "Ready for a trip",
-    "tripsInProgress": "Trips on the way",
-    "failedDeliveries": "Failed deliveries",
-    "paymentsWaiting": "Payments to confirm",
-    "unpaidTotal": "Unpaid invoices",
-    "overdueTotal": "Overdue",
-    "overdueInvoices": "Overdue invoices",
-    "owedToSuppliers": "Owed to suppliers",
-    "tripsToClose": "Trips to close",
-    "leftOverReturns": "Returns to settle",
-    "passwordRequests": "Password requests",
-    "myTrips": "My trips",
-    "actions": "Needs action",
-    "stock": "Stock",
-    "money": "Money"
+    "amount": "Amount (EGP)",
+    "all": "All",
+    "toCheck": "To check",
+    "toSettle": "To settle"
   },
   "activity": {
     "title": "Activity log",
@@ -1274,5 +1264,22 @@
     "latePayment": "An old payment is late",
     "farAway": "We do not deliver to this area",
     "customerAsked": "The customer asked for it"
+  },
+  "todo": {
+    "lateOrders": "{n, plural, one {1 order is waiting too long} other {{n} orders are waiting too long}}",
+    "failedDeliveries": "{n, plural, one {1 order was not delivered: take the goods back} other {{n} orders were not delivered: take the goods back}}",
+    "overdueInvoices": "{n, plural, one {1 invoice is overdue} other {{n} invoices are overdue}}",
+    "acceptOrders": "{n, plural, one {Accept 1 new order} other {Accept {n} new orders}}",
+    "newPasswords": "{n, plural, one {Give 1 person a new password} other {Give {n} people a new password}}",
+    "prepareOrders": "{n, plural, one {Prepare 1 order} other {Prepare {n} orders}}",
+    "planOrders": "{n, plural, one {Plan the delivery of 1 order} other {Plan the delivery of {n} orders}}",
+    "driveTrips": "{n, plural, one {Drive 1 trip} other {Drive {n} trips}}",
+    "checkCash": "{n, plural, one {Check the cash of 1 trip} other {Check the cash of {n} trips}}",
+    "confirmPayments": "{n, plural, one {Confirm 1 payment} other {Confirm {n} payments}}",
+    "checkReturns": "{n, plural, one {Check the goods of 1 return} other {Check the goods of {n} returns}}",
+    "settleReturns": "{n, plural, one {Pay back or keep the credit of 1 return} other {Pay back or keep the credit of {n} returns}}",
+    "expired": "{n, plural, one {Remove 1 expired batch from the shelf} other {Remove {n} expired batches from the shelf}}",
+    "nearExpiry": "{n, plural, one {1 batch expires soon} other {{n} batches expire soon}}",
+    "outOfStock": "{n, plural, one {1 product is out of stock} other {{n} products are out of stock}}"
   }
 }

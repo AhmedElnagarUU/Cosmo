@@ -22,20 +22,29 @@ export default function MyTripsPage() {
       ) : data.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('noTrips')}</p>
       ) : (
-        data.items.map((tr) => (
-          <Link key={tr.id} href={`/app/trips/${tr.id}`} className="block">
-            <Card className="flex items-center justify-between gap-2 hover:border-brand">
-              <span>
-                <span className="text-lg font-bold" dir="ltr">
-                  {tr.tripNumber}
-                </span>
-                <span className="muted block text-sm">
-                  {tr.stops} · {fmt(tr.createdAt, true)}
-                </span>
-              </span>
-              <Badge tone={tr.status === 'in_progress' ? 'accent' : 'gray'}>{t(tr.status as 'planned')}</Badge>
-            </Card>
-          </Link>
+        // What to drive now, then the trips that only wait for the cash check
+        [
+          { title: null, items: data.items.filter((x) => x.status !== 'finished') },
+          { title: t('waitCash'), items: data.items.filter((x) => x.status === 'finished') },
+        ].map((g) => (
+          <section key={g.title} className="space-y-3">
+            {g.title && g.items.length > 0 && <h2 className="font-bold">{g.title}</h2>}
+            {g.items.map((tr) => (
+              <Link key={tr.id} href={`/app/trips/${tr.id}`} className="block">
+                <Card className="flex items-center justify-between gap-2 hover:border-brand">
+                  <span>
+                    <span className="text-lg font-bold" dir="ltr">
+                      {tr.tripNumber}
+                    </span>
+                    <span className="muted block text-sm">
+                      {tr.stops} · {fmt(tr.createdAt, true)}
+                    </span>
+                  </span>
+                  <Badge tone={tr.status === 'in_progress' ? 'accent' : 'gray'}>{t(tr.status as 'planned')}</Badge>
+                </Card>
+              </Link>
+            ))}
+          </section>
         ))
       )}
     </div>

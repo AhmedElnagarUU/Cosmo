@@ -112,6 +112,7 @@ export function catalogRoutes(): Router {
         categoryId: uuid('categoryId'),
         brandId: uuid('brandId'),
         status: str('status'),
+        outOfStock: str('stock') === 'out',
         limit,
         offset,
       }),

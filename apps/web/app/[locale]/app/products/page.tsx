@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import type { ProductExport } from '@cosmo/shared';
 import { downloadExport } from '@/lib/product-sheet';
-import { useLoad } from '@/lib/use-load';
+import { usePages } from '@/lib/use-pages';
 import { may, useMe } from '@/lib/me-context';
 import { useName, type Offer, type Named } from '@/lib/catalog';
 import { Badge, ErrorBox, Loading, PageTitle, Meta, Money } from '@/components/ui';
@@ -34,6 +35,7 @@ const COLUMNS = 'lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_m
 
 export default function ProductsPage() {
   const t = useTranslations('products');
+  const tApp = useTranslations('app');
   const locale = useLocale();
   const name = useName();
   const { me } = useMe();
@@ -42,6 +44,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [showInactive, setShowInactive] = useState(false);
+  const [onlyOut, setOnlyOut] = useState(useSearchParams().get('stock') === 'out');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
 
@@ -63,9 +66,9 @@ export default function ProductsPage() {
     return () => clearTimeout(id);
   }, [q]);
 
-  const { data, error, loading } = useLoad(
-    () => get<{ items: Row[]; total: number }>(`/products?limit=100&q=${encodeURIComponent(search)}&type=${type}&status=${showInactive ? 'all' : 'active'}`),
-    [search, type, showInactive],
+  const { data, error, showMore } = usePages<{ items: Row[] }>(
+    '/products',
+    `q=${encodeURIComponent(search)}&type=${type}&status=${showInactive ? 'all' : 'active'}${onlyOut ? '&stock=out' : ''}`,
   );
 
   return (
@@ -109,13 +112,17 @@ export default function ProductsPage() {
             <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             {t('showInactive')}
           </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={onlyOut} onChange={(e) => setOnlyOut(e.target.checked)} />
+            {t('onlyOut')}
+          </label>
         </div>
       </div>
       <ErrorBox error={exportError} />
       <ErrorBox error={error} />
-      {loading && !data ? (
-        <Loading />
-      ) : data?.items.length === 0 ? (
+      {!data ? (
+        !error && <Loading />
+      ) : data.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
         <div className="rows">
@@ -125,7 +132,7 @@ export default function ProductsPage() {
             <span>{t('available')}</span>
             <span className="text-end">{t('sellingPrice')}</span>
           </div>
-          {data?.items.map((p) => (
+          {data.items.map((p) => (
             <Link key={p.id} href={`/app/products/${p.id}`} className={`row max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-2 ${COLUMNS}`}>
               <div className="flex min-w-0 items-center gap-3 max-lg:col-span-2">
                 <ProductVisual type={p.productType} src={p.thumbUrl} alt={name(p)} className="h-14 w-14 rounded-xl lg:h-11 lg:w-11" />
@@ -156,6 +163,11 @@ export default function ProductsPage() {
             </Link>
           ))}
         </div>
+      )}
+      {data?.more && (
+        <button type="button" className="btn btn-secondary mt-4 w-full" onClick={showMore}>
+          {tApp('showMore')}
+        </button>
       )}
     </div>
   );

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { get } from '@/lib/api';
-import { useLoad } from '@/lib/use-load';
+import { CURRENT_STATUSES } from '@cosmo/shared';
+import { usePages } from '@/lib/use-pages';
+import { useTab } from '@/lib/use-tab';
 import { may, useMe } from '@/lib/me-context';
 import { ErrorBox, Loading, PageTitle } from '@/components/ui';
 import { OrderList, type OrderRow } from '@/components/order-card';
@@ -11,42 +11,48 @@ import { OrderList, type OrderRow } from '@/components/order-card';
 // STK-03: new orders, oldest first. Customers see their own orders (CUS-09).
 export default function OrdersPage() {
   const t = useTranslations('orders');
+  const tApp = useTranslations('app');
   const tPrep = useTranslations('prepare');
   const { me } = useMe();
   const staff = me.userType === 'employee';
-  const tabs = staff
-    ? ([
-        ['placed', 'placed', 'oldest', t('tabPlaced')],
-        ['waiting', 'waiting_for_customer', 'oldest', t('tabWaiting')],
-        ['prepare', 'accepted,preparing', 'oldest', tPrep('tabPrepare')],
-        ['ready', 'ready', 'oldest', tPrep('tabReady')],
-        ['all', '', 'newest', t('tabAll')],
-      ] as const)
-    : null;
+  const lists: Record<string, { query: string; label: string }> = staff
+    ? {
+        late: { query: 'late=1&sort=oldest', label: t('waitingLong') },
+        placed: { query: 'status=placed&sort=oldest', label: t('tabPlaced') },
+        waiting: { query: 'status=waiting_for_customer&sort=oldest', label: t('tabWaiting') },
+        prepare: { query: 'status=accepted,preparing&sort=oldest', label: tPrep('tabPrepare') },
+        ready: { query: 'status=ready&sort=oldest', label: tPrep('tabReady') },
+        all: { query: '', label: t('tabAll') },
+      }
+    : { now: { query: `status=${CURRENT_STATUSES.join()}`, label: t('tabNow') }, all: { query: '', label: t('tabAll') } };
   // Someone who only prepares starts at the orders to prepare
-  const [tab, setTab] = useState(may(me, 'orders.prepare') && !may(me, 'orders.decide') ? 2 : 0);
-  const query = tabs ? `status=${tabs[tab]![1]}&sort=${tabs[tab]![2]}` : '';
-  const { data, error, loading } = useLoad(() => get<{ items: OrderRow[] }>(`/orders?limit=100&${query}`), [query]);
+  const [tab, setTab] = useTab(Object.keys(lists), !staff ? 'all' : may(me, 'orders.prepare') && !may(me, 'orders.decide') ? 'prepare' : 'placed');
+  const { data, error, showMore } = usePages<{ items: OrderRow[] }>('/orders', lists[tab]!.query);
+  // "Waiting too long" is opened from the home page. It is not one more choice every day.
+  const shown = Object.keys(lists).filter((x) => x !== 'late' || tab === 'late');
 
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
-      {tabs && (
-        <div className="chips">
-          {tabs.map((x, i) => (
-            <button key={x[0]} type="button" aria-pressed={tab === i} className="chip" onClick={() => setTab(i)}>
-              {x[3]}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="chips">
+        {shown.map((x) => (
+          <button key={x} type="button" aria-pressed={tab === x} className="chip" onClick={() => setTab(x)}>
+            {lists[x]!.label}
+          </button>
+        ))}
+      </div>
       <ErrorBox error={error} />
-      {loading && !data ? (
-        <Loading />
-      ) : data?.items.length === 0 ? (
+      {!data ? (
+        !error && <Loading />
+      ) : data.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
-        <OrderList orders={data?.items ?? []} staff={staff} />
+        <OrderList orders={data.items} staff={staff} />
+      )}
+      {data?.more && (
+        <button type="button" className="btn btn-secondary w-full" onClick={showMore}>
+          {tApp('showMore')}
+        </button>
       )}
     </div>
   );

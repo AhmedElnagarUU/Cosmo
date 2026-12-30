@@ -68,7 +68,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-32 | Sales employees can place an order for a customer |
 | C-76 | The owner can set a minimum order value. It is off by default. When it is on, a customer cannot place an order below it |
 | C-77 | One order is prepared by one stock manager at a time. Another person cannot open it while it is being prepared |
-| C-35 | An order that waits more than 5 working hours for acceptance is reported to the owner on the dashboard and as an alert. It is never cancelled automatically. The owner can cancel it with a reason, and the customer is notified |
+| C-35 | An order that waits more than 5 working hours for acceptance is reported to the owner on the home page and as an alert. It is never cancelled automatically. The owner can cancel it with a reason, and the customer is notified |
 | C-37 | The owner sets working hours: open days, opening time, and closing time, with a "closed today" switch. Customers see whether the warehouse is open or closed. Customers can place orders while it is closed, and they are told the order will be reviewed when it opens |
 | C-38 | The stock manager can reduce a quantity or remove a product, when accepting an order or when preparing it. A reason is required. A quantity can never be increased. This replaces the old assumption A-08 |
 | C-39 | The customer can mark products in the cart as "must have". If a normal product is reduced or removed, the order continues and the customer is informed. If a must-have product is reduced or removed, the order becomes "Waiting for customer", and the customer accepts the change or cancels the order. If the customer does not answer within 5 working hours, it is reported to the owner and not cancelled automatically |
@@ -123,6 +123,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-34 | Accepting orders and preparing them are two boxes, "Orders" and "Preparation". One person can have both |
 | C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, and turning a customer off |
 | C-108 | A wholesaler has exactly one owner, made by the platform team with the wholesaler. Nobody can make a second one, give the owner boxes, or turn the owner off. The owner's name can be changed |
+| C-109 | The home page of an employee is one list of the work that waits for them: problems first, then the work in the order of the day. A line shows a number and opens a list with exactly that number of items. Nothing with zero is shown. Orders that wait for a customer's answer, trips on the way, and what is owed to suppliers are not work for now, so they are only in their own pages. An order that waits too long is a problem, and is shown (C-35, C-39) |
 | C-86 | Each wholesaler has its own login link, for example `cosmo.app/ahmed-pharma`. A phone number is unique only inside one wholesaler |
 | C-87 | A customer who forgets the password taps "forgot password". The owner or a person with "Selling" sets a temporary password and sends it by WhatsApp to the phone number on file. A forgotten owner password is reset by the platform team after checking the owner's identity by phone |
 | C-88 | A nightly job compares stored totals with the documents behind them and warns the developer if they differ |
@@ -225,6 +226,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Simpler products and settings (refactor phase 1) | Only two names and a price are required (C-66). Three settings remain (C-40), so C-26, C-45, C-58, C-65, and C-95 became fixed. Own product fields removed (C-71). Signed papers no longer followed (C-44, C-30). O-11 answered: 5 US dollars (C-95) |
 | Boxes (refactor phase 2) | The five job roles became ten boxes (C-22, C-31, C-34, C-64), and the owner is fixed (C-108). Older decisions and documents still use job names: the table in [User stories](user-stories/README.md) says which boxes each one means |
 | Activity log (refactor phase 3) | It was only for the owner. Now it is the eleventh box, at the project owner's request (C-22, C-30, C-64) |
+| Home pages (refactor phase 4) | The dashboard with 22 numbers became one list, "Do this now" (C-109), and the pharmacy home shows the order that is on its way |
 
 ## How decisions change
 

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
+import { useTab } from '@/lib/use-tab';
 import { useLoad } from '@/lib/use-load';
 import { useName, type Named } from '@/lib/catalog';
 import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
@@ -22,6 +23,7 @@ export default function ExpiryPage() {
   const t = useTranslations('expiry');
   const tP = useTranslations('products');
   const name = useName();
+  const [tab, setTab] = useTab(['near', 'expired'], 'near');
   const { data, error } = useLoad(() => get<{ months: number; nearExpiry: Item[]; expired: Item[] }>('/stock/near-expiry'));
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
@@ -59,14 +61,16 @@ export default function ExpiryPage() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
+      <div className="chips">
+        {(['near', 'expired'] as const).map((x) => (
+          <button key={x} type="button" aria-pressed={tab === x} className="chip" onClick={() => setTab(x)}>
+            {t(x, { months: data.months })} ({x === 'near' ? data.nearExpiry.length : data.expired.length})
+          </button>
+        ))}
+      </div>
       <Card className="space-y-2">
-        <h2 className="font-bold">{t('near', { months: data.months })}</h2>
-        {list(data.nearExpiry, 'near')}
-      </Card>
-      <Card className="space-y-2">
-        <h2 className="font-bold text-red-700">{t('expired')}</h2>
-        {list(data.expired, 'expired')}
-        <p className="muted text-xs">{tP('expired')}</p>
+        {tab === 'near' ? list(data.nearExpiry, 'near') : list(data.expired, 'expired')}
+        {tab === 'expired' && <p className="muted text-xs">{tP('expired')}</p>}
       </Card>
     </div>
   );

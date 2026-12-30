@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
-import { useMe } from '@/lib/me-context';
+import { useTab } from '@/lib/use-tab';
+import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
@@ -21,18 +22,32 @@ interface Row {
   orderNumber: string;
 }
 
+const QUERY = { all: '', toCheck: 'status=requested', toSettle: 'toSettle=1' };
+
 // CUS-13, STK-13, ACC-11, ACC-13
 export default function ReturnsPage() {
   const t = useTranslations('returns');
   const fmt = useDateFormat();
   const { me } = useMe();
   const staff = me.userType === 'employee';
-  const { data, error } = useLoad(() => get<{ items: Row[] }>('/returns'));
+  // The two kinds of waiting work, for the people who do it
+  const tabs = (['all', 'toCheck', 'toSettle'] as const).filter((x) => x === 'all' || may(me, x === 'toCheck' ? 'returns.check' : 'money.manage'));
+  const [tab, setTab] = useTab(tabs, 'all');
+  const { data, error } = useLoad(() => get<{ items: Row[] }>(`/returns?${QUERY[tab]}`), [tab]);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
+      {staff && tabs.length > 1 && (
+        <div className="chips">
+          {tabs.map((x) => (
+            <button key={x} type="button" aria-pressed={tab === x} className="chip" onClick={() => setTab(x)}>
+              {t(x)}
+            </button>
+          ))}
+        </div>
+      )}
       {data.items.length === 0 && <p className="muted py-6 text-center">{t('none')}</p>}
       {data.items.map((r) => (
         <Link key={r.id} href={`/app/returns/${r.id}`} className="block">

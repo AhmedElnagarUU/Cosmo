@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
-import { can, fromPiasters, toPiasters } from '@cosmo/shared';
+import { can, fromPiasters, LATE_STATUSES, toPiasters, type Action, type OrderStatus } from '@cosmo/shared';
 import { allow, requireEmployee } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { pageOf } from '../../core/http';
 import { nearExpiryDate, todayIn } from '../stock/stock.service';
-import { supplierBalances } from '../suppliers/suppliers.service';
 
 async function n(trx: Trx, build: (t: Trx) => { executeTakeFirst: () => Promise<{ n: string | number | bigint } | undefined> }) {
   return Number((await build(trx).executeTakeFirst())?.n ?? 0);
@@ -41,77 +40,71 @@ async function namesOf(trx: Trx, rows: Array<{ entity_type: string; entity_id: s
 export function reportRoutes(): Router {
   const r = Router();
 
-  // OWN-09: what needs attention today. Each box gets the numbers of its work.
+  // HOME-01, OWN-09: the work that waits for this person, the most urgent first. Nothing with zero is sent.
+  // Each line uses the same rule as the list it opens (tests/home.test.ts compares them).
   r.get('/dashboard', requireEmployee, async (req, res) => {
     const ctx = auth(req);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
       const today = todayIn(w.time_zone);
-      const nearDate = nearExpiryDate(today);
-      const orders = (status: string) => n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', status as never));
-      const d: Record<string, unknown> = {};
+      const todo: Array<{ key: string; count: number }> = [];
+      const line = async (key: string, action: Action, count: () => Promise<number>) => {
+        const number = can(ctx, action) ? await count() : 0;
+        if (number) todo.push({ key, count: number });
+      };
+      const orders = (...statuses: OrderStatus[]) => n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', statuses));
+      const returns = () => trx.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n'));
+      const batches = () => trx.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n'));
+      const unpaid = () => trx.selectFrom('invoices').where('status', 'in', ['unpaid', 'partially_paid']);
 
-      if (can(ctx, 'orders.follow')) {
-        d.ordersToAccept = await orders('placed');
-        d.ordersWaitingCustomer = await orders('waiting_for_customer');
-        d.ordersWaitingLong = await n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', ['placed', 'waiting_for_customer']).where('reported_to_owner', '=', true));
-      }
-      if (can(ctx, 'orders.prepare')) {
-        d.ordersToPrepare = await n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', ['accepted', 'preparing']));
-      }
-      if (can(ctx, 'returns.check')) {
-        d.goodsToReturn = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false));
-        d.returnsToCheck = await n(trx, (t) => t.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'requested'));
-      }
-      if (can(ctx, 'stock.manage')) {
-        d.outOfStock = await n(trx, (t) =>
-          t.selectFrom('products as p').innerJoin('product_stock as s', 's.product_id', 'p.id').select((eb) => eb.fn.countAll<string>().as('n')).where('p.is_active', '=', true).whereRef('s.on_hand_sellable', '<=', 's.reserved'),
-        );
-        d.nearExpiry = await n(trx, (t) => t.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n')).where('qty_sellable', '>', 0).where('expiry_date', '>=', today).where('expiry_date', '<=', nearDate));
-        d.expired = await n(trx, (t) => t.selectFrom('batches').select((eb) => eb.fn.countAll<string>().as('n')).where('qty_expired', '>', 0));
-      }
-      if (can(ctx, 'trips.plan')) {
-        d.ordersReady = await n(trx, (t) =>
+      // Problems
+      await line('lateOrders', 'orders.follow', () =>
+        n(trx, (t) => t.selectFrom('orders').select((eb) => eb.fn.countAll<string>().as('n')).where('status', 'in', LATE_STATUSES).where('reported_to_owner', '=', true)),
+      );
+      await line('failedDeliveries', 'goodsBack.list', () =>
+        n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false)),
+      );
+      await line('overdueInvoices', 'money.manage', () =>
+        n(trx, () => unpaid().select((eb) => eb.fn.countAll<string>().as('n')).where('payment_choice', '=', 'credit').where('due_date', '<', today)),
+      );
+      // Then the work, in the order of the day
+      await line('acceptOrders', 'orders.decide', () => orders('placed'));
+      await line('newPasswords', 'customers.manage', () =>
+        n(trx, (t) => {
+          const q = t.selectFrom('password_reset_requests as p').innerJoin('users as u', 'u.id', 'p.user_id').select((eb) => eb.fn.countAll<string>().as('n')).where('p.status', '=', 'waiting');
+          return ctx.isOwner ? q : q.where('u.user_type', '=', 'customer');
+        }),
+      );
+      await line('prepareOrders', 'orders.prepare', () => orders('accepted', 'preparing'));
+      await line('planOrders', 'trips.plan', () =>
+        n(trx, (t) =>
           t
             .selectFrom('orders as o')
             .select((eb) => eb.fn.countAll<string>().as('n'))
             .where('o.status', '=', 'ready')
             .where((eb) => eb.not(eb.exists(eb.selectFrom('trip_stops as s').select('s.id').whereRef('s.order_id', '=', 'o.id').where('s.trip_active', '=', true)))),
-        );
-        d.tripsInProgress = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'in_progress'));
-        d.failedDeliveries = await n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false));
-      }
-      if (can(ctx, 'money.manage')) {
-        d.paymentsWaiting = await n(trx, (t) => t.selectFrom('payments').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
-        const inv = await trx.selectFrom('invoices').select(['total', 'confirmed_paid', 'return_credit', 'due_date', 'payment_choice']).where('status', 'in', ['unpaid', 'partially_paid']).execute();
-        let unpaid = 0;
-        let overdue = 0;
-        let overdueCount = 0;
-        for (const i of inv) {
-          const left = toPiasters(i.total) - toPiasters(i.confirmed_paid) - toPiasters(i.return_credit);
-          unpaid += left;
-          if (i.payment_choice === 'credit' && i.due_date < today && left > 0) {
-            overdue += left;
-            overdueCount++;
-          }
-        }
-        d.unpaidTotal = fromPiasters(unpaid);
-        d.overdueTotal = fromPiasters(overdue);
-        d.overdueInvoices = overdueCount;
-        const balances = await supplierBalances(trx);
-        d.owedToSuppliers = fromPiasters([...balances.values()].reduce((sum, b) => sum + toPiasters(b.balance), 0));
-        d.tripsToClose = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'finished'));
-        d.leftOverReturns = await n(trx, (t) =>
-          t.selectFrom('customer_returns').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'completed').where('left_over', '>', '0').where('left_over_choice', 'is', null),
-        );
-      }
-      if (can(ctx, 'customers.manage')) {
-        d.passwordRequests = await n(trx, (t) => t.selectFrom('password_reset_requests').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting'));
-      }
-      if (can(ctx, 'trips.drive')) {
-        d.myTrips = await n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('delivery_person_id', '=', ctx.userId).where('status', 'in', ['planned', 'in_progress']));
-      }
-      return d;
+        ),
+      );
+      await line('driveTrips', 'trips.drive', () =>
+        n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('delivery_person_id', '=', ctx.userId).where('status', 'in', ['planned', 'in_progress'])),
+      );
+      await line('checkCash', 'money.manage', () => n(trx, (t) => t.selectFrom('trips').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'finished')));
+      await line('confirmPayments', 'money.manage', () => n(trx, (t) => t.selectFrom('payments').select((eb) => eb.fn.countAll<string>().as('n')).where('status', '=', 'waiting')));
+      await line('checkReturns', 'returns.check', () => n(trx, () => returns().where('status', '=', 'requested')));
+      await line('settleReturns', 'money.manage', () => n(trx, () => returns().where('status', '=', 'completed').where('left_over', '>', '0').where('left_over_choice', 'is', null)));
+      await line('expired', 'stock.manage', () => n(trx, () => batches().where('expiry_date', '<', today).where((eb) => eb.or([eb('qty_sellable', '>', 0), eb('qty_expired', '>', 0)]))));
+      await line('nearExpiry', 'stock.manage', () => n(trx, () => batches().where('qty_sellable', '>', 0).where('expiry_date', '>=', today).where('expiry_date', '<=', nearExpiryDate(today))));
+      await line('outOfStock', 'stock.manage', () =>
+        n(trx, (t) =>
+          t.selectFrom('products as p').innerJoin('product_stock as s', 's.product_id', 'p.id').select((eb) => eb.fn.countAll<string>().as('n')).where('p.is_active', '=', true).whereRef('s.on_hand_sellable', '<=', 's.reserved'),
+        ),
+      );
+      if (!ctx.isOwner) return { todo };
+
+      // Two amounts for the owner: the sales report of today, and what is left on the unpaid invoices
+      const sales = await trx.selectFrom('invoices').select(sql<string>`coalesce(sum(total), 0)::text`.as('amount')).where('status', '<>', 'cancelled').where('invoice_date', '=', today).executeTakeFirstOrThrow();
+      const left = await unpaid().select(sql<string>`coalesce(sum(total - confirmed_paid - return_credit), 0)::text`.as('amount')).executeTakeFirstOrThrow();
+      return { todo, today: { date: today, sales: fromPiasters(toPiasters(sales.amount)), unpaid: fromPiasters(toPiasters(left.amount)) } };
     });
     res.json(out);
   });

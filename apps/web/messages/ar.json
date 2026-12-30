@@ -150,7 +150,8 @@
     "error": "حدث خطأ ما",
     "today": "اليوم",
     "yesterday": "أمس",
-    "now": "الآن"
+    "now": "الآن",
+    "showMore": "عرض المزيد"
   },
   "boxes": {
     "title": "ماذا يعمل؟",
@@ -276,14 +277,21 @@
   },
   "home": {
     "hello": "مرحباً، {name}",
-    "staffIntro": "عملك: {boxes}",
-    "customerIntro": "تصفح الكتالوج واطلب. يمكنك الطلب في أي وقت.",
-    "comingSoon": "شاشات أخرى تضاف في المراحل القادمة.",
+    "doNow": "المطلوب الآن",
+    "allDone": "تم كل شيء",
+    "allDoneHelp": "لا يوجد شيء ينتظرك الآن.",
+    "showAll": "عرض الكل ({n})",
+    "today": "اليوم",
     "salesToday": "مبيعات اليوم",
-    "latestOrders": "أحدث الطلبات",
-    "viewAll": "عرض الكل",
-    "nothingToDo": "لا يوجد شيء يحتاج إجراء الآن",
-    "orderNow": "اطلب الآن"
+    "customersOwe": "لنا عند العملاء",
+    "myOrderNow": "طلبي الآن",
+    "allCurrent": "كل طلباتي الحالية ({n})",
+    "answerNeeded": "تم تغيير منتج. اضغط للرد.",
+    "fromList": "اطلب من قائمة النواقص",
+    "seeProducts": "عرض كل المنتجات",
+    "iOwe": "المطلوب مني",
+    "myCredit": "رصيد لي",
+    "overdue": "متأخر"
   },
   "employees": {
     "title": "الموظفون",
@@ -480,7 +488,8 @@
     "moreDetails": "تفاصيل أكثر",
     "optional": "اختياري",
     "notKnown": "غير معروف",
-    "saveAndAdd": "حفظ وإضافة منتج آخر"
+    "saveAndAdd": "حفظ وإضافة منتج آخر",
+    "onlyOut": "غير المتوفر فقط"
   },
   "movement": {
     "opening": "رصيد افتتاحي",
@@ -742,7 +751,8 @@
     "keepCold": "يحفظ بارداً",
     "lines": "{n, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
     "free": "+{n} مجاناً",
-    "customer": "العميل"
+    "customer": "العميل",
+    "tabNow": "الحالية"
   },
   "orderStatus": {
     "placed": "في انتظار القبول",
@@ -787,11 +797,9 @@
   },
   "delivery": {
     "title": "التوصيل",
-    "ready": "طلبات جاهزة",
     "noReady": "لا توجد طلبات تنتظر رحلة",
     "person": "مندوب التوصيل",
     "createTrip": "إنشاء رحلة",
-    "trips": "الرحلات",
     "noTrips": "لا توجد رحلات",
     "stops": "{done} من {n} محطات",
     "toCollect": "المطلوب تحصيله",
@@ -824,7 +832,12 @@
     "noGoodsBack": "لا يوجد ما يحتاج تأكيد",
     "confirmBack": "تأكيد عودة البضاعة",
     "deleteTrip": "حذف الرحلة",
-    "refusedCredit": "مرفوض: −{amount}"
+    "refusedCredit": "مرفوض: −{amount}",
+    "tab_ready": "طلبات جاهزة",
+    "tab_current": "الرحلات الحالية",
+    "tab_finished": "نقدية للمراجعة",
+    "tab_all": "كل الرحلات",
+    "waitCash": "انتهت، ولم تُراجع نقديتها بعد"
   },
   "failReason": {
     "not_available": "العميل غير موجود",
@@ -918,33 +931,10 @@
     "reason_expired": "منتهي الصلاحية",
     "reason_other": "أخرى",
     "reason_refused_at_door": "مرفوض عند التسليم",
-    "amount": "المبلغ (جنيه)"
-  },
-  "dash": {
-    "ordersToAccept": "طلبات للقبول",
-    "ordersWaitingCustomer": "بانتظار العملاء",
-    "ordersWaitingLong": "تنتظر منذ فترة طويلة",
-    "ordersToPrepare": "طلبات للتجهيز",
-    "goodsToReturn": "بضاعة لتأكيد عودتها",
-    "returnsToCheck": "مرتجعات للفحص",
-    "outOfStock": "غير متوفر",
-    "nearExpiry": "تشغيلات قريبة الانتهاء",
-    "expired": "تشغيلات منتهية",
-    "ordersReady": "جاهزة لرحلة",
-    "tripsInProgress": "رحلات في الطريق",
-    "failedDeliveries": "توصيلات فاشلة",
-    "paymentsWaiting": "مدفوعات للتأكيد",
-    "unpaidTotal": "فواتير غير مدفوعة",
-    "overdueTotal": "متأخرات",
-    "overdueInvoices": "فواتير متأخرة",
-    "owedToSuppliers": "مستحق للموردين",
-    "tripsToClose": "رحلات للإغلاق",
-    "leftOverReturns": "مرتجعات للتسوية",
-    "passwordRequests": "طلبات كلمة المرور",
-    "myTrips": "رحلاتي",
-    "actions": "يحتاج إجراء",
-    "stock": "المخزون",
-    "money": "المال"
+    "amount": "المبلغ (جنيه)",
+    "all": "الكل",
+    "toCheck": "للفحص",
+    "toSettle": "للتسوية"
   },
   "activity": {
     "title": "سجل النشاط",
@@ -1274,5 +1264,22 @@
     "latePayment": "يوجد مبلغ سابق متأخر",
     "farAway": "لا نوصل إلى هذه المنطقة",
     "customerAsked": "العميل طلب ذلك"
+  },
+  "todo": {
+    "lateOrders": "{n, plural, one {طلب واحد ينتظر منذ فترة طويلة} two {طلبان ينتظران منذ فترة طويلة} few {{n} طلبات تنتظر منذ فترة طويلة} many {{n} طلباً ينتظر منذ فترة طويلة} other {{n} طلب ينتظر منذ فترة طويلة}}",
+    "failedDeliveries": "{n, plural, one {طلب لم يُسلَّم: استلام بضاعته} two {طلبان لم يُسلَّما: استلام البضاعة} few {{n} طلبات لم تُسلَّم: استلام البضاعة} many {{n} طلباً لم يُسلَّم: استلام البضاعة} other {{n} طلب لم يُسلَّم: استلام البضاعة}}",
+    "overdueInvoices": "{n, plural, one {فاتورة واحدة متأخرة} two {فاتورتان متأخرتان} few {{n} فواتير متأخرة} many {{n} فاتورة متأخرة} other {{n} فاتورة متأخرة}}",
+    "acceptOrders": "{n, plural, one {قبول طلب جديد} two {قبول طلبين جديدين} few {قبول {n} طلبات جديدة} many {قبول {n} طلباً جديداً} other {قبول {n} طلب جديد}}",
+    "newPasswords": "{n, plural, one {كلمة مرور جديدة لـشخص واحد} two {كلمة مرور جديدة لـشخصين} few {كلمة مرور جديدة لـ{n} أشخاص} many {كلمة مرور جديدة لـ{n} شخصاً} other {كلمة مرور جديدة لـ{n} شخص}}",
+    "prepareOrders": "{n, plural, one {تجهيز طلب} two {تجهيز طلبين} few {تجهيز {n} طلبات} many {تجهيز {n} طلباً} other {تجهيز {n} طلب}}",
+    "planOrders": "{n, plural, one {ترتيب توصيل طلب} two {ترتيب توصيل طلبين} few {ترتيب توصيل {n} طلبات} many {ترتيب توصيل {n} طلباً} other {ترتيب توصيل {n} طلب}}",
+    "driveTrips": "{n, plural, one {توصيل رحلة واحدة} two {توصيل رحلتين} few {توصيل {n} رحلات} many {توصيل {n} رحلة} other {توصيل {n} رحلة}}",
+    "checkCash": "{n, plural, one {مراجعة نقدية رحلة واحدة} two {مراجعة نقدية رحلتين} few {مراجعة نقدية {n} رحلات} many {مراجعة نقدية {n} رحلة} other {مراجعة نقدية {n} رحلة}}",
+    "confirmPayments": "{n, plural, one {تأكيد دفعة واحدة} two {تأكيد دفعتين} few {تأكيد {n} دفعات} many {تأكيد {n} دفعة} other {تأكيد {n} دفعة}}",
+    "checkReturns": "{n, plural, one {فحص بضاعة مرتجع} two {فحص بضاعة مرتجعين} few {فحص بضاعة {n} مرتجعات} many {فحص بضاعة {n} مرتجعاً} other {فحص بضاعة {n} مرتجع}}",
+    "settleReturns": "{n, plural, one {رد أو إبقاء رصيد مرتجع} two {رد أو إبقاء رصيد مرتجعين} few {رد أو إبقاء رصيد {n} مرتجعات} many {رد أو إبقاء رصيد {n} مرتجعاً} other {رد أو إبقاء رصيد {n} مرتجع}}",
+    "expired": "{n, plural, one {إبعاد تشغيلة منتهية عن الرف} two {إبعاد تشغيلتين منتهيتين عن الرف} few {إبعاد {n} تشغيلات منتهية عن الرف} many {إبعاد {n} تشغيلة منتهية عن الرف} other {إبعاد {n} تشغيلة منتهية عن الرف}}",
+    "nearExpiry": "{n, plural, one {تشغيلة واحدة تنتهي قريباً} two {تشغيلتان تنتهيان قريباً} few {{n} تشغيلات تنتهي قريباً} many {{n} تشغيلة تنتهي قريباً} other {{n} تشغيلة تنتهي قريباً}}",
+    "outOfStock": "{n, plural, one {منتج واحد غير متوفر} two {منتجان غير متوفرين} few {{n} منتجات غير متوفرة} many {{n} منتجاً غير متوفر} other {{n} منتج غير متوفر}}"
   }
 }

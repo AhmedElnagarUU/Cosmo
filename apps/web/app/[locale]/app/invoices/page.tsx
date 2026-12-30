@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { get } from '@/lib/api';
-import { useLoad } from '@/lib/use-load';
+import { usePages } from '@/lib/use-pages';
+import { useTab } from '@/lib/use-tab';
 import { useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
@@ -24,37 +23,36 @@ interface Row {
   daysLate: number;
 }
 
+const TABS = ['open', 'overdue', 'all'] as const;
+const QUERY = { open: 'status=open', overdue: 'overdue=1', all: '' };
+
 // ACC-01, ACC-08, CUS-11
 export default function InvoicesPage() {
   const t = useTranslations('billing');
   const fmt = useDateFormat();
   const { me } = useMe();
   const staff = me.userType === 'employee';
-  const tabs = [
-    ['open', 'status=open'],
-    ['overdue', 'overdue=1'],
-    ['all', ''],
-  ] as const;
-  const [tab, setTab] = useState(0);
-  const { data, error, loading } = useLoad(() => get<{ items: Row[] }>(`/invoices?limit=100&${tabs[tab]![1]}`), [tab]);
+  const tApp = useTranslations('app');
+  const [tab, setTab] = useTab(TABS, 'open');
+  const { data, error, showMore } = usePages<{ items: Row[] }>('/invoices', QUERY[tab]);
 
   return (
     <div className="space-y-4">
       <PageTitle>{t('invoices')}</PageTitle>
       <div className="chips">
-        {tabs.map((x, i) => (
-          <button key={x[0]} type="button" aria-pressed={tab === i} className="chip" onClick={() => setTab(i)}>
-            {t(x[0])}
+        {TABS.map((x) => (
+          <button key={x} type="button" aria-pressed={tab === x} className="chip" onClick={() => setTab(x)}>
+            {t(x)}
           </button>
         ))}
       </div>
       <ErrorBox error={error} />
-      {loading && !data ? (
-        <Loading />
-      ) : data?.items.length === 0 ? (
+      {!data ? (
+        !error && <Loading />
+      ) : data.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
-        data?.items.map((i) => (
+        data.items.map((i) => (
           <Link key={i.id} href={`/app/invoices/${i.id}`} className="block">
             <Card className="space-y-1 hover:border-brand">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -79,6 +77,11 @@ export default function InvoicesPage() {
             </Card>
           </Link>
         ))
+      )}
+      {data?.more && (
+        <button type="button" className="btn btn-secondary w-full" onClick={showMore}>
+          {tApp('showMore')}
+        </button>
       )}
     </div>
   );

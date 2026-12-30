@@ -115,10 +115,10 @@ As an owner, I want to add a product with only its names and price, so that I ca
 
 **HOME-01 Know what to do now.** As an employee, I want one short list of waiting work, so that I can start without searching.
 
-- [ ] Each line is an action, for example "Accept 3 new orders"
-- [ ] The most urgent line is first
-- [ ] A line opens a list with exactly that number of items
-- [ ] Nothing with zero is shown. With no work, I see "All done"
+- [x] Each line is an action, for example "Accept 3 new orders"
+- [x] The most urgent line is first
+- [x] A line opens a list with exactly that number of items
+- [x] Nothing with zero is shown. With no work, I see "All done"
 
 ## 4. What we delete
 
@@ -263,7 +263,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 | **1. Delete and shorten** (done, waiting for you to try it) | D1 to D7, the short product form, the new settings page, and * on every form. Less code first, so the later phases are smaller | A product is added with two names and a price, the settings page has 3 lines, and that product can go from cart to paid |
 | **2. Boxes** (done, waiting for you to try it) | D8, the locked owner, BOX-01, BOX-02 | Every request is tested with and without its box, and existing employees can do their work |
 | **3. Menu and screens** (done, waiting for you to try it) | The 11 links, joined screens, and the number on Orders ([README, item 4](README.md#4-small-number-on-orders-for-orders-that-wait-for-approval)) | Old links still open the right place |
-| **4. Home pages** | HOME-01 and the pharmacy home | Every line opens a list with the same number |
+| **4. Home pages** (done, waiting for you to try it) | HOME-01 and the pharmacy home | Every line opens a list with the same number |
 | **5. Daily work** | Section 5 | A normal order with 10 products is picked in 2 taps |
 | **6. Clean and try** | Story files by box, remove unused code and texts, and a trial with a real wholesaler's staff | A new employee completes one order without help |
 
