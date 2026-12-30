@@ -309,6 +309,8 @@ Built in phase 5.
 | POST | /orders/{id}/lines/{lineId}/reduce | Preparation | Reduces a line during preparation, with a reason (C-38, C-39) | STK-10 |
 | POST | /orders/{id}/confirm-preparation | Preparation | Makes the order Ready. Can include the batches of every line, saved together or not at all (C-110). Refused while it waits for the customer | STK-11 |
 | POST | /orders/{id}/release-preparing | Preparation | Lets another stock manager take over the order | |
+| POST | /orders/{id}/problems | Preparation | Reports a problem to the owner, with a reason. The same open problem counts once (C-111) | STK-21 |
+| POST | /orders/{id}/problems/solve | Owner | Marks one problem as solved | OWN-17 |
 
 ## 9. Delivery
 

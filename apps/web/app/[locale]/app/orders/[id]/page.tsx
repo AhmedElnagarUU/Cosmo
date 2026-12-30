@@ -11,6 +11,7 @@ import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 import { ReasonButton } from '@/components/reason-button';
+import { OrderProblems, type Problem } from '@/components/order-problems';
 import { OrderStatusBadge } from '@/components/order-status';
 
 interface Line {
@@ -40,6 +41,7 @@ interface Order {
   placedWhileClosed: boolean;
   placedAt: string;
   reportedToOwner?: boolean;
+  problems?: Problem[];
   lines: Line[];
   history: Array<{ from: string | null; to: string; by: string | null; reason: string | null; at: string }>;
 }
@@ -82,6 +84,19 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     }
   }
 
+  async function solve(problemId: string) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const { problems } = await post<{ problems: Problem[] }>(`/orders/${id}/problems/solve`, { problemId });
+      setData((old) => old && { ...old, problems });
+    } catch (e) {
+      setActionError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   const o = data;
@@ -100,6 +115,12 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         </p>
       )}
       <ErrorBox error={actionError} />
+
+      <OrderProblems
+        problems={o.problems ?? []}
+        busy={busy}
+        onSolve={me.isOwner && !['cancelled', 'rejected'].includes(o.status) ? (problemId) => void solve(problemId) : undefined}
+      />
 
       {/* C-39: the customer answers a change to a must-have product */}
       {!staff && o.status === 'waiting_for_customer' && (

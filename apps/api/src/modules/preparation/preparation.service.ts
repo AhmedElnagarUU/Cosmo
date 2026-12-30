@@ -6,13 +6,14 @@ import { notify, peopleWho } from '../../core/notifications';
 import type { AuthContext } from '../../core/context';
 import { nearExpiryDate, todayIn } from '../stock/stock.service';
 import { reduceLines } from '../orders/orders.service';
+import { problemsOf } from './problems.service';
 
 // Order preparation (docs/workflows/03-order-preparation.md, C-14, C-38, C-39, C-55, C-77).
 // On-hand stock does not change here. It changes when the trip starts (C-25).
 
 const statusChanged = (en: string, ar: string) => new AppError(409, 'STATUS_CHANGED', { en, ar });
 
-async function lockPreparing(trx: Trx, ctx: AuthContext, id: string) {
+export async function lockPreparing(trx: Trx, ctx: AuthContext, id: string) {
   const o = await trx.selectFrom('orders').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
   if (!o) throw errors.notFound();
   if (o.status !== 'preparing') throw statusChanged('This order is not being prepared', 'هذا الطلب ليس قيد التجهيز');
@@ -105,6 +106,7 @@ export async function preparationView(trx: Trx, ctx: AuthContext, id: string) {
   return {
     status: o.status,
     preparingByMe: o.preparing_by === ctx.userId,
+    problems: await problemsOf(trx, id),
     lines: lines.map((l) => {
       const need = l.current_qty + l.bonus_qty;
       // Expired batches are never offered (C-55)
@@ -238,7 +240,7 @@ export async function reduceInPreparation(
 }
 
 // STK-11: every line has its batches. The order becomes Ready and the delivery manager sees it (C-28).
-// "Everything is picked" sends the batches of all lines, and all of them are saved or none (C-110).
+// "The order is ready" sends the batches of all lines, and all of them are saved or none (C-110).
 export async function confirmPreparation(trx: Trx, ctx: AuthContext, orderId: string, lines: Array<{ orderLineId: string; picks: Pick[] }> = []) {
   if (lines.length) {
     const now = await trx.selectFrom('orders').select('status').where('id', '=', orderId).forUpdate().executeTakeFirst();

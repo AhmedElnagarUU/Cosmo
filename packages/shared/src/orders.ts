@@ -60,7 +60,7 @@ const picks = z
   .max(50)
   .refine((p) => new Set(p.map((x) => x.batchId)).size === p.length, 'batch_repeated');
 export const picksSchema = z.object({ picks });
-// "Everything is picked": the batches the person saw on the screen, for every product at once (C-110)
+// "The order is ready": the batches the person saw on the screen, for every product at once (C-110)
 export const confirmPreparationSchema = z.object({
   lines: z.array(z.object({ orderLineId: z.string().uuid(), picks })).max(200).optional().default([]),
 });
@@ -81,6 +81,10 @@ export const tripSchema = z.object({
   deliveryPersonId: z.string().uuid(),
   orderIds: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, 'order_repeated'),
 });
+// "There is a problem": a common reason or the person's own words (C-111)
+export const problemSchema = z.object({ reason: z.string().trim().min(1, 'required').max(500) });
+export const solveProblemSchema = z.object({ problemId: z.string().uuid() });
+
 export const updateTripSchema = z.object({
   deliveryPersonId: z.string().uuid().optional(),
   orderIds: z.array(z.string().uuid()).min(1).max(100).refine((a) => new Set(a).size === a.length, 'order_repeated').optional(),

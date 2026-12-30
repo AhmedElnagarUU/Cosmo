@@ -689,6 +689,8 @@ A small job runs every few minutes. It counts working hours since `waiting_since
 
 **order_status_history** — Every status change, who did it, and the reason. A rejection or cancellation reason is saved here, and the customer sees it (C-24).
 
+**order_problems** — What the person who prepares an order told the owner (C-111). `solved_at` is empty while it is open. The same reason can be open only once for one order
+
 **picks** — Which batch was really taken for each line (C-14). One line can be filled from several batches. `recommended_batch_id` keeps what the system suggested, so a changed choice is visible. This table answers the recall question: which pharmacies received batch X?
 
 ---
@@ -1082,7 +1084,7 @@ An **index** is like the index at the back of a book. It lets the database find 
 | 2. Product catalog | categories, brands, dosage_forms, products, medicine_details, cosmetic_details, price_history, offers |
 | 3. Stock | batches, product_stock, stock_movements |
 | 4. Suppliers | suppliers, receipts, receipt_lines, supplier_returns, supplier_return_lines, supplier_payments, document_counters |
-| 5. Orders | orders, order_lines, order_line_changes, order_status_history, picks |
+| 5. Orders | orders, order_lines, order_line_changes, order_status_history, order_problems, picks |
 | 6. Delivery | trips, trip_stops |
 | 7. Invoices and payments | invoices, invoice_lines, invoice_number_counters, payments, refunds |
 | 8. Customer returns | customer_returns, customer_return_lines |

@@ -21,7 +21,7 @@ flowchart TD
     J3 --> I
     I --> K{All products done?}
     K -- No --> D
-    K -- Yes --> L[Employee taps Everything is picked]
+    K -- Yes --> L[Employee taps The order is ready]
     L --> M[Order becomes Ready]
 ```
 
@@ -47,6 +47,8 @@ The system only recommends. The employee always makes the final choice, because 
 | Only accepted orders appear in the preparation list | C-24 |
 | Opening an order moves it to Preparing automatically | |
 | One person can accept and start to prepare with one tap. One tap confirms all products | C-110 |
+| Each product can be ticked when it is in the box. The ticks only help the person: nothing is saved, and the order can be ready without them | |
+| A problem that needs the owner is reported with a reason. The order continues | C-111 |
 | Only one stock manager prepares an order at a time | C-77 |
 | One order line can be filled from more than one batch | |
 | A barcode scan can select the product, where a scanner or phone camera is available | |

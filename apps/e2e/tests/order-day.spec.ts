@@ -114,6 +114,36 @@ test('a different batch, and less found, change only their own product', async (
   expect(problems).toEqual([]);
 });
 
+test('ticks help the person, and a problem reaches the owner', async ({ browser, world }) => {
+  const products = [await world.product('Tick one', { batches: true }), await world.product('Tick two', { batches: true })];
+  const order = (await world.as.customer.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: products.map((productId) => ({ productId, quantity: 1 })) }).expect(201)).body;
+  await world.as.stock_manager.post(`/api/v1/orders/${order.id}/accept`, { prepare: true }).expect(200);
+  const { page, problems } = await loggedIn(browser, world, 'stock_manager');
+  const { prepare, orders, reasons } = texts.en;
+  await page.goto(`/en/app/orders/${order.id}/prepare`);
+  await page.getByRole('checkbox', { name: 'Tick one' }).check();
+  await expect(page.getByText(fill(prepare.ticked, { n: 1, all: 2 }), { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Tick one' })).toBeChecked();
+
+  await page.getByRole('button', { name: prepare.problem }).click();
+  await page.getByRole('button', { name: reasons.damaged }).click();
+  await page.getByRole('dialog').getByRole('button', { name: prepare.sendToOwner }).click();
+  await expect(page.getByRole('main').getByText(reasons.damaged)).toBeVisible();
+
+  // The owner finds it on the home page. Meanwhile the order is finished, without the second tick.
+  const owner = await loggedIn(browser, world, 'owner');
+  await owner.page.goto('/en/app');
+  await owner.page.getByRole('link', { name: /Solve a problem/ }).click();
+  await owner.page.locator(`main a[href$="/app/orders/${order.id}"]`).click();
+  await page.getByRole('button', { name: prepare.confirm }).click();
+  await expect(page).toHaveURL(new RegExp(`/orders/${order.id}$`));
+  await expect(page.getByRole('button', { name: orders.solve })).toBeHidden();
+  await owner.page.getByRole('button', { name: orders.solve }).click();
+  await expect(owner.page.getByText(orders.problemSolved)).toBeVisible();
+  expect([...problems, ...owner.problems]).toEqual([]);
+});
+
 test('someone who only accepts orders sees "Accept", and the order waits for the warehouse', async ({ browser, world }) => {
   const order = await steps(world).order(await world.product('Accept only'), 1);
   const person = await employee(world, 'Accepts', ['orders']);

@@ -146,7 +146,7 @@ As an owner, I want to add a product with only its names and price, so that I ca
 | Step | Today | After |
 |---|---|---|
 | Accept | Accept, then find the button to start preparing | If the person also has Preparation: one button, **Accept and prepare** |
-| Pick | For each product: "use recommended", then "save". Saving one product also clears unsaved numbers on the others | The suggested batches are already filled in. One button: **Everything is picked**. Open a product only if something is different |
+| Pick | For each product: "use recommended", then "save". Saving one product also clears unsaved numbers on the others | The suggested batches are already filled in. One button: **The order is ready**. Open a product only if something is different |
 | Plan a trip | Choose orders, choose a person, create | The same, but the person is already chosen if there is only one |
 | Deliver | Delivered, confirm, record payment, save: 4 taps | One button: **Delivered and paid in cash**. Other buttons for "other payment", "some items refused", and "not delivered" |
 | Check the money | Enter the cash for the trip, then also confirm each payment | Enter the cash once. If it matches, all cash payments of the trip are confirmed. If not, check them one by one. InstaPay and Vodafone Cash are still confirmed one by one |
@@ -287,7 +287,7 @@ Each phase works alone, ends with passing tests (`pnpm check`), and is tried by 
 - The old roles table is removed only in phase 6, so phase 2 can be undone
 - Before D4: a supplier return that waits for approval must be decided first. Before D7: trips that wait only for a paper are closed
 
-**Safety.** "Delivered and paid" and "Everything is picked" each do several things as one action: all or nothing, and a double tap counts once. Stock still moves only through `modules/stock` (C-09).
+**Safety.** "Delivered and paid" and "The order is ready" each do several things as one action: all or nothing, and a double tap counts once. Stock still moves only through `modules/stock` (C-09).
 
 **Tests that change most:** `permissions`, `isolation`, `foundation`, `delivery`, `preparation`, `billing`, `reports`, and the browser tests `order-day` and `pages`.
 

@@ -116,9 +116,17 @@ As a stock manager, I want to record a smaller quantity when I cannot find the f
 As a stock manager, I want to confirm that the order is packed, so that it can be delivered.
 
 - I can confirm only when every product has a batch and a quantity.
-- One tap on "Everything is picked" saves all batches and moves the order to Ready (C-110).
+- I can tick each product when I put it in the box, so I do not forget one. The ticks are not required.
+- One tap on "The order is ready" saves all batches and moves the order to Ready (C-110).
 - If one product is not right, nothing is saved, and I see which one.
 - The delivery manager now sees the order (C-28).
+
+### STK-21 Tell the owner about a problem
+As a stock manager, I want to report a problem in an order, so that the owner can help me at once.
+
+- "There is a problem" is on the preparation page. I tap a common reason or write my own (C-111).
+- The owner gets an alert with my name. I can still finish the order.
+- When the owner solves it, I get a message.
 
 ## After delivery
 

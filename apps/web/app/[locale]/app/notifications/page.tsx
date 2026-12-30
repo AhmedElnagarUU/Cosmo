@@ -28,6 +28,8 @@ const LOOK: Record<string, [IconName, 'red' | 'peach' | 'green' | 'blue']> = {
   order_placed: ['list', 'peach'],
   order_needs_answer: ['alert', 'peach'],
   order_waiting_long: ['clock', 'red'],
+  order_problem: ['alert', 'red'],
+  order_problem_solved: ['check', 'green'],
   order_accepted: ['check', 'green'],
   order_change_accepted: ['check', 'green'],
   order_changed: ['list', 'blue'],

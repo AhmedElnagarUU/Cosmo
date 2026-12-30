@@ -17,6 +17,7 @@ export default function OrdersPage() {
   const staff = me.userType === 'employee';
   const lists: Record<string, { query: string; label: string }> = staff
     ? {
+        problem: { query: 'problem=1&sort=oldest', label: t('problem') },
         late: { query: 'late=1&sort=oldest', label: t('waitingLong') },
         placed: { query: 'status=placed&sort=oldest', label: t('tabPlaced') },
         waiting: { query: 'status=waiting_for_customer&sort=oldest', label: t('tabWaiting') },
@@ -28,8 +29,8 @@ export default function OrdersPage() {
   // Someone who only prepares starts at the orders to prepare
   const [tab, setTab] = useTab(Object.keys(lists), !staff ? 'all' : may(me, 'orders.prepare') && !may(me, 'orders.decide') ? 'prepare' : 'placed');
   const { data, error, showMore } = usePages<{ items: OrderRow[] }>('/orders', lists[tab]!.query);
-  // "Waiting too long" is opened from the home page. It is not one more choice every day.
-  const shown = Object.keys(lists).filter((x) => x !== 'late' || tab === 'late');
+  // The problems are opened from the home page. They are not two more choices every day.
+  const shown = Object.keys(lists).filter((x) => !['problem', 'late'].includes(x) || tab === x);
 
   return (
     <div className="space-y-4">

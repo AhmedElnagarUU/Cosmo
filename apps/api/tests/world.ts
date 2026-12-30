@@ -148,6 +148,8 @@ export async function busyWorld(ownerDb: Db, app: App) {
   await s.accept((await s.order(b, 3)).id);
   const ready = await s.order(b, 1);
   await s.accept(ready.id);
+  await as.stock_manager.post(`/api/v1/orders/${ready.id}/start-preparing`).expect(200);
+  await as.stock_manager.post(`/api/v1/orders/${ready.id}/problems`, { reason: 'Damaged box' }).expect(200);
   await s.prepare(ready.id);
   await s.trip([ready.id]);
   return w;

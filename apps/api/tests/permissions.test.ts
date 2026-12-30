@@ -106,6 +106,8 @@ const ACCESS: Record<string, string> = {
   'POST /orders/:id/answer': 'customer',
   'POST /orders/:id/cancel': 'orders customer',
   'POST /orders/:id/start-preparing': 'preparation',
+  'POST /orders/:id/problems': 'preparation',
+  'POST /orders/:id/problems/solve': 'owner',
   'GET /orders/:id/preparation': 'preparation',
   'PUT /orders/:id/lines/:lineId/picks': 'preparation',
   'POST /orders/:id/lines/:lineId/reduce': 'preparation',

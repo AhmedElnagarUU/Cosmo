@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { confirmPreparationSchema, picksSchema, reduceSchema } from '@cosmo/shared';
+import { confirmPreparationSchema, picksSchema, problemSchema, reduceSchema, solveProblemSchema } from '@cosmo/shared';
 import { validate } from '../../core/validation';
-import { allow } from '../../core/permissions';
+import { allow, requireOwner } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { param } from '../../core/http';
 import { confirmPreparation, preparationView, reduceInPreparation, releasePreparing, savePicks, startPreparing } from './preparation.service';
+import { problemsOf, reportProblem, solveProblem } from './problems.service';
 
 // The stock manager prepares orders (C-34). The owner can do it too.
 export function preparationRoutes(): Router {
@@ -62,6 +63,27 @@ export function preparationRoutes(): Router {
     const id = param(req, 'id');
     await withTenant(res.locals.db, ctx.wholesalerId, (trx) => releasePreparing(trx, ctx, id));
     res.json({ ok: true });
+  });
+
+  // C-111
+  r.post('/orders/:id/problems', keeper, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(problemSchema, req.body);
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      await reportProblem(trx, ctx, id, input.reason);
+      return { problems: await problemsOf(trx, id) };
+    }));
+  });
+
+  r.post('/orders/:id/problems/solve', requireOwner, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(solveProblemSchema, req.body);
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      await solveProblem(trx, ctx, id, input.problemId);
+      return { problems: await problemsOf(trx, id) };
+    }));
   });
 
   return r;

@@ -18,6 +18,7 @@ export interface OrderRow {
   customerName: string;
   lines: number;
   reportedToOwner?: boolean;
+  hasProblem?: boolean;
 }
 
 const COLUMNS = 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_1.25rem]';
@@ -57,6 +58,7 @@ function OrderLine({ order: o, staff }: { order: OrderRow; staff: boolean }) {
         <OrderStatusBadge status={o.status} staff={staff} />
         {o.paymentChoice === 'credit' && <Badge>{t('credit')}</Badge>}
         {staff && o.placedWhileClosed && <Badge>{t('closed')}</Badge>}
+        {o.hasProblem && <Badge tone="red">⚠ {t('problem')}</Badge>}
         {o.reportedToOwner && <Badge tone="red">{t('waitingLong')}</Badge>}
       </div>
       <div className="text-end font-bold max-lg:order-1">

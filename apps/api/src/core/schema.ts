@@ -454,6 +454,17 @@ export interface OrderStatusHistoryTable {
   changed_at: Generated<Date>;
 }
 
+export interface OrderProblemsTable {
+  id: Uuid;
+  wholesaler_id: string;
+  order_id: string;
+  reason: string;
+  reported_by: string;
+  reported_at: Generated<Date>;
+  solved_by: string | null;
+  solved_at: Date | null;
+}
+
 export interface PicksTable {
   id: Uuid;
   wholesaler_id: string;
@@ -658,6 +669,7 @@ export interface Database {
   order_lines: OrderLinesTable;
   order_line_changes: OrderLineChangesTable;
   order_status_history: OrderStatusHistoryTable;
+  order_problems: OrderProblemsTable;
   picks: PicksTable;
   trips: TripsTable;
   trip_stops: TripStopsTable;

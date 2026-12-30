@@ -3,6 +3,7 @@ import type { IconName } from '@/components/icon';
 // The lines of "Do this now" (HOME-01). The server decides which ones wait and their order.
 // Every line opens exactly its own list.
 export const TODO = {
+  orderProblems: { href: '/app/orders?tab=problem', icon: 'alert', problem: true },
   lateOrders: { href: '/app/orders?tab=late', icon: 'clock', problem: true },
   failedDeliveries: { href: '/app/goods-back', icon: 'alert', problem: true },
   overdueInvoices: { href: '/app/invoices?tab=overdue', icon: 'alert', problem: true },

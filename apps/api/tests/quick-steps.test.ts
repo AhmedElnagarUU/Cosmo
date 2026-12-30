@@ -163,3 +163,51 @@ describe('delivered and paid, and the cash of the trip (DEL-04, DEL-05, ACC-03)'
     expect(await tripOf(t.id)).toMatchObject({ status: 'closed', stops: [{ payments: [{ status: 'confirmed' }] }] });
   });
 });
+
+describe('there is a problem (C-111)', () => {
+  const start = async () => {
+    const o = await s.order(await w.product('Problem', { batches: true }), 1);
+    await w.as.stock_manager.post(`/api/v1/orders/${o.id}/accept`, { prepare: true }).expect(200);
+    return o as { id: string; orderNumber: string };
+  };
+  const report = (id: string, reason: string, who = w.as.stock_manager) => who.post(`/api/v1/orders/${id}/problems`, { reason });
+  const alerts = async (who: Client, id: string) =>
+    ((await who.get('/api/v1/notifications?limit=100').expect(200)).body.items as Array<{ type: string; entityId: string; body: string }>).filter((n) => n.entityId === id && n.type.startsWith('order_problem'));
+
+  it('alerts the owner once, and the order continues', async () => {
+    const o = await start();
+    await report(o.id, '  ').expect(400);
+    for (let i = 0; i < 2; i++) await report(o.id, 'Damaged').expect(200);
+    const [alert, ...more] = await alerts(w.owner, o.id);
+    expect(more).toEqual([]);
+    expect(alert!.body).toMatch(/: Damaged$/);
+
+    await w.as.stock_manager.post(`/api/v1/orders/${o.id}/confirm-preparation`, { lines: suggested(await viewOf(o.id)) }).expect(200);
+    const after = await orderOf(o.id);
+    expect(after).toMatchObject({ status: 'ready', problems: [{ reason: 'Damaged', by: expect.any(String), solvedAt: null }] });
+    // The pharmacy never sees it
+    expect((await w.as.customer.get(`/api/v1/orders/${o.id}`).expect(200)).body).not.toHaveProperty('problems');
+    const row = (await w.as.customer.get('/api/v1/orders?problem=1&limit=100').expect(200)).body.items[0];
+    expect(row).not.toHaveProperty('hasProblem');
+  });
+
+  it('only the owner solves it, and the person who asked is told', async () => {
+    const o = await start();
+    const problemId = (await report(o.id, 'Not found').expect(200)).body.problems[0].id;
+    const solve = (who: Client, id = o.id) => who.post(`/api/v1/orders/${id}/problems/solve`, { problemId });
+    await solve(w.as.stock_manager).expect(403);
+    await solve(w.owner, (await start()).id).expect(404);
+    for (let i = 0; i < 2; i++) expect((await solve(w.owner).expect(200)).body.problems[0].solvedAt).not.toBeNull();
+    expect((await alerts(w.as.stock_manager, o.id)).map((n) => n.type)).toEqual(['order_problem_solved']);
+    const log = (await w.owner.get('/api/v1/activity?type=order&limit=100').expect(200)).body.items as Array<{ action: string; entityId: string }>;
+    expect(log.filter((x) => x.entityId === o.id && x.action.startsWith('order_problem')).map((x) => x.action).sort()).toEqual(['order_problem_reported', 'order_problem_solved']);
+    // The same problem again is a new one
+    expect((await report(o.id, 'Not found').expect(200)).body.problems).toHaveLength(2);
+  });
+
+  it('only the person who prepares the order can report', async () => {
+    const o = await start();
+    await report(o.id, 'Not mine', w.owner).expect(409);
+    await report(o.id, 'Not mine', accepts).expect(403);
+  });
+});

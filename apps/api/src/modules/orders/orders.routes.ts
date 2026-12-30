@@ -8,6 +8,7 @@ import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import { acceptOrder, answerChange, cancelOrder, loadOrder, placeOrder, priceCart, rejectOrder } from './orders.service';
 import { startPreparing } from '../preparation/preparation.service';
+import { withOpenProblem } from '../preparation/problems.service';
 
 export function orderRoutes(): Router {
   const r = Router();
@@ -69,10 +70,13 @@ export function orderRoutes(): Router {
       if (statuses.length) q = q.where('o.status', 'in', statuses as never[]);
       // Waiting too long, only for employees (C-35, C-39)
       if (req.query.late === '1' && ctx.userType === 'employee') q = q.where('o.status', 'in', LATE_STATUSES).where('o.reported_to_owner', '=', true);
+      // With a problem that the owner did not solve yet (C-111)
+      if (req.query.problem === '1' && ctx.userType === 'employee') q = q.where('o.id', 'in', withOpenProblem(trx));
       const oldestFirst = req.query.sort === 'oldest';
       const items = await q
         .select(['o.id', 'o.order_number', 'o.status', 'o.total', 'o.payment_choice', 'o.placed_at', 'o.placed_while_closed', 'o.waiting_since', 'o.reported_to_owner', 'c.business_name'])
         .select((eb) => eb.selectFrom('order_lines as l').whereRef('l.order_id', '=', 'o.id').where('l.current_qty', '>', 0).select((e) => e.fn.countAll<string>().as('n')).as('lines'))
+        .select((eb) => eb('o.id', 'in', withOpenProblem(trx)).as('has_problem'))
         .orderBy('o.placed_at', oldestFirst ? 'asc' : 'desc')
         .orderBy('o.id')
         .limit(limit)
@@ -92,7 +96,7 @@ export function orderRoutes(): Router {
         placedWhileClosed: o.placed_while_closed,
         customerName: o.business_name,
         lines: Number(o.lines ?? 0),
-        ...(ctx.userType === 'employee' && { waitingSince: o.waiting_since, reportedToOwner: o.reported_to_owner }),
+        ...(ctx.userType === 'employee' && { waitingSince: o.waiting_since, reportedToOwner: o.reported_to_owner, hasProblem: o.has_problem }),
       })),
       page,
       limit,

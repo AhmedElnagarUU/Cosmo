@@ -292,6 +292,9 @@ export async function cashHandover(trx: Trx, actor: Actor, tripId: string, input
 
 // ACC-06: invoices, payments, and return credits in date order, with a running balance
 export async function statement(trx: Trx, customerId: string) {
+  const w = await trx.selectFrom('customers as c').innerJoin('wholesalers as w', 'w.id', 'c.wholesaler_id').select('w.time_zone').where('c.id', '=', customerId).executeTakeFirstOrThrow();
+  // The wholesaler's day, as on the invoice. In UTC a return after midnight would come before its invoice.
+  const day = (at: Date) => todayIn(w.time_zone, new Date(at));
   const invoices = await trx.selectFrom('invoices').select(['id', 'invoice_number', 'invoice_date', 'total', 'created_at']).where('customer_id', '=', customerId).where('status', '<>', 'cancelled').execute();
   const payments = await trx
     .selectFrom('payments')
@@ -316,11 +319,11 @@ export async function statement(trx: Trx, customerId: string) {
   const refunds = await trx.selectFrom('refunds').select(['id', 'amount', 'refunded_on', 'created_at', 'method']).where('customer_id', '=', customerId).execute();
   const rows = [
     // C-69: what is left over after the unpaid part is a credit, until it is paid back
-    ...leftOvers.map((r) => ({ kind: 'return' as const, id: r.id + '-left', number: r.return_number, date: new Date(r.completed_at!).toISOString().slice(0, 10), at: new Date(r.completed_at!).getTime() + 1, amount: -toPiasters(r.left_over) })),
+    ...leftOvers.map((r) => ({ kind: 'return' as const, id: r.id + '-left', number: r.return_number, date: day(r.completed_at!), at: new Date(r.completed_at!).getTime() + 1, amount: -toPiasters(r.left_over) })),
     ...refunds.map((r) => ({ kind: 'refund' as const, id: r.id, number: r.method, date: r.refunded_on, at: new Date(r.created_at).getTime(), amount: toPiasters(r.amount) })),
     ...invoices.map((i) => ({ kind: 'invoice' as const, id: i.id, number: i.invoice_number, date: i.invoice_date, at: new Date(i.created_at).getTime(), amount: toPiasters(i.total) })),
     ...payments.map((p) => ({ kind: 'payment' as const, id: p.id, number: p.method, date: p.paid_on, at: new Date(p.decided_at ?? p.paid_on).getTime(), amount: -toPiasters(p.amount) })),
-    ...returns.map((r) => ({ kind: 'return' as const, id: r.id, number: r.return_number, date: new Date(r.completed_at ?? r.created_at).toISOString().slice(0, 10), at: new Date(r.completed_at ?? r.created_at).getTime(), amount: -toPiasters(r.applied_to_invoice) })),
+    ...returns.map((r) => ({ kind: 'return' as const, id: r.id, number: r.return_number, date: day(r.completed_at ?? r.created_at), at: new Date(r.completed_at ?? r.created_at).getTime(), amount: -toPiasters(r.applied_to_invoice) })),
   ].sort((a, b) => (a.date === b.date ? a.at - b.at : a.date < b.date ? -1 : 1));
   let balance = 0;
   return {

@@ -5,7 +5,8 @@ import { firstLogin, setup, uniquePhone, type Client } from './helpers';
 import { newWorld, steps, type World } from './world';
 
 // HOME-01: every line of "Do this now" opens a list with exactly that number of items
-const LISTS: Record<string, { needs: Action; path: string; pick?: (body: any) => unknown[] }> = {
+const LISTS: Record<string, { needs: Action | 'owner'; path: string; pick?: (body: any) => unknown[] }> = {
+  orderProblems: { needs: 'owner', path: '/orders?problem=1&limit=100' },
   lateOrders: { needs: 'orders.follow', path: '/orders?late=1&limit=100' },
   failedDeliveries: { needs: 'goodsBack.list', path: '/trip-stops/goods-to-return' },
   overdueInvoices: { needs: 'money.manage', path: '/invoices?overdue=1&limit=100' },
@@ -76,6 +77,15 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
     await as.delivery.post(`/api/v1/trip-stops/${failed.stops[0].id}/fail`, { reason: 'refused' }).expect(200);
     await s.trip([await ready(2)]);
     await ready(3);
+    // Two problems in one order are one line, and a solved one or one in a cancelled order is none (C-111)
+    const problem = async (reasons: string[]) => {
+      const o = await s.order(p, 1);
+      await as.stock_manager.post(`/api/v1/orders/${o.id}/accept`, { prepare: true }).expect(200);
+      for (const reason of reasons) await as.stock_manager.post(`/api/v1/orders/${o.id}/problems`, { reason }).expect(200);
+      return o.id as string;
+    };
+    await s.prepare(await problem(['Broken', 'Not found']));
+    await as.owner.post(`/api/v1/orders/${await problem(['Broken'])}/cancel`, { reason: 'No' }).expect(200);
     // Orders that wait: two to prepare, three new, and one of them late
     for (const n of [1, 2]) await s.accept((await s.order(p, n)).id);
     const placed = [await s.order(p, 1), await s.order(p, 2), await s.order(p, 3)];
@@ -93,7 +103,7 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
     const owner = await home(w.owner);
     // The owner drives no trip here. Everything else waits, the most urgent first
     expect(owner.todo.map((l) => l.key)).toEqual(KEYS.filter((k) => k !== 'driveTrips'));
-    expect(Object.fromEntries(owner.todo.map((l) => [l.key, l.count]))).toMatchObject({ lateOrders: 1, acceptOrders: 3, prepareOrders: 2, planOrders: 1, newPasswords: 2, expired: 1, nearExpiry: 1, outOfStock: 1 });
+    expect(Object.fromEntries(owner.todo.map((l) => [l.key, l.count]))).toMatchObject({ orderProblems: 1, lateOrders: 1, acceptOrders: 3, prepareOrders: 2, planOrders: 2, newPasswords: 2, expired: 1, nearExpiry: 1, outOfStock: 1 });
 
     for (const [who, c] of [['owner', w.owner], ['driver', as.delivery], ...Object.entries(people)] as Array<[string, Client]>) {
       for (const { key, count } of (await home(c)).todo) expect(await listOf(c, key), `${who}: ${key}`).toHaveLength(count);
@@ -105,7 +115,7 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
   it('each box adds only its own lines, and only the owner sees amounts', async () => {
     for (const box of BOXES) {
       const h = await home(people[box]!);
-      const mine = KEYS.filter((k) => k !== 'driveTrips' && (ACTIONS[LISTS[k]!.needs] as readonly Box[]).includes(box));
+      const mine = KEYS.filter((k) => k !== 'driveTrips' && ((ACTIONS as Record<string, readonly Box[]>)[LISTS[k]!.needs] ?? []).includes(box));
       expect(h.todo.map((l) => l.key), box).toEqual(mine);
       expect(h.today, box).toBeUndefined();
     }

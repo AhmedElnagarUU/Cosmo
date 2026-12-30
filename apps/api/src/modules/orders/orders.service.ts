@@ -9,6 +9,7 @@ import { offerIsCurrent } from '../catalog/products.service';
 import { releaseForOrder, reserveForOrder, todayIn, type Shortage } from '../stock/stock.service';
 import { currentOpenStatus } from '../settings/open-status';
 import { cancelInvoiceOf, syncInvoice } from '../billing/billing.service';
+import { problemsOf } from '../preparation/problems.service';
 
 // ---------- Prices: always from the database, never from the request ----------
 
@@ -266,7 +267,7 @@ export async function loadOrder(trx: Trx, id: string, viewer: AuthContext) {
     placedWhileClosed: o.placed_while_closed,
     placedAt: o.placed_at,
     waitingSince: o.waiting_since,
-    ...(isEmployee && { reportedToOwner: o.reported_to_owner }),
+    ...(isEmployee && { reportedToOwner: o.reported_to_owner, problems: await problemsOf(trx, id) }),
     lines: lines.map((l) => ({
       id: l.id,
       productId: l.product_id,

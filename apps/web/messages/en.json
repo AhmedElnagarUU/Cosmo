@@ -753,7 +753,11 @@
     "free": "+{n} free",
     "customer": "Customer",
     "tabNow": "Now",
-    "acceptAndPrepare": "Accept and prepare"
+    "acceptAndPrepare": "Accept and prepare",
+    "problem": "Problem",
+    "problemSolved": "The problem is solved",
+    "solve": "Solved",
+    "solvedBy": "Solved by:"
   },
   "orderStatus": {
     "placed": "Waiting for acceptance",
@@ -780,24 +784,27 @@
     "title": "Prepare order",
     "start": "Prepare",
     "continue": "Continue preparing",
-    "need": "Pick {n}",
+    "need": "Quantity: {n}",
     "picked": "Picked {n} of {need}",
     "savePicks": "Save",
     "nearExpiry": "Close to expiry",
     "noBatches": "No stock to pick",
     "lessFound": "Found less",
     "newQty": "Quantity found",
-    "confirm": "Everything is picked",
+    "confirm": "The order is ready",
     "confirmHelp": "Stock leaves the warehouse when the trip starts.",
-    "release": "Let someone else prepare it",
+    "release": "I will not finish this order",
     "done": "The order is ready for delivery",
     "free": "incl. {n} free",
     "tabPrepare": "To prepare",
     "tabReady": "Ready",
-    "help": "Pick the batches below. Open a product only if something is different.",
-    "different": "Something is different",
+    "help": "Tick each product when you put it in the box. Tap \"Edit\" for another batch or a smaller quantity.",
+    "different": "Edit",
     "available": "{n} available",
-    "notFull": "{n, plural, one {One product is} other {# products are}} not right yet. Look for the red border."
+    "notFull": "{n, plural, one {One product is} other {# products are}} not right yet. Look for the red border.",
+    "ticked": "{n} of {all}",
+    "problem": "There is a problem",
+    "sendToOwner": "Send to the owner"
   },
   "delivery": {
     "title": "Delivery",
@@ -1063,7 +1070,9 @@
     "supplier_changed": "Supplier changed",
     "product_image_added": "Product photo added",
     "product_image_changed": "Product photo changed",
-    "product_image_removed": "Product photo removed"
+    "product_image_removed": "Product photo removed",
+    "order_problem_reported": "Problem reported",
+    "order_problem_solved": "Problem solved"
   },
   "reports": {
     "title": "Reports",
@@ -1275,7 +1284,12 @@
     "notAvailable": "Products are not available",
     "latePayment": "An old payment is late",
     "farAway": "We do not deliver to this area",
-    "customerAsked": "The customer asked for it"
+    "customerAsked": "The customer asked for it",
+    "orderProblem": "What is the problem?",
+    "orderProblem_help": "The owner gets an alert with your name. You can still finish the order.",
+    "damaged": "A product is damaged",
+    "notFound": "A product cannot be found",
+    "strangeOrder": "The price or quantity looks wrong"
   },
   "todo": {
     "lateOrders": "{n, plural, one {1 order is waiting too long} other {{n} orders are waiting too long}}",
@@ -1292,6 +1306,7 @@
     "settleReturns": "{n, plural, one {Pay back or keep the credit of 1 return} other {Pay back or keep the credit of {n} returns}}",
     "expired": "{n, plural, one {Remove 1 expired batch from the shelf} other {Remove {n} expired batches from the shelf}}",
     "nearExpiry": "{n, plural, one {1 batch expires soon} other {{n} batches expire soon}}",
-    "outOfStock": "{n, plural, one {1 product is out of stock} other {{n} products are out of stock}}"
+    "outOfStock": "{n, plural, one {1 product is out of stock} other {{n} products are out of stock}}",
+    "orderProblems": "{n, plural, one {Solve a problem in 1 order} other {Solve problems in {n} orders}}"
   }
 }

@@ -6,6 +6,9 @@ import { REDUCE_REASONS } from '@cosmo/shared';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get, post, put } from '@/lib/api';
 import { useName, type Named } from '@/lib/catalog';
+import { useMe } from '@/lib/me-context';
+import { ReasonButton } from '@/components/reason-button';
+import { OrderProblems, type Problem } from '@/components/order-problems';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Field, isFilled } from '@/components/ui';
 
 interface BatchOption {
@@ -32,6 +35,7 @@ interface PrepLine {
 interface View {
   status: string;
   preparingByMe: boolean;
+  problems: Problem[];
   lines: PrepLine[];
 }
 
@@ -45,7 +49,29 @@ const draftOf = (l: PrepLine): Draft => Object.fromEntries((l.picks.length ? l.p
 const isRight = (l: PrepLine, d: Draft) => sumOf(d) === l.need && toPicks(d).every((p) => (l.batches.find((b) => b.batchId === p.batchId)?.available ?? 0) >= p.quantity);
 
 // STK-07 to STK-11: the suggested batches are filled in, and one button says that everything is picked (C-110).
-// A product is opened only when something is different.
+// A product is opened only when something is different. The ticks help the person to remember, and nothing needs them.
+// Kept while the page is open or reloaded, for example after the phone was locked
+function useTicks(orderId: string) {
+  const key = `ticks-${orderId}`;
+  const [ticked, setTicked] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setTicked(JSON.parse(sessionStorage.getItem(key) ?? '[]') as string[]);
+    } catch {
+      // Without storage the ticks are only on the screen
+    }
+  }, [key]);
+  const save = (next: string[]) => {
+    setTicked(next);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // See above
+    }
+  };
+  return [ticked, save] as const;
+}
+
 export default function PreparePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('prepare');
@@ -54,6 +80,8 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
   const tApp = useTranslations('app');
   const name = useName();
   const router = useRouter();
+  const { me } = useMe();
+  const [ticked, setTicked] = useTicks(id);
   const [view, setView] = useState<View | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [opened, setOpened] = useState<string[]>([]);
@@ -100,25 +128,35 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="space-y-4">
-      <PageTitle>{t('title')}</PageTitle>
+      <PageTitle action={<span className="muted shrink-0 font-semibold">{t('ticked', { n: view.lines.filter((l) => ticked.includes(l.orderLineId)).length, all: view.lines.length })}</span>}>{t('title')}</PageTitle>
       <p className="muted text-sm">{t('help')}</p>
+      <OrderProblems problems={view.problems} />
       {view.lines.map((l) => {
         const d = drafts[l.orderLineId] ?? {};
         const sum = sumOf(d);
         const right = !wrong.includes(l);
         const isOpen = !right || opened.includes(l.orderLineId);
+        const isTicked = ticked.includes(l.orderLineId);
         const r = reduce?.lineId === l.orderLineId ? reduce : null;
         return (
-          <Card key={l.orderLineId} className={`space-y-3 ${right ? '' : 'border-red-500'}`}>
+          <Card key={l.orderLineId} className={`space-y-3 ${!right ? 'border-red-500' : isTicked ? 'border-green-500' : ''}`}>
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-lg font-semibold">{name(l.product)}</div>
-                {l.barcode && (
-                  <div className="muted text-xs">
-                    <span dir="ltr">{l.barcode}</span>
-                  </div>
-                )}
-              </div>
+              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-6 shrink-0 accent-green-600"
+                  checked={isTicked}
+                  onChange={(e) => setTicked(e.target.checked ? [...ticked, l.orderLineId] : ticked.filter((x) => x !== l.orderLineId))}
+                />
+                <span className="min-w-0">
+                  <span className="block text-lg font-semibold">{name(l.product)}</span>
+                  {l.barcode && (
+                    <span className="muted block text-xs">
+                      <span dir="ltr">{l.barcode}</span>
+                    </span>
+                  )}
+                </span>
+              </label>
               <div className="shrink-0 text-end">
                 <div className="text-xl font-bold">{t('need', { n: l.need })}</div>
                 {l.bonusQty > 0 && <div className="muted text-xs">{t('free', { n: l.bonusQty })}</div>}
@@ -247,9 +285,28 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
         >
           ✓ {t('confirm')}
         </button>
-        <button type="button" className="btn btn-secondary w-full" disabled={busy} onClick={() => run(async () => { await post(`/orders/${id}/release-preparing`); router.replace('/app/orders'); })}>
-          {t('release')}
-        </button>
+        {/* C-111: the owner does not have to tell themselves */}
+        {!me.isOwner && (
+          <ReasonButton
+            kind="orderProblem"
+            label={`⚠ ${t('problem')}`}
+            send={t('sendToOwner')}
+            className="btn btn-secondary w-full text-red-700"
+            disabled={busy}
+            onReason={(reason) =>
+              void run(async () => {
+                const { problems } = await post<{ problems: Problem[] }>(`/orders/${id}/problems`, { reason });
+                setView((v) => v && { ...v, problems });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              })
+            }
+          />
+        )}
+        <div className="text-center">
+          <button type="button" className="muted min-h-11 px-3 text-sm underline" disabled={busy} onClick={() => run(async () => { await post(`/orders/${id}/release-preparing`); router.replace('/app/orders'); })}>
+            {t('release')}
+          </button>
+        </div>
       </Card>
       <Link href={`/app/orders/${id}`} className="btn btn-secondary">
         {tApp('back')}

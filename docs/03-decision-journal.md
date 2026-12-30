@@ -332,7 +332,14 @@ timeline
 
 - **Context:** An order with 10 products needed more than 20 taps to prepare, and a normal delivery needed four. The project owner found the daily work too slow.
 - **Decision:** The usual case is one button. The unusual cases have their own buttons beside it. Cash is counted once for the whole trip.
-- **Trade-off:** "Everything is picked" trusts that the person took the suggested batch. If they took another one and did not open the product, the batch in the system is wrong. The batches stay visible on the screen for this reason.
+- **Trade-off:** "The order is ready" trusts that the person took the suggested batch. If they took another one and did not open the product, the batch in the system is wrong. The batches stay visible on the screen for this reason.
+
+### J-36 · A problem is a message, not a stop
+*2026-12-30 · adds C-111*
+
+- **Context:** The person in the warehouse sees a problem that only the owner can answer, and had no way to say it in the app. Other systems (Microsoft Dynamics 365, NetSuite, SAP) save such problems with a reason in a list for managers.
+- **Decision:** The owner gets an alert and a line on the home page. The order can still be finished.
+- **Trade-off:** An order can leave the warehouse before the owner reads the message. Stopping it would make every order wait when the owner is busy.
 
 ## How to add an entry
 

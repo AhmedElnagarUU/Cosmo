@@ -9,12 +9,13 @@ const COMMON = {
   rejectPayment: ['notArrived', 'wrongAmount', 'wrongReference'],
   cancelPayment: ['mistake', 'wrongAmount', 'twice'],
   rejectOrder: ['notAvailable', 'latePayment', 'farAway'],
+  orderProblem: ['damaged', 'notFound', 'strangeOrder'],
   cancelOrder: ['customerAsked', 'notAvailable', 'twice'],
 } as const;
 
 // A button for an action that needs a reason (C-10). It opens a small window: tap a common reason or write one.
 // Without a reason nothing is sent, and the window says why.
-export function ReasonButton({ kind, label, className, disabled, onReason }: { kind: keyof typeof COMMON; label: string; className: string; disabled?: boolean; onReason: (reason: string) => void }) {
+export function ReasonButton({ kind, label, send = label, className, disabled, onReason }: { kind: keyof typeof COMMON; label: string; send?: string; className: string; disabled?: boolean; onReason: (reason: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -24,7 +25,7 @@ export function ReasonButton({ kind, label, className, disabled, onReason }: { k
       {open && (
         <ReasonDialog
           kind={kind}
-          label={label}
+          label={send}
           onClose={() => setOpen(false)}
           onReason={(r) => {
             setOpen(false);

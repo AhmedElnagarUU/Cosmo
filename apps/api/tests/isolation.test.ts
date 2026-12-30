@@ -54,6 +54,8 @@ const BODY: Record<string, (ids: Ids) => object> = {
   'POST /supplier-payments/:id/cancel': () => ({ reason: 'No' }),
   'POST /orders/:id/reject': () => ({ reason: 'No' }),
   'POST /orders/:id/cancel': () => ({ reason: 'No' }),
+  'POST /orders/:id/problems': () => ({ reason: 'No' }),
+  'POST /orders/:id/problems/solve': (i) => ({ problemId: i.orders![0] }),
   'POST /orders/:id/answer': () => ({ answer: 'cancel' }),
   'PUT /orders/:id/lines/:lineId/picks': () => ({ picks: [] }),
   'POST /orders/:id/lines/:lineId/reduce': () => ({ newQuantity: 0, reason: 'damaged' }),

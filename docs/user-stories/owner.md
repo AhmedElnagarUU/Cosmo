@@ -132,10 +132,17 @@ As an owner, or a person with the "Activity log" box, I want to see who did what
 - I can filter by person, by day, and by type of action.
 - Entries cannot be edited or deleted.
 
+### OWN-17 Solve a problem in an order
+As an owner, I want to see the problems my employees report, so that I can help quickly.
+
+- "Solve a problem" is the first line of my home page, and it opens these orders (C-111).
+- The order shows the reason, who reported it, and when.
+- I tap "Solved". The mark goes away from the lists, and the person gets a message. Both steps stay in the activity log.
+
 ### OWN-11 Alerts for important events
 As an owner, I want an alert when something important happens, so that I do not have to watch the activity screen all day.
 
-- I get an alert inside the app for: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, an order or a customer answer waiting more than 5 working hours, and a supplier return (C-30, C-35, C-39, C-65).
+- I get an alert inside the app for: a rejected order, a cancelled order, a problem in an order (C-111), a stock correction, a payment the accountant rejected, an order or a customer answer waiting more than 5 working hours, and a supplier return (C-30, C-35, C-39, C-65).
 - Each alert shows the employee's name and the reason they wrote.
 - Ordinary actions do not create alerts. They appear only on the activity screen.
 - Alerts are inside the app only. There is no SMS or WhatsApp (C-46).
