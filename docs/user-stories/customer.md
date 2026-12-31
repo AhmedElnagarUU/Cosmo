@@ -135,7 +135,7 @@ As a customer, I want to see my invoices and how much I owe, so that I can plan 
 - I see each invoice with its total, paid amount, and status.
 - For credit invoices, I see the due date, and whether it is overdue (C-26, C-33).
 - I see my total balance.
-- I can open and print an invoice.
+- I can open an invoice, print it, save it as a PDF, or share it (C-115).
 
 ### CUS-12 See my payments
 As a customer, I want to see the payments recorded for me, so that I can check they are correct.

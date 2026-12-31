@@ -49,6 +49,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 | `PLATFORM_KEY` | API | From `openssl rand -base64 32`. Keep a safe copy |
 | `STORAGE_DRIVER` | API | `r2` or `s3`, never `local`. Its keys: [Product images](workflows/14-product-images.md) |
 | `ANTHROPIC_API_KEY`, `AI_MODEL` | API | Only when AI is used |
+| `CHROMIUM_PATH` | API | Where Chromium is on the server. It makes the PDF of an invoice (C-115). Try one after the release |
 | `API_URL` | Website, **when building** and when running | The API's address |
 
 - [ ] No real key is in Git

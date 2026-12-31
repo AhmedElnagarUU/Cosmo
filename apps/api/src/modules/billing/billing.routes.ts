@@ -8,6 +8,8 @@ import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import type { AuthContext } from '../../core/context';
 import { todayIn } from '../stock/stock.service';
+import { htmlToPdf } from '../../core/pdf';
+import { invoiceFooter, invoiceHtml } from './invoice-pdf';
 import { addOldDebt, balances, cancelOldDebt, cancelPayment, cashHandover, decidePayment, oldDebtOf, recordOfficePayment, statement } from './billing.service';
 
 async function today(trx: Trx, wholesalerId: string) {
@@ -22,7 +24,7 @@ async function loadOldDebt(trx: Trx, customerId: string) {
   return { oldDebt: d ? { invoiceId: d.id, amount: d.total, remaining: fromPiasters(toPiasters(d.total) - toPiasters(d.confirmed_paid) - toPiasters(d.return_credit)), dueDate: d.due_date } : null };
 }
 
-async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
+export async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
   const inv = await trx
     .selectFrom('invoices as i')
     .innerJoin('customers as c', 'c.id', 'i.customer_id')
@@ -116,6 +118,16 @@ export function billingRoutes(): Router {
     const ctx = auth(req);
     const id = param(req, 'id');
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadInvoice(trx, ctx, id)));
+  });
+
+  // ACC-07, CUS-11: the same invoice as a file (C-115). Made outside the transaction, so it holds nothing.
+  r.get('/invoices/:id/pdf', customerOr('invoices.view'), async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const { inv, day } = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => ({ inv: await loadInvoice(trx, ctx, id), day: await today(trx, ctx.wholesalerId) }));
+    const pdf = await htmlToPdf(invoiceHtml(inv, req.lang ?? 'ar', day), invoiceFooter(inv));
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${inv.invoiceNumber}.pdf"`, 'Cache-Control': 'private, no-store' });
+    res.send(pdf);
   });
 
   // ACC-02: payments waiting for the accountant, with who collected them

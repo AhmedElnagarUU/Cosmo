@@ -19,6 +19,9 @@ importers:
       '@cosmo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@fontsource/cairo':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@node-rs/argon2':
         specifier: ^2.0.2
         version: 2.2.2
@@ -43,6 +46,9 @@ importers:
       pg:
         specifier: ^8.16.3
         version: 8.23.1
+      playwright-core:
+        specifier: 1.63.0
+        version: 1.63.0
       qrcode-terminal:
         specifier: 0.12.0
         version: 0.12.0
@@ -641,6 +647,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/cairo@6.0.0':
+    resolution: {integrity: sha512-Hvir4MqTzWp3c09EiBaIpu3Y7jBHPNsiRoYNaK3IfFmgCplfB8FHYg9hqQLrZHK0+eCxQW6nCCul196b4tN8LQ==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -3270,6 +3279,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource/cairo@6.0.0': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 

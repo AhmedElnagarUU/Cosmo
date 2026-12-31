@@ -345,6 +345,7 @@ Built in phase 7. Invoices are not created by a request. The backend creates the
 |---|---|---|---|---|
 | GET | /invoices | Selling, Money, Customer | Lists invoices, filtered by customer, status, overdue, and date. A customer sees only their own | ACC-01, CUS-11 |
 | GET | /invoices/{id} | Selling, Money, Customer | One invoice with its lines and payments | ACC-01 |
+| GET | /invoices/{id}/pdf | Selling, Money, Customer | The invoice as a PDF file, in the language of `Accept-Language` (C-115) | ACC-07, CUS-11 |
 | GET | /invoices?overdue=1 | Selling, Money, Customer | Overdue credit invoices, with the days late (C-33) | ACC-08 |
 | GET | /customer-balances | Selling, Money, Reports | Balances per customer, with overdue amounts (C-33) | OWN-12 |
 | GET | /my/statement | Customer | The customer's own statement | CUS-11 |

@@ -348,6 +348,15 @@ timeline
 - **Decision:** An old debt is an invoice without an order, so payments, overdue, and the statement need no second way. The discount is saved, not only used once, because public prices change: then the owner changes one number.
 - **Trade-off:** The old debt is one amount, without the old invoices behind it. An imported sheet has no discount column yet: a new product in a sheet needs its selling price.
 
+### J-38 · The PDF is made by a browser on the server
+*2026-12-31 · adds C-115*
+
+- **Context:** Pharmacies want the invoice as a file, mostly on WhatsApp.
+- **Decision:** The server opens a hidden browser (Chromium), gives it the invoice, and gets a PDF back.
+- **Why:** A browser joins and orders Arabic letters correctly. The file looks the same from every phone.
+- **Alternatives:** A PDF library, which often breaks Arabic. A picture made on the phone, which is heavy and not clear on paper.
+- **Trade-off:** The server needs Chromium and more memory. Two files are made at a time, and the browser closes after one minute without work. Without Chromium, only the PDF is missing: "Print" still works.
+
 ## How to add an entry
 
 When an important decision is made:

@@ -924,7 +924,14 @@
     "cashReceived": "Cash received: {amount}",
     "cashMatches": "The same",
     "cashDiffers": "Different: check the payments one by one",
-    "oldDebt": "Old debt"
+    "oldDebt": "Old debt",
+    "pdf": "PDF",
+    "whatsapp": "Send on WhatsApp",
+    "tapAgain": "The file is ready: tap to send",
+    "makingPdf": "Making the file…",
+    "attachIt": "{file} is saved on this device. Open WhatsApp and attach it.",
+    "openWhatsapp": "Open WhatsApp",
+    "whatsappText": "Invoice {number} from {wholesaler}"
   },
   "returns": {
     "title": "Returns",

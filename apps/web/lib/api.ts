@@ -25,6 +25,8 @@ function currentLocale(): string {
   return document.documentElement.lang || 'ar';
 }
 
+const noConnection = () => new ApiError(0, 'SERVER_ERROR', currentLocale() === 'en' ? 'No connection. Please try again.' : 'لا يوجد اتصال. حاول مرة أخرى.');
+
 export async function api<T = unknown>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   let res: Response;
   try {
@@ -40,14 +42,31 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
       body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'SERVER_ERROR', currentLocale() === 'en' ? 'No connection. Please try again.' : 'لا يوجد اتصال. حاول مرة أخرى.');
+    throw noConnection();
   }
   const data = (await res.json().catch(() => ({}))) as unknown;
-  if (!res.ok) {
-    const err = (data as ApiErrorBody).error;
-    throw new ApiError(res.status, err?.code ?? 'SERVER_ERROR', err?.message ?? 'Error', err?.details);
-  }
+  if (!res.ok) throw refused(res.status, data);
   return data as T;
+}
+
+function refused(status: number, data: unknown) {
+  const err = (data as ApiErrorBody).error;
+  return new ApiError(status, err?.code ?? 'SERVER_ERROR', err?.message ?? 'Error', err?.details);
+}
+
+// A PDF made by the backend, in the language of the screen
+export async function getPdf(path: string, name: string): Promise<File> {
+  let res: Response;
+  let blob: Blob;
+  try {
+    res = await fetch(`/api/v1${path}`, { credentials: 'same-origin', headers: { 'Accept-Language': currentLocale() } });
+    if (!res.ok) throw refused(res.status, await res.json().catch(() => ({})));
+    blob = await res.blob();
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw noConnection();
+  }
+  return new File([blob], name, { type: 'application/pdf' });
 }
 
 export const get = <T>(path: string) => api<T>('GET', path);

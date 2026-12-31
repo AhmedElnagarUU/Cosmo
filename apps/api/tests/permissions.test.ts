@@ -136,6 +136,7 @@ const ACCESS: Record<string, string> = {
 
   'GET /invoices': 'selling money customer',
   'GET /invoices/:id': 'selling money customer',
+  'GET /invoices/:id/pdf': 'selling money customer',
   'GET /payments': 'money customer',
   'POST /payments': 'money',
   'POST /payments/:id/confirm': 'money',

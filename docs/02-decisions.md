@@ -89,6 +89,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-36 | The credit period starts on the invoice date |
 | C-78 | Invoice numbers are a running number per wholesaler and year, for example INV-2026-00001 |
 | C-79 | The printed invoice shows the wholesaler's details, the customer, products, quantities, prices, offers, total, and for credit invoices the due date |
+| C-115 | Everyone who may open an invoice can print it, or get it as a PDF in the language of the screen. The PDF shows what C-79 lists, and what is paid and remaining on that day. The server makes it each time from the saved invoice and does not keep it. To send it, the person shares the file from their own phone, for example on WhatsApp: the app sends nothing (C-46). It is not the electronic invoice of the tax authority |
 | C-80 | A customer cannot pay before delivery in the first version |
 | C-69 | A return first reduces the unpaid part of its invoice. If the invoice is already paid, the wholesaler and the customer choose: money back, or a credit on the customer's balance. The accountant records the refund by cash, InstaPay, or Vodafone Cash, and the owner gets an alert |
 | C-58 | The invoice is always created on delivery |
@@ -236,6 +237,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Faster daily work (refactor phase 5) | One button for the usual case of accept, prepare, and deliver (C-110). Cash that matches confirms the cash payments of the trip (C-27) |
 | Checklist and problems | The preparation page became a checklist, after a comparison with other systems, and a problem can be reported to the manager (C-111). It went to the owner for a short time, and was changed at the project owner's request |
 | Ready for the market | Old debts (C-112), the pharmacist discount (C-113), and the last day to collect expired goods (C-114), after a comparison with other systems |
+| Invoice file | An invoice can be a PDF, shared from the person's own phone (C-115) |
 
 ## How decisions change
 

@@ -56,7 +56,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |
 | Preparation | `preparation`, `quick-steps` | `e2e/order-day` |
 | Delivery | `delivery`, `billing`, `quick-steps` | `e2e/order-day` |
-| Invoices and payments | `billing`, `quick-steps`, `market` | `e2e/order-day`, `e2e/market` |
+| Invoices and payments | `billing`, `quick-steps`, `market`, `invoice-pdf` | `e2e/order-day`, `e2e/market`, `e2e/invoice-file` |
 | Customer returns | `returns` | |
 | Home pages, activity, reports | `home`, `reports` | `e2e/home`, `e2e/pages`, `e2e/menu`, `web/menu` |
 | Shortage list | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day` |

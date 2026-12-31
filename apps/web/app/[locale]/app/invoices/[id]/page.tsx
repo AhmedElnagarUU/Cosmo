@@ -10,6 +10,7 @@ import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, Money } from '@/components/ui';
 import { ReasonButton } from '@/components/reason-button';
+import { InvoiceFile } from '@/components/invoice-file';
 import { InvoiceStatus } from '@/components/invoice-status';
 
 interface Invoice {
@@ -170,9 +171,8 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
       </Card>
 
-      <button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}>
-        🖨 {t('print')}
-      </button>
+      {/* A new file when a payment changes the invoice */}
+      <InvoiceFile key={`${i.status}-${i.remaining}`} id={id} number={i.invoiceNumber} wholesaler={i.wholesaler.name} customerPhone={me.userType === 'employee' ? i.customer.phone : null} />
       <div className="no-print space-y-4">
         <ErrorBox error={actionError} />
         <Card className="space-y-2">

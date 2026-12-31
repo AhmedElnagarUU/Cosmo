@@ -49,13 +49,15 @@ As an accountant, I want a customer's full list of invoices, payments, and retur
 - The final number equals the customer's balance.
 - I can print it.
 
-### ACC-07 Print an invoice
-As an accountant, I want to print an invoice, so that I can give it to the customer.
+### ACC-07 Print or send an invoice
+As an accountant, I want to print an invoice or send it as a PDF, so that I can give it to the customer.
 
 - The printed invoice shows the wholesaler's details, the customer, the products, quantities, prices, total, and for credit invoices the due date.
 - Discounts are shown on their line, and bonus units are shown at price zero (C-41).
 - It works in Arabic and English (C-51).
 - The invoice number looks like INV-2026-00001 (C-78).
+- I tap "PDF" to save the file, or "Send on WhatsApp" to choose the chat and send it myself (C-115).
+- When this device cannot share a file, the file is saved and I open the customer's chat to attach it.
 
 ### ACC-08 Follow overdue invoices
 As an accountant, I want to see credit invoices that are past their due date, so that I can collect the money.
