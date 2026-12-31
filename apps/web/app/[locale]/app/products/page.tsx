@@ -80,11 +80,6 @@ export default function ProductsPage() {
               <Link href="/app/products/import" className="btn btn-secondary">
                 {t('import')}
               </Link>
-              {may(me, 'stock.manage') && (
-                <Link href="/app/stock/opening" className="btn btn-secondary">
-                  {t('openingStock')}
-                </Link>
-              )}
               <span className="flex items-center gap-1">
                 <span className="muted text-sm">{t('download')}:</span>
                 <button type="button" className="btn btn-secondary" disabled={exporting} onClick={() => void exportProducts('xlsx')}>

@@ -15,7 +15,7 @@ import { customerRoutes } from './modules/people/customers.routes';
 import { notificationRoutes } from './modules/notifications/notifications.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { IMPORT_BODY_LIMIT, IMPORT_PATHS, productSheetRoutes } from './modules/catalog/import.routes';
-import { OPENING_PATHS, stockRoutes } from './modules/stock/stock.routes';
+import { stockRoutes } from './modules/stock/stock.routes';
 import { supplierRoutes } from './modules/suppliers/suppliers.routes';
 import { orderRoutes } from './modules/orders/orders.routes';
 import { preparationRoutes } from './modules/preparation/preparation.routes';
@@ -44,7 +44,7 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
     if (AI_FILE_PATH.test(req.path)) return next();
     // 200 rows of a shortage list, also read by their own route
     if (SHORTAGE_PATHS.test(req.path)) return next();
-    return ([...IMPORT_PATHS, ...OPENING_PATHS].includes(req.path) ? importJson : smallJson)(req, res, next);
+    return (IMPORT_PATHS.includes(req.path) ? importJson : smallJson)(req, res, next);
   });
   app.use(cookieParser());
   app.use((_req, res, next) => {

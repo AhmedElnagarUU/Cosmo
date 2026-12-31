@@ -237,7 +237,7 @@
     "changePassword": "تغيير كلمة المرور",
     "logout": "تسجيل الخروج",
     "products": "المنتجات",
-    "stock": "المخزون والصلاحية",
+    "stock": "الصلاحية",
     "lists": "القوائم",
     "suppliers": "الموردون",
     "receipts": "الاستلام",
@@ -496,8 +496,7 @@
     "byDiscount": "بالخصم",
     "pharmacistDiscount": "خصم الصيدلي %",
     "pharmacyPays": "تدفع الصيدلية:",
-    "discountOff": "خصم {n}% من سعر الجمهور {price}",
-    "openingStock": "رصيد أول المدة"
+    "discountOff": "خصم {n}% من سعر الجمهور {price}"
   },
   "movement": {
     "opening": "رصيد أول المدة",
@@ -527,12 +526,11 @@
     "show": "إظهار"
   },
   "expiry": {
-    "title": "المخزون والصلاحية",
+    "title": "الصلاحية",
     "near": "تنتهي خلال {months} أشهر",
     "expired": "مخزون منتهي الصلاحية",
     "none": "لا يوجد شيء هنا",
-    "daysLeft": "متبقي {days} يوم",
-    "opening": "رصيد أول المدة"
+    "daysLeft": "متبقي {days} يوم"
   },
   "suppliers": {
     "title": "الموردون",
@@ -1102,8 +1100,7 @@
     "order_problem_reported": "الإبلاغ عن مشكلة",
     "order_problem_solved": "حل مشكلة",
     "old_debt_added": "إضافة دين قديم",
-    "old_debt_cancelled": "إلغاء دين قديم",
-    "opening_stock_imported": "إضافة رصيد أول المدة"
+    "old_debt_cancelled": "إلغاء دين قديم"
   },
   "reports": {
     "title": "التقارير",
@@ -1182,8 +1179,7 @@
     "doneUpdated": "تم تحديثها",
     "doneSkipped": "تم تخطيها",
     "importAnother": "استيراد ملف آخر",
-    "typeTitle": "ملفك لا يحتوي على نوع المنتج. ماذا يحتوي؟",
-    "nextStock": "التالي: إضافة رصيدها"
+    "typeTitle": "ملفك لا يحتوي على نوع المنتج. ماذا يحتوي؟"
   },
   "shortageList": {
     "title": "قائمة النواقص",
@@ -1354,42 +1350,11 @@
     "open": "فتح",
     "cancel": "إلغاء هذا الدين"
   },
-  "openingStock": {
-    "title": "رصيد أول المدة",
-    "intro": "سجّل البضاعة الموجودة في المخزن اليوم، مرة واحدة، من ملف Excel.",
-    "step1": "نزّل الملف",
-    "step1Help": "منتجاتك مكتوبة فيه: {n, plural, one {منتج واحد} two {منتجين} few {{n} منتجات} many {{n} منتجاً} other {{n} منتج}} بدون رصيد.",
-    "download": "تنزيل الملف",
-    "step2": "املأ الملف",
-    "step2Help": "اكتب الكمية ورقم التشغيلة وتاريخ الصلاحية، مثل 05/2028. لو المنتج له تشغيلة ثانية، انسخ الصف. اترك الكمية فارغة للمنتج غير الموجود.",
-    "step3": "اختر الملف بعد ملئه",
-    "step3Help": "يمكنك أيضاً استخدام ملف من برنامجك القديم. لن يُحفظ شيء قبل أن تراجعه.",
-    "notAllowed": "المالك ومن لديه \"المنتجات والمخزون\" فقط يمكنهم إضافة رصيد.",
-    "noProducts": "أضف منتجاتك أولاً، ثم ارجع لإضافة رصيدها.",
-    "allDone": "كل منتجاتك لها رصيد بالفعل. لتصحيح رقم، افتح المنتج.",
-    "alreadyHelp": "{n, plural, one {منتج واحد} two {منتجين} few {{n} منتجات} many {{n} منتجاً} other {{n} منتج}} لها رصيد بالفعل ولا يمكن إضافتها مرة أخرى. لتصحيح رقم، افتح المنتج.",
-    "errTooMany": "أكثر من {max} صف به كمية. قسّم الملف إلى ملفات أصغر.",
-    "errNoQuantity": "لا توجد أي كمية مكتوبة في هذا الملف.",
-    "matchHelp": "اختر عمود الكمية، وعمود الباركود أو الاسم.",
-    "willAdd": "سيتم إضافة: {products, plural, one {منتج واحد} two {منتجين} few {{products} منتجات} many {{products} منتجاً} other {{products} منتج}}، {units, plural, one {وحدة واحدة} two {وحدتين} few {{units} وحدات} many {{units} وحدة} other {{units} وحدة}}",
-    "withoutQuantity": "{n, plural, one {صف واحد} two {صفان} few {{n} صفوف} many {{n} صفاً} other {{n} صف}} بدون كمية: لن تُضاف.",
-    "alreadyRows": "{n, plural, one {منتج واحد} two {منتجين} few {{n} منتجات} many {{n} منتجاً} other {{n} منتج}} لها رصيد بالفعل، لذلك لن يُضاف إليها شيء:",
-    "checkLines": "راجع الأرقام",
-    "expires": "تنتهي {date}",
-    "moreLines": "و{n, plural, one {صف آخر} two {صفان آخران} few {{n} صفوف أخرى} many {{n} صفاً آخر} other {{n} صف آخر}}",
-    "save": "إضافة إلى المخزون",
-    "anotherFile": "اختيار ملف آخر",
-    "columns": "تغيير الأعمدة",
-    "added": "تمت إضافة: {products, plural, one {منتج واحد} two {منتجين} few {{products} منتجات} many {{products} منتجاً} other {{products} منتج}}، {units, plural, one {وحدة واحدة} two {وحدتين} few {{units} وحدات} many {{units} وحدة} other {{units} وحدة}}",
-    "stillWithout": "{n, plural, one {منتج واحد} two {منتجين} few {{n} منتجات} many {{n} منتجاً} other {{n} منتج}} ما زالت بدون رصيد.",
-    "addedBefore": "تمت إضافة هذا الرصيد من قبل. لم يُحسب شيء مرتين."
-  },
   "start": {
     "title": "ابدأ من هنا",
     "help": "تبقى هذه الخطوات هنا حتى أول طلب.",
     "hours": "حدد مواعيد العمل",
     "products": "أضف منتجاتك من Excel",
-    "stock": "أضف رصيد أول المدة",
     "customers": "أضف عملاءك",
     "employees": "أضف موظفيك",
     "done": "تم"

@@ -41,12 +41,11 @@ async function namesOf(trx: Trx, rows: Array<{ entity_type: string; entity_id: s
 
 // OWN-19: what a new owner does before the first order. null after it.
 async function startSteps(trx: Trx) {
-  const has = async (table: 'orders' | 'working_hours' | 'products' | 'stock_movements' | 'customers') => (await trx.selectFrom(table).select(sql`1`.as('x')).limit(1).executeTakeFirst()) !== undefined;
+  const has = async (table: 'orders' | 'working_hours' | 'products' | 'customers') => (await trx.selectFrom(table).select(sql`1`.as('x')).limit(1).executeTakeFirst()) !== undefined;
   if (await has('orders')) return null;
   return {
     hours: await has('working_hours'),
     products: await has('products'),
-    stock: await has('stock_movements'),
     customers: await has('customers'),
     // The owner is one of them
     employees: (await trx.selectFrom('employees').select('user_id').limit(2).execute()).length > 1,

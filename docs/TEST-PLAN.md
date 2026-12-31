@@ -51,7 +51,6 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Login, employees, customers, settings | `foundation`, `permissions` | `e2e/login`, `e2e/boxes`, `e2e/simple`, `web/working-hours` |
 | Products, offers, stock | `catalog`, `simple-product` | `e2e/simple` |
 | Import and export | `import` | `shared/product-import`, `web/product-sheet` |
-| Opening stock | `opening-stock` | `shared/opening-stock`, `e2e/opening-stock` |
 | Photos and storage | `images`, `storage` | `e2e/platform` |
 | Receiving, supplier payments and returns | `suppliers` | |
 | Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |

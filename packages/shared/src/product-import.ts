@@ -37,16 +37,14 @@ export type ImportFieldKey =
   | 'suitableFor'
   | 'periodAfterOpening';
 
-// One column of a sheet that Cosmo can read
-export interface SheetField<K extends string = string> {
-  key: K;
+export interface ImportField {
+  key: ImportFieldKey;
   label: Bilingual;
+  // Needed for a new product (C-66)
   required: boolean;
   // Other header names this field recognizes, in Arabic and English
   aliases: string[];
 }
-// Required: needed for a new product (C-66)
-export type ImportField = SheetField<ImportFieldKey>;
 
 // Column order of the template and of the export
 export const IMPORT_FIELDS: readonly ImportField[] = [
@@ -86,18 +84,16 @@ export function normalizeHeader(text: string): string {
 }
 
 // Finds the field a sheet header means, or null.
-export function matchHeader(header: string): ImportFieldKey | null;
-export function matchHeader<K extends string>(header: string, fields: ReadonlyArray<SheetField<K>>): K | null;
-export function matchHeader(header: string, fields: ReadonlyArray<SheetField> = IMPORT_FIELDS): string | null {
+export function matchHeader(header: string): ImportFieldKey | null {
   const parts = [header, ...header.split(/[/|]/)].map(normalizeHeader).filter(Boolean);
   if (!parts.length) return null;
-  for (const f of fields) {
+  for (const f of IMPORT_FIELDS) {
     const names = [f.key, f.label.en, f.label.ar, sheetHeader(f.label), ...f.aliases].map(normalizeHeader);
     if (parts[0] && names.includes(parts[0])) return f.key;
   }
   // "Brand / العلامة التجارية" written differently: try each half
   for (const p of parts.slice(1)) {
-    for (const f of fields) {
+    for (const f of IMPORT_FIELDS) {
       if ([f.key, f.label.en, f.label.ar, ...f.aliases].map(normalizeHeader).includes(p)) return f.key;
     }
   }
@@ -105,12 +101,10 @@ export function matchHeader(header: string, fields: ReadonlyArray<SheetField> = 
 }
 
 // Matches every header at once. A field is used by one column only: the first that matches.
-export function matchHeaders(headers: string[]): Array<ImportFieldKey | null>;
-export function matchHeaders<K extends string>(headers: string[], fields: ReadonlyArray<SheetField<K>>): Array<K | null>;
-export function matchHeaders(headers: string[], fields: ReadonlyArray<SheetField> = IMPORT_FIELDS): Array<string | null> {
+export function matchHeaders(headers: string[]): Array<ImportFieldKey | null> {
   const used = new Set<string>();
   return headers.map((h) => {
-    const key = matchHeader(h, fields);
+    const key = matchHeader(h);
     if (!key || used.has(key)) return null;
     used.add(key);
     return key;

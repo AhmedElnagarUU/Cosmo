@@ -54,9 +54,16 @@ test('a payment is rejected with a reason, and the log has the name (C-27, OWN-1
   await expect(window.getByText(reasons.missing)).toBeVisible();
   const reason = `Not in the account ${randomUUID().slice(0, 4)}`;
   await window.getByLabel(reasons.reason).fill(reason);
+  // The list of the first tab answers late: it must not replace the tab opened after it
+  await page.route('**/payments?status=waiting', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await r.continue();
+  });
   await window.getByRole('button', { name: billing.reject, exact: true }).click();
   await expect(window).toBeHidden();
   await page.getByRole('button', { name: billing.rejected, exact: true }).click();
+  await expect(page.getByText(reason)).toBeVisible();
+  await page.waitForTimeout(2000);
   await expect(page.getByText(reason)).toBeVisible();
   expect(problems).toEqual([]);
 

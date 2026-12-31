@@ -27,7 +27,6 @@ export type TodoKey = keyof typeof TODO;
 export const START = {
   hours: { href: '/app/settings', icon: 'clock' },
   products: { href: '/app/products/import', icon: 'box' },
-  stock: { href: '/app/stock/opening', icon: 'box' },
   customers: { href: '/app/customers/new', icon: 'shop' },
   employees: { href: '/app/employees/new', icon: 'users' },
 } as const satisfies Record<string, { href: string; icon: IconName }>;

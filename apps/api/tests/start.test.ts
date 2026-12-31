@@ -10,10 +10,10 @@ const { app, ownerDb } = setup();
 it('the start list is only for the owner, and goes away with the first order', async () => {
   const w = await newWorld(ownerDb, app);
   const start = async (by = w.owner) => (await by.get('/api/v1/dashboard').expect(200)).body.start;
-  expect(await start()).toMatchObject({ products: false, stock: false, customers: true, employees: true });
+  expect(await start()).toMatchObject({ products: false, customers: true, employees: true });
   expect(await start(w.as.stock_manager)).toBeUndefined();
   const id = await w.product('First', { stock: 5 });
-  expect(await start()).toMatchObject({ products: true, stock: true });
+  expect(await start()).toMatchObject({ products: true });
 
   const s = steps(w);
   const waiting = await s.order(id, 1);

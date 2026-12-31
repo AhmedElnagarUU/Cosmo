@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import { sql } from 'kysely';
 import { IMPORT_FIELDS, importRequestSchema, normalizeSearch, type ImportReport, type ProductExport } from '@cosmo/shared';
 import { validate } from '../../core/validation';
@@ -6,7 +7,8 @@ import { allow } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
-import { importLimit } from '../../core/import-limit';
+import { config } from '../../core/config';
+import { AppError } from '../../core/errors';
 import { runImport } from './import.service';
 
 // Product import and export (docs/workflows/12-product-import-and-export.md).
@@ -26,7 +28,19 @@ class Undo extends Error {
 export function productSheetRoutes(): Router {
   const r = Router();
 
-  const limit = importLimit();
+  const importLimit = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: config.isTest ? 1000 : 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => req.auth?.wholesalerId ?? 'anonymous',
+    handler: () => {
+      throw new AppError(429, 'TOO_MANY_ATTEMPTS', {
+        en: 'Too many imports. Please try again in a few minutes',
+        ar: 'محاولات استيراد كثيرة. حاول مرة أخرى بعد دقائق',
+      });
+    },
+  });
 
   const run = (save: boolean) => async (req: Request, res: Response) => {
     const ctx = auth(req);
@@ -62,8 +76,8 @@ export function productSheetRoutes(): Router {
     res.json(report);
   };
 
-  r.post('/products/import/preview', allow('products.manage'), limit, run(false));
-  r.post('/products/import', allow('products.manage'), limit, run(true));
+  r.post('/products/import/preview', allow('products.manage'), importLimit, run(false));
+  r.post('/products/import', allow('products.manage'), importLimit, run(true));
 
   // The same columns as the import template, so a person can export, edit, and import back
   r.get('/products/export', allow('products.manage'), async (req, res) => {

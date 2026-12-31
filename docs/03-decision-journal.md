@@ -365,6 +365,13 @@ timeline
 - **Alternatives:** Add the quantity to what is there: the same sheet twice would double the stock. Set the quantity to what the sheet says: an old sheet, sent by mistake after a week of work, would erase that week.
 - **Trade-off:** A product cannot get a second batch from a later sheet. That is a receipt, or a correction on the product's page.
 
+### J-40 · No sheet for opening stock
+*2026-12-31 · changes C-116, replaces J-39*
+
+- **Context:** The project owner looked at the opening stock page.
+- **Decision:** Remove it. What a new wholesaler needs is to create the products from a sheet, and the product import does that.
+- **Trade-off:** The first quantity of each product is entered by receiving, or on the product's page.
+
 ## How to add an entry
 
 When an important decision is made:

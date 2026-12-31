@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useTab } from '@/lib/use-tab';
-import { may, useMe } from '@/lib/me-context';
 import { useLoad } from '@/lib/use-load';
 import { useName, type Named } from '@/lib/catalog';
 import { Card, ErrorBox, Loading, PageTitle } from '@/components/ui';
@@ -24,7 +23,6 @@ export default function ExpiryPage() {
   const t = useTranslations('expiry');
   const tP = useTranslations('products');
   const name = useName();
-  const { me } = useMe();
   const [tab, setTab] = useTab(['near', 'expired'], 'near');
   const { data, error } = useLoad(() => get<{ months: number; nearExpiry: Item[]; expired: Item[] }>('/stock/near-expiry'));
   if (error) return <ErrorBox error={error} />;
@@ -62,17 +60,7 @@ export default function ExpiryPage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle
-        action={
-          may(me, 'stock.manage') && (
-            <Link href="/app/stock/opening" className="btn btn-secondary">
-              {t('opening')}
-            </Link>
-          )
-        }
-      >
-        {t('title')}
-      </PageTitle>
+      <PageTitle>{t('title')}</PageTitle>
       <div className="chips">
         {(['near', 'expired'] as const).map((x) => (
           <button key={x} type="button" aria-pressed={tab === x} className="chip" onClick={() => setTab(x)}>

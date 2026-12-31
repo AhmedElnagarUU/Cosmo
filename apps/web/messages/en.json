@@ -237,7 +237,7 @@
     "changePassword": "Change password",
     "logout": "Log out",
     "products": "Products",
-    "stock": "Stock and expiry",
+    "stock": "Expiry",
     "lists": "Lists",
     "suppliers": "Suppliers",
     "receipts": "Receiving",
@@ -496,8 +496,7 @@
     "byDiscount": "By discount",
     "pharmacistDiscount": "Pharmacist discount %",
     "pharmacyPays": "The pharmacy pays:",
-    "discountOff": "{n}% off the public price {price}",
-    "openingStock": "Opening stock"
+    "discountOff": "{n}% off the public price {price}"
   },
   "movement": {
     "opening": "Opening",
@@ -527,12 +526,11 @@
     "show": "Show"
   },
   "expiry": {
-    "title": "Stock and expiry",
+    "title": "Expiry",
     "near": "Expiring within {months} months",
     "expired": "Expired stock",
     "none": "Nothing here",
-    "daysLeft": "{days} days left",
-    "opening": "Opening stock"
+    "daysLeft": "{days} days left"
   },
   "suppliers": {
     "title": "Suppliers",
@@ -1102,8 +1100,7 @@
     "order_problem_reported": "Problem reported",
     "order_problem_solved": "Problem solved",
     "old_debt_added": "Old debt added",
-    "old_debt_cancelled": "Old debt cancelled",
-    "opening_stock_imported": "Opening stock added"
+    "old_debt_cancelled": "Old debt cancelled"
   },
   "reports": {
     "title": "Reports",
@@ -1182,8 +1179,7 @@
     "doneUpdated": "Updated",
     "doneSkipped": "Skipped",
     "importAnother": "Import another file",
-    "typeTitle": "Your file has no product type. What is in it?",
-    "nextStock": "Next: add their stock"
+    "typeTitle": "Your file has no product type. What is in it?"
   },
   "shortageList": {
     "title": "Shortage list",
@@ -1354,42 +1350,11 @@
     "open": "Open",
     "cancel": "Cancel this debt"
   },
-  "openingStock": {
-    "title": "Opening stock",
-    "intro": "Write what is on your shelves today, once, from an Excel sheet.",
-    "step1": "Download your sheet",
-    "step1Help": "Your products are already in it: {n, plural, one {1 product} other {{n} products}} without stock.",
-    "download": "Download the sheet",
-    "step2": "Fill it",
-    "step2Help": "Write the quantity, the batch, and the expiry date, for example 05/2028. For a second batch of one product, copy its row. Leave the quantity empty for what you do not have.",
-    "step3": "Choose the filled sheet",
-    "step3Help": "A sheet from your old program works too. Nothing is saved before you check it.",
-    "notAllowed": "Only the owner and people with \"Products and stock\" can add stock.",
-    "noProducts": "Add your products first. Then come back to add their stock.",
-    "allDone": "All your products have stock already. To correct a number, open the product.",
-    "alreadyHelp": "{n, plural, one {1 product} other {{n} products}} already started and cannot be added again. To correct a number, open the product.",
-    "errTooMany": "More than {max} rows have a quantity. Split the sheet into smaller files.",
-    "errNoQuantity": "No quantity is written in this sheet.",
-    "matchHelp": "Choose the column of the quantity, and the barcode or the name.",
-    "willAdd": "To add: {products, plural, one {1 product} other {{products} products}}, {units, plural, one {1 unit} other {{units} units}}",
-    "withoutQuantity": "{n, plural, one {1 row} other {{n} rows}} without a quantity: not added.",
-    "alreadyRows": "{n, plural, one {1 product} other {{n} products}} already with stock, so nothing is added to them:",
-    "checkLines": "Check the numbers",
-    "expires": "expires {date}",
-    "moreLines": "and {n, plural, one {1 more row} other {{n} more rows}}",
-    "save": "Add to stock",
-    "anotherFile": "Choose another file",
-    "columns": "Change the columns",
-    "added": "Added: {products, plural, one {1 product} other {{products} products}}, {units, plural, one {1 unit} other {{units} units}}",
-    "stillWithout": "{n, plural, one {1 product} other {{n} products}} still without stock.",
-    "addedBefore": "This stock was already added. Nothing was counted twice."
-  },
   "start": {
     "title": "Start here",
     "help": "These steps stay here until your first order.",
     "hours": "Set your working hours",
     "products": "Add your products from Excel",
-    "stock": "Add your opening stock",
     "customers": "Add your customers",
     "employees": "Add your employees",
     "done": "done"

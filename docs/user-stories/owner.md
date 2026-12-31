@@ -133,7 +133,7 @@ As an employee, I want one short list of waiting work, so that I can start witho
 ### OWN-19 Know how to start
 As a new owner, I want to see the first steps on the home page, so that I know what to do before the first order.
 
-- The steps: working hours, products, opening stock, customers, employees. Each opens its own page.
+- The steps: working hours, products, customers, employees. Each opens its own page.
 - A finished step has a green mark. The list goes away with the first order.
 
 ### OWN-10 Activity log

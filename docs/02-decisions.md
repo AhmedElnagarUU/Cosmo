@@ -47,7 +47,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-08 | Stock is tracked as on hand, reserved, and available. Available = On hand − Reserved |
 | C-09 | Stock changes only through recorded movements, never by editing a number |
 | C-10 | Every manual stock adjustment needs a reason and is recorded |
-| C-116 | A wholesaler who starts can add the opening stock of all products from one sheet: product, quantity, and, for a product that tracks batches, batch number and expiry date. Only for a product whose stock never moved, so the same sheet twice adds nothing: a later mistake is a stock correction (C-10). A product with one wrong row gets nothing until all its rows are right. Expired batches are refused (C-55). Each batch is a recorded movement (C-09). The owner gets one alert for the sheet, not one for each product |
+| C-116 | Removed on 2026-12-31, the day it was added: there is no sheet for opening stock. The import is for product data only. Stock comes in by receiving, or by a correction on the product's page (C-10) |
 | C-11 | Reservation is automatic. Employees never reserve by hand |
 | C-12 | Cancelling or rejecting an order releases its reservation |
 | C-13 | Products can have batch and expiry tracking |
@@ -239,7 +239,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Checklist and problems | The preparation page became a checklist, after a comparison with other systems, and a problem can be reported to the manager (C-111). It went to the owner for a short time, and was changed at the project owner's request |
 | Ready for the market | Old debts (C-112), the pharmacist discount (C-113), and the last day to collect expired goods (C-114), after a comparison with other systems |
 | Invoice file | An invoice can be a PDF, shared from the person's own phone (C-115) |
-| Opening stock from a sheet | Import was for product data only (project owner, 2026-12-07). Now opening stock too (C-116) |
+| Opening stock from a sheet | Added and removed on the same day by the project owner. Import is for product data only (C-116) |
 
 ## How decisions change
 

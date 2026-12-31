@@ -14,7 +14,6 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Products, prices, offers | [Product fields](workflows/10-product-fields.md) | OWN-06, OWN-07, OWN-13, OWN-18, CUS-03, CUS-04 | 4 | 2 | `catalog` |
 | Product import and export | [Product import and export](workflows/12-product-import-and-export.md) | none | 4 | none | `catalog` |
 | Product photos | [Product images](workflows/14-product-images.md) | none | 4 | 2 | `catalog` |
-| Opening stock from a sheet | [Opening stock](workflows/15-opening-stock.md) | STK-24 | 5 | none | `stock` |
 | Stock and batches | [Inventory movements](workflows/07-inventory-movements.md) | STK-14 to STK-16 | 5 | 3 | `stock` |
 | Receiving from a supplier | [Receiving](workflows/02-receiving-from-supplier.md) | STK-01, STK-02, ACC-09, ACC-10 | 6 | 4 | `suppliers` |
 | Supplier returns | [Supplier returns](workflows/09-supplier-returns.md) | STK-19 | 6 | 4 | `suppliers` |

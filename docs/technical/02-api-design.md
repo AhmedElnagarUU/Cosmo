@@ -201,9 +201,6 @@ Built in phase 2.
 | GET | /products/{id}/batches | Products and stock, Suppliers | The batches of a product, with expiry and the four quantities | |
 | GET | /products/{id}/movements | Products and stock | The stock history of a product (C-09) | |
 | POST | /stock/adjustments | Products and stock | Corrects stock after a count, with a reason. Alerts the owner (C-10, C-30) | STK-14 |
-| GET | /stock/opening/products | Products and stock | The products that can still get opening stock (C-116) | STK-24 |
-| POST | /stock/opening/preview | Products and stock | Checks a sheet of opening stock. Saves nothing | STK-24 |
-| POST | /stock/opening | Products and stock | Checks again and saves, all or nothing. With `skipBadRows`, products with a problem are left out | STK-24 |
 | POST | /stock/damaged | Products and stock | Moves stock to damaged or lost, with a reason | STK-15 |
 | GET | /stock/near-expiry | Products and stock, Reports | Batches that expire within the near-expiry period, and expired batches (C-45) | STK-16 |
 
