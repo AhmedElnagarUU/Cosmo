@@ -7,10 +7,11 @@ import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
-import { useDateFormat, useName, type Named } from '@/lib/catalog';
+import { useDateFormat, useName } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money, SelectField } from '@/components/ui';
 import { PayBadge } from '@/components/pay-badge';
 import { InvoicePayments, type InvoiceWithPayments } from '@/components/invoice-payments';
+import { LineDiscount } from '@/components/line-discount';
 import { QuickProduct } from '@/components/quick-product';
 import { ProductPicker, type PickedProduct } from '@/components/product-picker';
 import { LineProduct, MarkedField, ReadInvoiceCard, TotalsNote } from '@/components/invoice-reading';
@@ -18,12 +19,14 @@ import { addReading, isMoney, isQuantity, lineState, loadReadingForm, marksOf, n
 
 interface Line {
   productId: string;
-  product: Named;
+  product: NonNullable<EditLine['product']>;
   trackBatches: boolean;
   batchNumber: string | null;
   expiryDate: string | null;
   quantity: number;
   costPrice: string;
+  publicPrice: string | null;
+  discountPercent: string | null;
   lineTotal?: string;
 }
 interface Receipt extends InvoiceWithPayments {
@@ -84,6 +87,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         expiryDate: l.expiryDate ?? '',
         quantity: String(l.quantity),
         costPrice: l.costPrice,
+        ...(l.discountPercent !== null && { byDiscount: { publicPrice: l.publicPrice!, percent: String(Number(l.discountPercent)) } }),
       })),
     );
   }
@@ -118,7 +122,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       batchNumber: l.trackBatches ? l.batchNumber || null : null,
       expiryDate: l.trackBatches ? l.expiryDate || null : null,
       quantity: Number(l.quantity),
-      costPrice: l.costPrice.trim(),
+      ...(l.byDiscount ? { publicPrice: l.byDiscount.publicPrice.trim(), discountPercent: l.byDiscount.percent.trim() } : { costPrice: l.costPrice.trim() }),
     })),
   });
 
@@ -147,8 +151,21 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     paidNow.choice === 'none' || (paidNow.choice === 'all' && total === 0)
       ? undefined
       : { amount: paidNow.choice === 'all' ? fromPiasters(total) : paidNow.amount.trim(), method: paidNow.method };
+  // Medicines are bought by the discount from the public price, everything else by its cost (C-120)
   const addLine = (p: PickedProduct) =>
-    setLines((now) => [...now, { key: newKey(), productId: p.id, product: p, trackBatches: p.trackBatches ?? true, batchNumber: '', expiryDate: '', quantity: '', costPrice: p.costPrice ?? '' }]);
+    setLines((now) => [
+      ...now,
+      {
+        key: newKey(),
+        productId: p.id,
+        product: p,
+        trackBatches: p.trackBatches ?? true,
+        batchNumber: '',
+        expiryDate: '',
+        quantity: '',
+        ...(p.productType === 'medicine' ? { costPrice: '', byDiscount: { publicPrice: p.publicPrice ?? '', percent: '' } } : { costPrice: p.costPrice ?? '' }),
+      },
+    ]);
   // Editing a value also clears what was unclear about it
   const setLine = (i: number, patchLine: Partial<EditLine>) =>
     setLines(
@@ -167,6 +184,8 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const blocked = reading !== null && count('noProduct') + count('incomplete') > 0;
   // A draft can wait for its batches, but not for its products and numbers
   const cannotSave = reading !== null && lines.some((l) => !l.productId || !isQuantity(l.quantity) || !isMoney(l.costPrice));
+  // Nothing is saved while a discount is not complete
+  const priceMissing = lines.some((l) => l.byDiscount && !isMoney(l.costPrice));
   function goToNextLine() {
     const line = document.getElementById(`line-${lines[states.findIndex((x) => x !== 'ok')]?.key}`);
     line?.scrollIntoView({ block: 'center' });
@@ -296,6 +315,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                       setLine(i, {
                         productId: p.id,
                         product: p,
+                        ...(p.productType === 'cosmetic' && { byDiscount: undefined }),
                         strength: p.strength,
                         trackBatches: p.trackBatches ?? true,
                         // Another product has its own batches, so that mark does not count any more
@@ -324,8 +344,11 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                     <p className={`muted self-center text-sm ${l.source ? 'min-[22rem]:col-span-2' : 'col-span-2'}`}>{t('noBatchNeeded')}</p>
                   )}
                   <MarkedField label={t('quantity')} required type="number" min={1} marks={lineMarks(l, 'quantity')} disabled={!editable} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-                  <MarkedField label={t('cost')} required dir="ltr" inputMode="decimal" marks={lineMarks(l, 'costPrice')} disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
+                  {!l.byDiscount && (
+                    <MarkedField label={t('cost')} required dir="ltr" inputMode="decimal" marks={lineMarks(l, 'costPrice')} disabled={!editable} value={l.costPrice} onChange={(e) => setLine(i, { costPrice: e.target.value })} />
+                  )}
                 </div>
+                {l.product?.productType === 'medicine' && <LineDiscount line={l} disabled={!editable} onChange={(v) => setLine(i, v)} />}
                 <div className="muted text-end text-sm">
                   {t('lineTotal')}: <span><Money v={fromPiasters(lineTotal(l))} /></span>
                 </div>
@@ -385,14 +408,15 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               {tr('blockedConfirm')}
             </p>
           )}
+          {priceMissing && !blocked && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{t('discountMissing')}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-secondary" disabled={busy || waiting || cannotSave} onClick={() => run(() => patch<Receipt>(`/receipts/${id}`, body()))}>
+            <button type="button" className="btn btn-secondary" disabled={busy || waiting || cannotSave || priceMissing} onClick={() => run(() => patch<Receipt>(`/receipts/${id}`, body()))}>
               {t('saveDraft')}
             </button>
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy || waiting || blocked || lines.length === 0 || partMissing}
+              disabled={busy || waiting || blocked || lines.length === 0 || partMissing || priceMissing}
               aria-describedby={blocked ? 'confirm-blocked' : undefined}
               onClick={() =>
                 run(async () => {

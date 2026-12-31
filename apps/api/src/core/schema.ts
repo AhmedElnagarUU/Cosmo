@@ -352,6 +352,9 @@ export interface ReceiptLinesTable {
   batch_id: string | null;
   quantity: number;
   cost_price: string;
+  // Both or none: the cost was calculated from them (C-120)
+  public_price: string | null;
+  discount_percent: string | null;
   line_order: Generated<number>;
 }
 export type SupplierReturnReason = 'expired' | 'near_expiry' | 'damaged' | 'wrong_product' | 'other';

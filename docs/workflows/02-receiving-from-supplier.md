@@ -53,6 +53,7 @@ sequenceDiagram
 | Paid, left, and the state of each invoice. Which invoice a payment or a return counts on | C-117 |
 | Products are required. The invoice number, the last day to pay, and late invoices | C-118 |
 | The old debt to a supplier | C-119 |
+| The public price and the supplier's discount of a medicine. Two discounts on one line | C-120, A-41 (assumed) |
 | Who records which payment | A-40 (assumed) |
 | Every step is in the activity log with the person's name | C-30 |
 | Goods sent back to a supplier are recorded as a [supplier return](09-supplier-returns.md) | C-42 |

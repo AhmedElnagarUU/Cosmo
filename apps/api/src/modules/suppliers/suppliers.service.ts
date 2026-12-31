@@ -86,7 +86,8 @@ export async function loadReceipt(trx: Trx, wholesalerId: string, id: string) {
   const lines = await trx
     .selectFrom('receipt_lines as l')
     .innerJoin('products as p', 'p.id', 'l.product_id')
-    .select(['l.id', 'l.product_id', 'l.batch_number', 'l.expiry_date', 'l.batch_id', 'l.quantity', 'l.cost_price', 'p.name_ar', 'p.name_en', 'p.track_batches'])
+    .leftJoin('medicine_details as m', 'm.product_id', 'p.id')
+    .select(['l.id', 'l.product_id', 'l.batch_number', 'l.expiry_date', 'l.batch_id', 'l.quantity', 'l.cost_price', 'l.public_price', 'l.discount_percent', 'p.name_ar', 'p.name_en', 'p.track_batches', 'p.product_type', 'm.public_price as product_public_price'])
     .where('l.receipt_id', '=', id)
     .orderBy('l.line_order')
     .execute();
@@ -112,12 +113,14 @@ export async function loadReceipt(trx: Trx, wholesalerId: string, id: string) {
     lines: lines.map((l) => ({
       id: l.id,
       productId: l.product_id,
-      product: { nameAr: l.name_ar, nameEn: l.name_en },
+      product: { nameAr: l.name_ar, nameEn: l.name_en, productType: l.product_type, publicPrice: l.product_public_price },
       trackBatches: l.track_batches,
       batchNumber: l.batch_number,
       expiryDate: l.expiry_date,
       quantity: l.quantity,
       costPrice: l.cost_price,
+      publicPrice: l.public_price,
+      discountPercent: l.discount_percent,
       lineTotal: fromPiasters(toPiasters(l.cost_price) * l.quantity),
     })),
   };
@@ -164,7 +167,7 @@ export async function updateReceipt(
     supplierInvoiceNumber?: string | null;
     supplierInvoiceDate?: string | null;
     dueDate?: string | null;
-    lines?: Array<{ productId: string; batchNumber: string | null; expiryDate: string | null; quantity: number; costPrice: string }>;
+    lines?: Array<{ productId: string; batchNumber: string | null; expiryDate: string | null; quantity: number; costPrice: string; publicPrice: string | null; discountPercent: string | null }>;
   },
 ) {
   const before = await draft(trx, id);
@@ -177,8 +180,12 @@ export async function updateReceipt(
   let total: string | undefined;
   if (input.lines) {
     const ids = [...new Set(input.lines.map((l) => l.productId))];
-    const found = ids.length ? await trx.selectFrom('products').select('id').where('id', 'in', ids).execute() : [];
+    const found = ids.length ? await trx.selectFrom('products').select(['id', 'product_type']).where('id', 'in', ids).execute() : [];
     if (found.length !== ids.length) throw errors.rule({ en: 'A product in the list does not exist', ar: 'منتج في القائمة غير موجود' });
+    // Only a medicine has a public price and a discount (C-120)
+    const cosmetics = new Set(found.filter((p) => p.product_type === 'cosmetic').map((p) => p.id));
+    const wrong = input.lines.findIndex((l) => l.discountPercent !== null && cosmetics.has(l.productId));
+    if (wrong >= 0) throw errors.rule({ en: 'A discount from the public price is only for medicines. Write the unit cost', ar: 'الخصم من سعر الجمهور للأدوية فقط. اكتب تكلفة الوحدة' }, { field: `lines.${wrong}.discountPercent` });
     await trx.deleteFrom('receipt_lines').where('receipt_id', '=', id).execute();
     if (input.lines.length) {
       await trx
@@ -192,6 +199,8 @@ export async function updateReceipt(
             expiry_date: l.expiryDate,
             quantity: l.quantity,
             cost_price: l.costPrice,
+            public_price: l.publicPrice,
+            discount_percent: l.discountPercent,
             line_order: i,
           })),
         )

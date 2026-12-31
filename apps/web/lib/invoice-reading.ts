@@ -1,6 +1,7 @@
 'use client';
 
 import type { InvoiceReading, MatchedProduct, MatchVia, ReadingField, ReadingProblem } from '@cosmo/shared';
+import { applyDiscount, isSupplierDiscount } from '@cosmo/shared';
 import type { Named } from './catalog';
 
 // The form of a receipt that was filled from an invoice, before it is saved (STK-20).
@@ -17,13 +18,15 @@ export interface EditLine {
   key: string;
   // Empty until the person chooses a product
   productId: string;
-  product: Named | null;
+  product: (Named & { productType?: 'medicine' | 'cosmetic'; publicPrice?: string | null }) | null;
   strength?: string | null;
   trackBatches: boolean;
   batchNumber: string;
   expiryDate: string;
   quantity: string;
   costPrice: string;
+  // Only when the cost is the public price minus the supplier's discount (C-120). costPrice then holds the result.
+  byDiscount?: { publicPrice: string; percent: string };
   source?: LineSource;
 }
 export interface ReadingInfo {
@@ -93,6 +96,9 @@ export function addReading(form: ReadingForm, r: InvoiceReading, replace: boolea
 }
 
 export const isMoney = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v.trim());
+// What one unit costs after the discount, only to show it. The backend calculates it again.
+export const discountedCost = (d: { publicPrice: string; percent: string }) =>
+  isMoney(d.publicPrice) && isSupplierDiscount(d.percent) ? applyDiscount(d.publicPrice.trim(), d.percent.trim()) : '';
 export const isQuantity = (v: string) => /^\d{1,8}$/.test(v) && Number(v) > 0;
 
 // Batch marks do not matter for a product without batch tracking

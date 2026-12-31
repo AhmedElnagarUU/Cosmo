@@ -587,6 +587,12 @@
     "expiry": "Expiry",
     "quantity": "Quantity",
     "cost": "Cost per unit",
+    "purchaseByDiscount": "By discount",
+    "purchaseByCost": "By cost",
+    "publicPrice": "Public price",
+    "supplierDiscount": "Supplier discount %",
+    "unitCostIs": "Unit cost:",
+    "publicPriceDiffers": "The product has public price {price}. Check the invoice, then ask the owner to update it.",
     "lineTotal": "Line total",
     "total": "Total",
     "saveDraft": "Save as draft",
@@ -626,7 +632,8 @@
     "reference": "Reference number",
     "savePayment": "Save payment",
     "cancelReason": "Cancelled because: {reason}",
-    "cancelledPayment": "Cancelled: {reason}"
+    "cancelledPayment": "Cancelled: {reason}",
+    "discountMissing": "Write the public price and the supplier discount of each medicine. Write 0 when there is no discount."
   },
   "invoiceReading": {
     "title": "Fill from the invoice",

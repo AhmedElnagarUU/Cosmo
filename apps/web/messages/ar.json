@@ -587,6 +587,12 @@
     "expiry": "الصلاحية",
     "quantity": "الكمية",
     "cost": "تكلفة الوحدة",
+    "purchaseByDiscount": "بالخصم",
+    "purchaseByCost": "بالتكلفة",
+    "publicPrice": "سعر الجمهور",
+    "supplierDiscount": "خصم المورد %",
+    "unitCostIs": "تكلفة الوحدة:",
+    "publicPriceDiffers": "سعر الجمهور المسجل للمنتج {price}. تأكد من الفاتورة، ثم اطلب من المالك تحديثه.",
     "lineTotal": "إجمالي السطر",
     "total": "الإجمالي",
     "saveDraft": "حفظ كمسودة",
@@ -626,7 +632,8 @@
     "reference": "الرقم المرجعي",
     "savePayment": "حفظ الدفعة",
     "cancelReason": "سبب الإلغاء: {reason}",
-    "cancelledPayment": "ملغاة: {reason}"
+    "cancelledPayment": "ملغاة: {reason}",
+    "discountMissing": "اكتب سعر الجمهور وخصم المورد لكل دواء. إذا لم يوجد خصم اكتب 0."
   },
   "invoiceReading": {
     "title": "املأ من الفاتورة",

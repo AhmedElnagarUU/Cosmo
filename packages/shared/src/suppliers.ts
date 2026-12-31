@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from './catalog';
+import { applyDiscount } from './money';
 import { normalizePhone } from './phone';
 
 const text = (max = 200) => z.string().trim().min(1).max(max);
@@ -50,13 +51,29 @@ export const updateSupplierSchema = supplierSchema
   .extend({ isActive: z.boolean().optional() })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing_to_change');
 
-// C-43: the goods and the supplier's invoice in one receipt
+// A supplier may give no discount at all, so 0 is a discount here (C-120)
+const SUPPLIER_DISCOUNT = /^\d{1,2}(\.\d{1,2})?$/;
+export const isSupplierDiscount = (v: string) => SUPPLIER_DISCOUNT.test(v.trim());
+
+// C-43: the goods and the supplier's invoice in one receipt.
+// The cost is written, or it is the public price minus the supplier's discount, and then it is always calculated here (C-120).
 export const receiptLineSchema = z.object({
   productId: z.string().uuid(),
   batchNumber: optionalText(64),
   expiryDate: date.optional().nullable().transform((v) => v ?? null),
   quantity: z.number().int().min(1).max(10_000_000),
-  costPrice: moneySchema,
+  costPrice: moneySchema.optional(),
+  publicPrice: moneySchema.optional().nullable().transform((v) => v ?? null),
+  discountPercent: z.string().trim().regex(SUPPLIER_DISCOUNT, 'invalid_percent').optional().nullable().transform((v) => v ?? null),
+}).transform((l, ctx) => {
+  const refuse = (field: string, message: string) => {
+    ctx.addIssue({ code: 'custom', path: [field], message });
+    return z.NEVER;
+  };
+  if (l.publicPrice === null && l.discountPercent === null) return l.costPrice === undefined ? refuse('costPrice', 'required') : { ...l, costPrice: l.costPrice };
+  if (l.publicPrice === null) return refuse('publicPrice', 'required');
+  if (l.discountPercent === null) return refuse('discountPercent', 'required');
+  return { ...l, costPrice: applyDiscount(l.publicPrice, l.discountPercent) };
 });
 export const createReceiptSchema = z.object({ supplierId: z.string().uuid() });
 // A field that is left out stays as it is. null empties it.

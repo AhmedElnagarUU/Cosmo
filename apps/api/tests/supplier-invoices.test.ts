@@ -269,3 +269,30 @@ describe('another wholesaler and the log', () => {
     expect(last('supplier_payment_cancelled')).toMatchObject({ by: 'accountant', reason: 'Wrong', important: true });
   });
 });
+
+describe("the supplier's discount on a medicine (C-120)", () => {
+  it('gives the cost, the total, and the cost of the product. Only the backend calculates it', async () => {
+    const made = (await w.owner.post('/api/v1/products', { productType: 'medicine', nameAr: 'دواء الخصم', nameEn: 'Discount medicine', sellingPrice: '80', trackBatches: false, medicine: { publicPrice: '100' } }).expect(201)).body.id;
+    const id = (await keeper.post('/api/v1/receipts', { supplierId: await supplier() }).expect(201)).body.id;
+    const save = (line: object, productId = made) => keeper.patch(`/api/v1/receipts/${id}`, { lines: [{ productId, quantity: 3, ...line }] });
+
+    for (const line of [{}, { publicPrice: '33.35' }, { discountPercent: '25' }, { publicPrice: '33.35', discountPercent: '100' }, { publicPrice: '33.35', discountPercent: '-1' }]) await save(line).expect(400);
+    // A cosmetic has no public price
+    await save({ publicPrice: '33.35', discountPercent: '25' }, product).expect(409);
+
+    // No discount at all is possible
+    expect((await save({ publicPrice: '33.35', discountPercent: '0' }).expect(200)).body).toMatchObject({ totalAmount: '100.05', lines: [{ costPrice: '33.35', discountPercent: '0.00' }] });
+    // 33.35 less 25% is 25.0125. A cost sent by the client counts for nothing.
+    const saved = (await save({ publicPrice: '33.35', discountPercent: '25', costPrice: '1.00' }).expect(200)).body;
+    expect(saved).toMatchObject({ totalAmount: '75.03', lines: [{ costPrice: '25.01', publicPrice: '33.35', discountPercent: '25.00', lineTotal: '75.03' }] });
+    await confirm(id).expect(200);
+
+    // The public price of the product stays: only the owner changes it (C-64)
+    expect((await w.owner.get(`/api/v1/products/${made}`).expect(200)).body).toMatchObject({ costPrice: '25.01', medicine: { publicPrice: '100.00' }, sellingPrice: '80.00' });
+
+    // The cost can still be written by hand
+    const other = (await keeper.post('/api/v1/receipts', { supplierId: await supplier() }).expect(201)).body.id;
+    const byCost = (await keeper.patch(`/api/v1/receipts/${other}`, { lines: [{ productId: made, quantity: 1, costPrice: '20' }] }).expect(200)).body;
+    expect(byCost.lines[0]).toMatchObject({ costPrice: '20.00', publicPrice: null, discountPercent: null });
+  });
+});

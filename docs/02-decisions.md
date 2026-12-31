@@ -58,6 +58,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-117 | Every supplier invoice shows its total, what is paid, and what is left, and is unpaid, partly paid, or paid. A payment for an invoice counts on that invoice. A payment without an invoice, and the value of supplier returns, count on the oldest invoices first. This is calculated each time and never typed. What the supplier is owed in total stays the same whichever invoice is paid |
 | C-118 | A supplier invoice always has products: goods and money are never recorded apart (C-43). The same invoice number of the same supplier is refused the second time. The invoice can have a last day to pay. After it, an unpaid invoice is late, and is on the home page of people with "Money" and the owner |
 | C-119 | What the wholesaler owed a supplier before Cosmo is written once, as an amount, by a person with "Money". It is paid like an invoice, has no products, and never changes the stock. A mistake is cancelled with a reason and written again (C-10), and only when no payment was made for it |
+| C-120 | A medicine on a supplier invoice is bought in one of two ways: the public price and the supplier's discount in percent, or the unit cost. With a discount, the backend calculates the unit cost, rounded to the piaster. The discount can be 0, for a medicine that is hard to find. A cosmetic has no public price set by the state, so it always has a unit cost. The public price on the invoice never changes the product: only the owner changes prices (C-64). The person is told when the two are different |
 | C-45 | "Near expiry" means six months before the expiry date. It is fixed |
 | C-75 | A new cost price on a receipt updates the product's cost price automatically, and fills it when it is empty. Old cost prices stay in the history |
 | C-25 | Stock is reserved the moment the customer places the order, before acceptance. On hand decreases only when the goods leave the warehouse |
@@ -189,6 +190,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | A-38 | Old photos | Deleted from R2 when replaced or removed. A failed delete does not stop the change | Keeps storage clean without making uploads fragile |
 | A-39 | Collecting expired medicine | 15 days from the request, reminder from 5 days before | From news about decision 715 of 2026 of the Egyptian Drug Authority. We did not read the official text. A lawyer must confirm the days, and if medicine warehouses are covered. The news also speaks of a 3% limit, fines, and returning goods to the manufacturer in 15 days: none of these is in the app |
 | A-40 | Who records money paid to a supplier | A person with "Suppliers" can write what was paid at the moment they save an invoice. Later payments, cancelling a payment, and old debts need "Money" | The person who receives the goods often hands over the cash. The rest stays with the accountant |
+| A-41 | Two discounts on one line of a supplier invoice | The person writes one discount: the total of them. If the invoice counts them another way, they write the unit cost | A second discount is common in Egypt, but suppliers count it in different ways |
 
 ## Open — needs a decision
 
@@ -245,6 +247,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Invoice file | An invoice can be a PDF, shared from the person's own phone (C-115) |
 | Opening stock from a sheet | Added and removed on the same day by the project owner. Import is for product data only (C-116) |
 | Supplier invoices | Paid and left on each invoice, a last day to pay, and old debts to suppliers (C-117 to C-119), at the project owner's request. Late supplier invoices are now on the home page, which changes C-109 |
+| Supplier discount | Medicines are bought by public price and discount (C-120), at the project owner's request, the same way they are sold (C-113) |
 
 ## How decisions change
 

@@ -8,6 +8,7 @@ The stock manager is the person in the middle. They know the stock and see the o
 As a stock manager, I want to record the goods and the invoice a supplier brought, so that the stock and what we owe are correct.
 
 - I choose the supplier, or add a new one there, and add each product with its quantity and cost price (C-04).
+- For a medicine I write the public price and the supplier's discount, and I see the unit cost (C-120). For a cosmetic I write the unit cost.
 - I enter the supplier's invoice number and date on the same screen, because the invoice comes with the goods (C-43). The total is calculated.
 - I can write the last day to pay, and what I paid now: nothing, all, or part (C-118, A-40).
 - If a product is new and I have the "Products and stock" box, I add it without leaving the invoice (C-66).

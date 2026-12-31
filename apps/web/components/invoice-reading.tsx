@@ -232,7 +232,7 @@ export function LineProduct({
   onSkip,
 }: {
   line: EditLine;
-  onPick: (p: { id: string; nameAr: string; nameEn: string; strength?: string | null; trackBatches?: boolean }) => void;
+  onPick: (p: { id: string; nameAr: string; nameEn: string; strength?: string | null; trackBatches?: boolean; productType?: 'medicine' | 'cosmetic' }) => void;
   onSkip: () => void;
 }) {
   const t = useTranslations('invoiceReading');

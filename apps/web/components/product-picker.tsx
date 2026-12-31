@@ -12,6 +12,7 @@ export interface PickedProduct extends Named {
   barcode: string | null;
   packSize: string | null;
   productType?: 'medicine' | 'cosmetic';
+  publicPrice?: string | null;
   strength?: string | null;
   inStock?: boolean;
 }
