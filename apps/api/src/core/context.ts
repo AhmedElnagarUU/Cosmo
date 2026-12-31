@@ -3,6 +3,7 @@ import type { Box } from '@cosmo/shared';
 import type { AiClient } from './ai';
 import type { Db } from './db';
 import { errors } from './errors';
+import type { SpeechClient } from './speech';
 
 export interface AuthContext {
   sessionId: string;
@@ -27,6 +28,7 @@ declare global {
     interface Locals {
       db: Db;
       ai: AiClient | null;
+      speech: SpeechClient | null;
     }
   }
 }

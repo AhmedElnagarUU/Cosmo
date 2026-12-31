@@ -1324,7 +1324,20 @@
     "addToCart": "Add to cart ({n})",
     "leftOver": "{n, plural, one {# row still needs you. It stays} other {# rows still need you. They stay}} here after you add the rest.",
     "cartFull": "A cart can have at most {max} products. Remove some first.",
-    "aiNote": "Names we cannot match by ourselves are sent to an AI service, with the names of similar products."
+    "aiNote": "Names we cannot match by ourselves are sent to an AI service, with the names of similar products.",
+    "voiceTitle": "Say your list",
+    "voiceHelp": "The recording is sent to an outside company to be written as text, with the names of products, and the words then go to an AI service. We do not keep the recording; that company may keep it.",
+    "voiceExample": "For example, say: <ar>«بنادول إكسترا عشر علب، وكونجستال خمسة»</ar>",
+    "record": "Start recording",
+    "voice_not_configured": "Ordering by voice is not ready yet. Use a sheet or paste the text.",
+    "voice_over_limit": "Ordering by voice has reached this month’s limit. Use a sheet or paste the text.",
+    "voice_failed": "We could not check if ordering by voice is available now. Reload the page to try again.",
+    "heardInBox": "What you said is in the text box below. Put each product on its own line, then press “Read the list”.",
+    "weHeard": "We heard:",
+    "checkNumbers": "Numbers can be heard wrong, so check the quantities.",
+    "sayMore": "Say more products",
+    "heardNotAdded": "These words were not added. Say them again:",
+    "truncatedVoice": "A list holds at most {max} products. Some of what you said was not added."
   },
   "photo": {
     "label": "Product photo",
@@ -1431,5 +1444,15 @@
     "tooMany": "The quantity is complete ({n}). This piece is too many.",
     "count": "{n} of {need} done",
     "complete": "Complete: {n} of {need}"
+  },
+  "voice": {
+    "asking": "Allow the microphone…",
+    "recording": "Recording",
+    "reading": "Reading your recording. This can take a minute…",
+    "finish": "I finished",
+    "errDenied": "The microphone is blocked. Allow this website to use it in the browser settings, then try again.",
+    "errMissing": "We found no microphone on this device.",
+    "errFailed": "Recording did not work. Close other apps that use the microphone and try again.",
+    "errCannot": "This browser cannot record here. Use a newer browser, and check that the address starts with https."
   }
 }

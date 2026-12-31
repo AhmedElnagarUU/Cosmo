@@ -163,6 +163,7 @@ const ACCESS: Record<string, string> = {
 
   'POST /shortage-lists/match': 'selling customer',
   'POST /shortage-lists/match-image': 'selling customer',
+  'POST /shortage-lists/match-voice': 'selling customer',
   'POST /shortage-lists/confirm': 'selling customer',
   'GET /ai/status': 'selling suppliers customer',
 };
@@ -261,6 +262,7 @@ const BEFORE_BOXES: Record<string, string> = {
   'GET /reports/stock-value': 'K',
   'POST /shortage-lists/match': 'S',
   'POST /shortage-lists/match-image': 'S',
+  'POST /shortage-lists/match-voice': 'S',
   'POST /shortage-lists/confirm': 'S',
   'GET /ai/status': 'S K',
 };

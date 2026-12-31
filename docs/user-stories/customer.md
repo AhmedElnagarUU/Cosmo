@@ -127,6 +127,16 @@ As a customer, I want to upload my list of products that ran out, so that I do n
 - If I refresh the page, my review is still there.
 - Next time, names I confirmed are matched automatically (C-97).
 
+### CUS-19 Say my shortage list
+As a customer, I want to say what ran out, so that I do not have to type while I stand at the shelves.
+
+- I press record, say the products and how many, and press "I finished" (C-121).
+- I see the same review screen as for a written list, with the words that were heard.
+- I check the quantities, because numbers can be heard wrong.
+- I can say more products, and my earlier changes stay.
+- Before I record, I can read where the recording goes.
+- When voice is not available, the page says why.
+
 ## Money
 
 ### CUS-11 See my invoices and balance

@@ -23,7 +23,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Invoices and payments | [Invoices and payments](workflows/05-invoices-and-payments.md) | ACC-01 to ACC-08, ACC-12, ACC-14, CUS-11, CUS-12 | 10 | 7 | `billing`, `quick-steps` |
 | Customer returns and refunds | [Returns](workflows/06-returns.md) | SAL-05, STK-13, STK-23, ACC-11, ACC-13, CUS-13 | 11 | 8 | `returns` |
 | Home pages, activity, alerts, reports | C-30, C-85, C-109 in Decisions | HOME-01, OWN-09 to OWN-12, OWN-19, CUS-18 | 12 | 9 | `reports`, `notifications` |
-| Order from a shortage list | [AI assistance](workflows/11-ai-assistance.md) part 1 | CUS-17, SAL-06 | 14 | "AI assistance" | `shortage-lists`, `matching`, `ai` |
+| Order from a shortage list | [AI assistance](workflows/11-ai-assistance.md) part 1 | CUS-17, CUS-19, SAL-06, SAL-07 | 14 | "AI assistance" | `shortage-lists`, `matching`, `ai` |
 | Receipt from a supplier invoice | [AI assistance](workflows/11-ai-assistance.md) part 2 | STK-20 | 6 | "AI assistance" | `suppliers`, `matching`, `ai` |
 | Platform admin panel | [Platform admin panel](workflows/13-platform-admin-panel.md) | none | 13 | 10 | `platform` |
 | Product suggestions | [Product suggestions](workflows/15-product-suggestions.md) | none | 4, 13 | 10 | `platform`, `catalog` |

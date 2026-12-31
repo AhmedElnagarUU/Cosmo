@@ -62,6 +62,6 @@ flowchart LR
     S6 --- T6[ACC-01 to ACC-08, ACC-12, ACC-14<br/>CUS-11, CUS-12]
     S7 --- T7[SAL-05, STK-13, STK-23<br/>ACC-11, ACC-13, CUS-13]
     S8 --- T8[OWN-09 to OWN-12, OWN-19]
-    S9[AI assistance] --- T9[CUS-17, SAL-06<br/>STK-20]
+    S9[AI assistance] --- T9[CUS-17, CUS-19, SAL-06<br/>SAL-07, STK-20]
     S8 --> S9
 ```

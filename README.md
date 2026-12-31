@@ -48,6 +48,8 @@ pnpm --filter @cosmo/api platform:create-wholesaler \
 pnpm dev                                  # backend on port 4000, website on port 3000
 ```
 
+AI help is optional and set in `apps/api/.env`: `ANTHROPIC_API_KEY` for photos and unclear names (C-95). Ordering by voice needs `ELEVENLABS_API_KEY` as well (C-121). Without the keys everything else works.
+
 Then open `http://localhost:3000/ar/login/demo-pharma` and log in with the owner phone and the temporary password.
 
 Other commands:

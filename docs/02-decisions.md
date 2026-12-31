@@ -169,13 +169,14 @@ See [AI assistance](workflows/11-ai-assistance.md).
 
 | ID | Decision |
 |---|---|
-| C-93 | Pharmacies and sales employees can turn a shortage list (sheet, photo, or text) into a cart. Rows are matched by barcode, then by names confirmed before, then by catalog search, then by an LLM. A person reviews every row before it goes into the cart. The order then follows every normal rule |
+| C-93 | Pharmacies and sales employees can turn a shortage list (sheet, photo, text, or voice, C-121) into a cart. Rows are matched by barcode, then by names confirmed before, then by catalog search, then by an LLM. A person reviews every row before it goes into the cart. The order then follows every normal rule |
 | C-94 | The stock manager can turn a photo or PDF of a supplier invoice into a receipt draft. Nothing changes until the stock manager checks and confirms it. Products missing from the catalog are never created automatically |
 | C-95 | AI suggests, code checks, a person confirms. AI never sets prices, moves stock, accepts orders, or confirms payments. AI is on for every wholesaler when the server has a key, with no setting. A fixed limit of 5 US dollars a month per wholesaler, only the needed data is sent, the page says so where a photo or invoice is added, and every feature still works when the LLM is not available |
 | C-96 | Shortage sheets are read on the device and only row text is sent. Photos and invoice files are read and not stored |
 | C-97 | Names a customer or a supplier used for a product are remembered once a person confirms the match, so later uploads match without the LLM |
 | C-102 | Free (bonus) units on a supplier's invoice count in the received quantity. The unit cost is the amount paid for the line divided by all its units, free ones included, the same idea as C-63. Such lines, and lines with a discount, are always marked for the stock manager to check |
 | C-103 | An invoice is read one photo or one PDF at a time. Reading another page adds its lines. The filled form stays in the browser tab until the stock manager confirms the receipt or discards the reading |
+| C-121 | A pharmacy, or a sales employee after choosing the customer (the same people as the photo), can say the shortage list aloud. The result is the same review screen as a sheet, text, or photo: the voice never adds to the cart or orders by itself. One recording is at most 2 minutes; at the limit it stops by itself and is read. The person can record again from the review screen to add more rows, up to 200 rows in total. A speech-to-text service (ElevenLabs) writes the words, the LLM splits them into rows, and the rows are matched as usual. It needs the keys of both services; without one, the page says it is not ready and everything else works. The recording is sent to that outside company, with names of products, and the page says so. Cosmo does not keep the recording (as in C-96). The company may keep it: zero retention there is only for enterprise customers. The cost counts in the 5 dollars a month of C-95, and each request is logged. The recording, the words, and product names are never written to a log |
 
 ## Assumed — please confirm
 
@@ -191,12 +192,13 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | A-39 | Collecting expired medicine | 15 days from the request, reminder from 5 days before | From news about decision 715 of 2026 of the Egyptian Drug Authority. We did not read the official text. A lawyer must confirm the days, and if medicine warehouses are covered. The news also speaks of a 3% limit, fines, and returning goods to the manufacturer in 15 days: none of these is in the app |
 | A-40 | Who records money paid to a supplier | A person with "Suppliers" can write what was paid at the moment they save an invoice. Later payments, cancelling a payment, and old debts need "Money" | The person who receives the goods often hands over the cash. The rest stays with the accountant |
 | A-41 | Two discounts on one line of a supplier invoice | The person writes one discount: the total of them. If the invoice counts them another way, they write the unit cost | A second discount is common in Egypt, but suppliers count it in different ways |
+| A-42 | Speech to text | ElevenLabs Scribe v2 (`scribe_v2`), with Arabic as the language. Cost is counted at 0.22 US dollars an hour of sound, 20% more when product names are sent as hints | Not yet tried on real Egyptian medicine names. The price comes from price comparison sites: it was not checked on the official page |
 
 ## Open — needs a decision
 
 | ID | Area | Question | Why it matters |
 |---|---|---|---|
-| O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, with private details removed? | Needed to test accuracy and choose the model (A-32) |
+| O-12 | AI samples | Can we get real shortage sheets, photos, and supplier invoices, and recordings of pharmacists saying their list, with private details removed? | Needed to test accuracy, choose the model (A-32), and check speech to text (A-42) |
 
 Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 
@@ -248,6 +250,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Opening stock from a sheet | Added and removed on the same day by the project owner. Import is for product data only (C-116) |
 | Supplier invoices | Paid and left on each invoice, a last day to pay, and old debts to suppliers (C-117 to C-119), at the project owner's request. Late supplier invoices are now on the home page, which changes C-109 |
 | Supplier discount | Medicines are bought by public price and discount (C-120), at the project owner's request, the same way they are sold (C-113) |
+| Order by voice | A shortage list can be said aloud (C-121), at the project owner's request. The speech service is assumed (A-42) |
 
 ## How decisions change
 

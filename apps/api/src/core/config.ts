@@ -22,6 +22,8 @@ export const config = {
   // AI assistance (C-95). Without a key every feature still works, only without the LLM.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || null,
   aiModel: process.env.AI_MODEL || 'claude-opus-5-5',
+  // Speech to text, for ordering by voice (C-121). It also needs the key above.
+  elevenLabsApiKey: process.env.ELEVENLABS_API_KEY || null,
   platformKey: parsePlatformKey(process.env.PLATFORM_KEY),
   isTest: process.env.NODE_ENV === 'test',
 };

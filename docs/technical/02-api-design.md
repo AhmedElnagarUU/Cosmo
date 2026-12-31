@@ -429,15 +429,17 @@ Built in phase 11. See [AI assistance](../workflows/11-ai-assistance.md).
 |---|---|---|---|---|
 | POST | /shortage-lists/match | Selling, Customer | Takes 1 to 200 rows (text, barcode, quantity) and returns each row as found, choose one (up to 3 products), or not found, with "in stock" or not. Adds nothing to any cart | CUS-17, SAL-06 |
 | POST | /shortage-lists/match-image | Selling, Customer | The same for a photo. When AI is not ready, over the limit, or failed, it answers with an error that says so (C-95) | CUS-17, SAL-06 |
+| POST | /shortage-lists/match-voice | Selling, Customer | The same for a recording (C-121). Body: `{customerId?, file: {mediaType, data}}`, WebM, MP4, or Ogg as base64, up to 3 MB. Also returns `heard`, the words. Errors carry a `reason`: `not_configured`, `over_limit`, `failed`, `no_speech`, or `no_rows`; when the words could not be split, also `heard` | CUS-19, SAL-07 |
 | POST | /shortage-lists/confirm | Selling, Customer | Remembers the names the person confirmed (C-97) | CUS-17, SAL-06 |
-| GET | /ai/status | Selling, Suppliers, Customer | Whether AI can help now, and why not. No cost | CUS-17 |
+| GET | /ai/status | Selling, Suppliers, Customer | Whether AI can help now, and why not; `voice` says the same for ordering by voice. No cost | CUS-17, CUS-19 |
 
 - S must send `customerId`. For C it always comes from the session.
 - No answer has a price or a stock number. None of these requests creates an order.
 - Pasted text is read on the device and sent to `/shortage-lists/match` as rows.
 - When `/shortage-lists/match` could not use the LLM, `unavailable` says why: `not_configured`, `over_limit`, or `failed`. The rows still come back.
-- The rows may be up to 200 kB and a photo up to 6 MB. Both are read only after the check of boxes.
-- Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos in 10 minutes.
+- The rows may be up to 200 kB, a photo up to 6 MB, and a recording up to 3 MB. All are read only after the check of boxes.
+- `heard` is null for a sheet, text, and a photo.
+- Each person can match 30 lists in 10 minutes. Each wholesaler can send 30 photos, and 30 recordings, in 10 minutes.
 
 Reading a supplier's invoice (`/receipts/{id}/read-invoice`) is with the other receipt requests: see [Suppliers](#6-suppliers).
 
@@ -474,7 +476,7 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Invoices and payments | 9 |
 | Returns and refunds | 7 |
 | Dashboard, reports, notifications | 10 |
-| Shortage lists and AI | 5 |
+| Shortage lists and AI | 6 |
 | Platform administration | 11 |
 
 About **135 requests**. Each one belongs to one build phase, so they are built a few at a time.

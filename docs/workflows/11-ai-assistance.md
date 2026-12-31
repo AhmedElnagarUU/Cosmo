@@ -18,7 +18,7 @@ The LLM never sets a price, moves stock, accepts an order, or confirms a payment
 
 ## 1. Order from a shortage list
 
-**Built.** Not yet tried on real lists, see [what is still open](#still-to-decide).
+**Built.** Not yet tried on real lists or recordings, see [what is still open](#still-to-decide).
 
 ### What the pharmacy can send
 
@@ -27,10 +27,47 @@ The LLM never sets a price, moves stock, accepts an order, or confirms a payment
 | Excel or CSV sheet, any layout | Column names such as "الصنف" and "الكمية", titles, notes, or no column names at all | No. Code finds the name, barcode, and quantity columns, and the person can correct them |
 | Text pasted from WhatsApp | "بنادول ١٠ علب، كونجستال ٥" | No. Code reads it |
 | Photo of a list, handwritten or printed | A paper list photographed on a phone | Yes. Without AI, this input shows a short note instead |
+| Voice (C-121) | "بنادول إكسترا عشر علب، وكونجستال خمسة" | Yes, and a speech-to-text service too. Without both, a short note instead |
 
 For a sheet or text, the LLM only helps with unclear product names. Without it, the person chooses more rows by hand.
 
 **How the quantity is read from text.** Arabic and Western digits, before or after the name, with or without a unit word. A strength ("500mg", "1%") or a pack count ("24 قرص") is never the quantity. When it is not clear, the quantity stays empty and the person writes it. This is so for "بنادول 500", for cartons and strips (they are not our selling unit), and for "Concor 5" when the product found has a strength of 5 mg. The time and the sender of a WhatsApp message are removed on the device.
+
+### A spoken list
+
+The rules are in C-121. The review screen shows the words that were heard, and asks to check the quantities.
+
+```mermaid
+sequenceDiagram
+    actor C as Pharmacy
+    participant A as App
+    participant B as Backend
+    participant S as Speech to text
+    participant L as LLM
+
+    C->>A: Press record, say the list, press "I finished"
+    A->>B: Send the recording
+    B->>S: The recording, and names of products as hints
+    S-->>B: The words
+    B->>L: The words only
+    L-->>B: Names and quantities, checked by code
+    B->>B: Match as for every list
+    B-->>A: The review rows, and the words that were heard
+    opt More products
+        C->>A: "Say more products"
+        A->>A: The new rows join the review
+    end
+```
+
+| Step | How it works |
+|---|---|
+| Recording | On the phone or computer, with the browser's microphone. It needs HTTPS. "Cancel" sends nothing. The backend takes WebM, MP4, or Ogg sound up to 3 MB |
+| Hints for the speech service | Up to 1,000 product names of the catalog: Arabic first, then English, what is in stock first. Strengths, numbers, and pack words are left out. Never prices |
+| Quantities | Numbers said in words are read ("عشر علب" is 10, "علبتين" is 2). Dozens, cartons, and strips are not our selling unit, so the quantity stays empty. A strength is not a quantity. When the person corrects themselves, the last one counts |
+| Time | The website waits 120 seconds. Speech gets 30, the split 45, and everything together at most 110 |
+| Nothing heard, or no product | The page says so, and the person records again |
+| The words are heard but cannot be split (the LLM fails or is over the limit) | On the first screen, the words go into the text box, to correct and read as pasted text. On the review screen, they are shown, to say again or to add by hand |
+| Adding more | New rows go after the ones on the screen, which stay as the person left them. Rows over 200 are left out, and the page says so |
 
 ### How each row is matched
 
@@ -66,7 +103,7 @@ sequenceDiagram
     participant B as Backend
     participant L as LLM
 
-    C->>A: Choose a sheet, a photo, or paste text
+    C->>A: Choose a sheet, a photo, or paste text (voice is above)
     A->>A: Read the sheet or text on the device
     A->>B: Send the rows as text, or the photo
     B->>B: Match by barcode, remembered names, and exact names
@@ -109,6 +146,7 @@ The pharmacy can mark rows as "must have" here (C-39). Then "Add to cart" puts t
 | Pharmacies and sales employees can use it. Sales choose the customer first | C-93, C-32 |
 | One cart is for one customer. When the cart has another customer's products, sales must empty it first or keep it | C-32 |
 | At most 200 rows per upload, the same limit as the cart | C-93 |
+| Saying the list: who, how long, what is sent, what is kept | C-121 |
 | The sheet is read on the phone or computer. Only the text of the rows is sent to the backend. The sheet is not stored | C-96 |
 | A photo is made smaller on the device, sent to the LLM to be read, then not kept. Its hidden details, such as the place, are removed | C-96 |
 | A confirmed name is remembered for this customer, so the next upload matches it without the LLM. Confirmed means the person chose the product, or pressed "Yes, correct" on an AI match. An AI match that is only added to the cart is not remembered, so it is marked "please check" again next time | C-97 |
@@ -189,11 +227,12 @@ The marks are in two levels, always in words: **Fix** (missing or wrong, the rec
 | A fixed limit of 5 US dollars a month per wholesaler. When it is reached, the app works without the LLM until next month | No surprise bills |
 | Only what is needed is sent: row text, candidate product names, invoice pages. Never customer names, balances, or selling prices | Privacy |
 | If the LLM service is down or slow, the feature still works without it, with more rows to fix by hand | The app never depends on the LLM |
-| Every LLM request is logged: feature, size, cost, result. No file contents | To see cost and accuracy |
+| Every request to an AI service is logged: feature, size, cost, result. No file contents | To see cost and accuracy |
 | The model is chosen by testing on real Egyptian sheets and invoices | See A-32 |
 
 ## Still to decide
 
 - **A-32** — Which model: test Claude Haiku 5.5 (cheaper) and Claude Opus 5.5 (stronger) on real samples, and choose by measured accuracy and cost.
 - **A-33** — Both steps of the shortage list were built together. Still to do: measure on real sheets how many rows need the LLM.
-- **O-12** — Real sample sheets, photos, and supplier invoices, with private details removed, to test with.
+- **O-12** — Real sample sheets, photos, recordings, and supplier invoices, with private details removed, to test with.
+- **A-42** — The speech-to-text service and its price, see [Decisions](../02-decisions.md).

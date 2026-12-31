@@ -1,19 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { SHORTAGE_MAX_QUANTITY, type ShortageProduct } from '@cosmo/shared';
+import { SHORTAGE_MAX_QUANTITY, SHORTAGE_MAX_ROWS, type ShortageAnswer, type ShortageProduct } from '@cosmo/shared';
 import { useRouter } from '@/i18n/navigation';
-import { post } from '@/lib/api';
+import { ApiError, post } from '@/lib/api';
 import { CART_MAX_LINES, useCart } from '@/lib/cart';
 import { useName } from '@/lib/catalog';
 import { useMe } from '@/lib/me-context';
-import { needsPerson, quantityFor, stateOf, type Review, type ReviewRow, type RowState } from '@/lib/shortage-list';
+import type { AudioFile } from '@/lib/recorder';
+import { appendReview, needsPerson, quantityFor, stateOf, toReview, type Review, type ReviewRow, type RowState } from '@/lib/shortage-list';
 import { CartConflict } from './cart-conflict';
 import { Icon } from './icon';
 import { ProductPicker } from './product-picker';
 import { ProductVisual } from './product-visual';
-import { Badge, Card, Meta, PageTitle } from './ui';
+import { Badge, Card, ErrorBox, Meta, PageTitle } from './ui';
+import { VoiceRecorder } from './voice-recorder';
 
 const STATES: Record<RowState, { text: 'sReady' | 'sChoose' | 'sNotFound' | 'sOut' | 'sQuantity' | 'sSkipped'; tone: 'green' | 'accent' | 'red' | 'gray' }> = {
   ready: { text: 'sReady', tone: 'green' },
@@ -34,6 +36,30 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
   const [asking, setAsking] = useState<'' | 'restart' | 'conflict'>('');
   const [full, setFull] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saying, setSaying] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  // Rows can be edited while a recording is read, so the new rows join what is on the screen then
+  const latest = useRef(review);
+  latest.current = review;
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+
+  async function sayMore(file: AudioFile) {
+    setError(null);
+    try {
+      const answer = await post<ShortageAnswer>('/shortage-lists/match-voice', { customerId: review.customerId ?? undefined, file });
+      if (shown.current) onChange(appendReview(latest.current, toReview(answer, null, null)));
+    } catch (e) {
+      if (shown.current) setError(e);
+    }
+  }
+  // Words that were heard but could not be split into products
+  const unsplit = error instanceof ApiError && typeof error.details?.heard === 'string' ? error.details.heard : null;
 
   const count = (...states: RowState[]) => review.rows.filter((r) => states.includes(stateOf(r))).length;
   const ready = count('ready');
@@ -74,7 +100,7 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
       <PageTitle
         keep
         action={
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setAsking('restart')}>
+          <button type="button" className="btn btn-secondary" disabled={busy || saying} onClick={() => setAsking('restart')}>
             {t('startAgain')}
           </button>
         }
@@ -100,6 +126,22 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
         </div>
       )}
 
+      {review.heard !== null && (
+        <Card className="space-y-2">
+          <p className="whitespace-pre-line break-words">
+            <span className="font-semibold">{t('weHeard')}</span> <bdi>{review.heard}</bdi>
+          </p>
+          <p className="muted text-sm">{t('checkNumbers')}</p>
+          <VoiceRecorder label={t('sayMore')} disabled={busy || review.rows.length >= SHORTAGE_MAX_ROWS} onBusy={setSaying} onRecorded={sayMore} />
+          <ErrorBox error={error} />
+          {unsplit && (
+            <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">
+              {t('heardNotAdded')} <bdi className="font-medium">{unsplit}</bdi>
+            </p>
+          )}
+        </Card>
+      )}
+
       <div role="status" className="grid grid-cols-3 gap-2 text-center">
         {(
           [
@@ -120,7 +162,7 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
         </p>
       )}
       {(review.unavailable === 'over_limit' || review.unavailable === 'failed') && <p className="rounded-2xl bg-[var(--soft-blue)] p-3 text-sm">{t(`note_${review.unavailable}`)}</p>}
-      {review.truncated && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{t('truncated', { max: review.rows.length })}</p>}
+      {review.truncated && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{review.heard === null ? t('truncated', { max: review.rows.length }) : t('truncatedVoice', { max: SHORTAGE_MAX_ROWS })}</p>}
 
       {groups.map(([group, title]) => {
         const rows = review.rows.filter((r) => r.group === group);
@@ -148,7 +190,7 @@ export function ShortageReview({ review, onChange }: { review: Review; onChange:
             </p>
           )}
           {left > 0 && ready > 0 && <p className="muted text-center text-xs">{t('leftOver', { n: left })}</p>}
-          <button type="button" className="btn btn-primary w-full" disabled={busy || ready === 0 || asking === 'conflict'} onClick={() => void addToCart()}>
+          <button type="button" className="btn btn-primary w-full" disabled={busy || saying || ready === 0 || asking === 'conflict'} onClick={() => void addToCart()}>
             <Icon name="bag" size={20} /> {t('addToCart', { n: ready })}
           </button>
         </Card>

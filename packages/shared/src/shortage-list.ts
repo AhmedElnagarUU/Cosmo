@@ -44,12 +44,16 @@ export interface ShortageAnswer {
   rows: ShortageMatch[];
   // Why the LLM did not help with the open rows, or null
   unavailable: AiUnavailable | null;
-  // The photo had more than the largest number of rows
+  // The photo or the recording had more than the largest number of rows
   truncated: boolean;
+  // The words of a spoken list (C-121). null for a sheet, text, or a photo.
+  heard: string | null;
 }
 export interface AiStatus {
   available: boolean;
   reason: AiUnavailable | null;
+  // Ordering by voice needs a second service (C-121)
+  voice: { available: boolean; reason: AiUnavailable | null };
 }
 
 // ---- Reading a quantity out of written text

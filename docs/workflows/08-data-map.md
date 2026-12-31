@@ -69,7 +69,7 @@ erDiagram
 | Supplier return | Goods sent back to a supplier, with a reason. It reduces stock and the amount owed (C-42) |
 | Offer | A discount or a bonus-units rule on a product, with optional dates (C-41) |
 | Product alias | A name a customer or supplier uses for a product, remembered after a person confirmed it (C-97) |
-| AI request | One LLM request: feature, size, cost, result. No file contents (C-95) |
+| AI request | One request to an AI service: feature, size, cost, result. No file contents (C-95) |
 | Settings | The wholesaler's working hours, closed days, and minimum order value (C-40) |
 | Order | A customer's request for products, accepted or rejected by the stock manager (C-24) |
 | Order line | One product inside an order, with the ordered quantity, the current quantity, the must-have mark, and any discount or bonus units (C-39, C-41) |

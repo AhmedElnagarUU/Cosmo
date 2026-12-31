@@ -13,16 +13,18 @@ import {
   type ShortageColumns,
   type ShortageItem,
 } from '@cosmo/shared';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { useMe } from '@/lib/me-context';
 import { shrinkPhoto } from '@/lib/photo';
 import { SheetError, readSheet, type OpenedSheet } from '@/lib/product-sheet';
+import type { AudioFile } from '@/lib/recorder';
 import { downloadShortageTemplate, toReview, type Review } from '@/lib/shortage-list';
 import { useLoad } from '@/lib/use-load';
 import { CartConflict } from './cart-conflict';
 import { Icon, type IconName } from './icon';
 import { Card, ErrorBox, PageTitle, Star } from './ui';
+import { VoiceRecorder } from './voice-recorder';
 
 function InputCard({ icon, title, help, children }: { icon: IconName; title: string; help: string; children: ReactNode }) {
   return (
@@ -74,7 +76,7 @@ interface Opened {
   columns: ShortageColumns;
 }
 
-// The first screen: choose the customer (sales only), then a sheet, a photo, or text
+// The first screen: choose the customer (sales only), then say the list, or give a sheet, a photo, or text
 export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
   const t = useTranslations('shortageList');
   const locale = useLocale();
@@ -86,7 +88,7 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
   const [wanted, setWanted] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [busy, setBusy] = useState<'' | 'reading' | 'readingPhoto'>('');
+  const [busy, setBusy] = useState<'' | 'reading' | 'readingPhoto' | 'voice'>('');
   const [error, setError] = useState<unknown>(null);
   const [problem, setProblem] = useState('');
 
@@ -139,6 +141,22 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
       return toReview(await post<ShortageAnswer>('/shortage-lists/match-image', { customerId, file: photo }), null, customer);
     });
 
+  async function readVoice(file: AudioFile) {
+    setError(null);
+    setProblem('');
+    try {
+      onReview(toReview(await post<ShortageAnswer>('/shortage-lists/match-voice', { customerId, file }), null, customer));
+    } catch (e) {
+      setError(e);
+      // The words were heard but not split into products: they are not lost
+      const heard = e instanceof ApiError ? e.details?.heard : undefined;
+      if (typeof heard === 'string') {
+        setText((before) => (before.trim() ? `${before}\n${heard}` : heard));
+        setProblem(t('heardInBox'));
+      }
+    }
+  }
+
   function showSheet(name: string, file: OpenedSheet, sheet: string) {
     const table = file.table(sheet);
     setOpened({ name, file, sheet, table, columns: detectShortageColumns(table) });
@@ -171,7 +189,8 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
           {problem}
         </div>
       )}
-      {busy && (
+      {/* The recorder says itself what it is doing */}
+      {busy && busy !== 'voice' && (
         <Card>
           <p role="status" className="text-center font-medium">
             {t(busy)}
@@ -203,6 +222,7 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
   }
 
   const reason = status.data?.reason ?? (status.error ? 'failed' : null);
+  const voiceReason = status.data?.voice.reason ?? (status.error ? 'failed' : null);
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
@@ -240,6 +260,25 @@ export function ShortageStart({ onReview }: { onReview: (r: Review) => void }) {
       )}
       {messages}
       <div className="grid items-start gap-4 md:grid-cols-2">
+        {/* First, because it is the quickest way on a phone */}
+        <div className="md:col-span-2">
+          <InputCard icon="mic" title={t('voiceTitle')} help={t('voiceHelp')}>
+            <p className="text-sm">
+              {t.rich('voiceExample', {
+                ar: (words) => (
+                  <bdi lang="ar" className="font-medium">
+                    {words}
+                  </bdi>
+                ),
+              })}
+            </p>
+            {status.data?.voice.available ? (
+              <VoiceRecorder primary label={t('record')} disabled={blocked} onBusy={(b) => setBusy(b ? 'voice' : '')} onRecorded={readVoice} />
+            ) : (
+              voiceReason && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{t(`voice_${voiceReason}`)}</p>
+            )}
+          </InputCard>
+        </div>
         <InputCard icon="sheet" title={t('sheetTitle')} help={t('sheetHelp', { max: SHORTAGE_MAX_ROWS })}>
           <div className="flex flex-wrap gap-2">
             <FileButton primary label={t('chooseSheet')} icon="sheet" accept=".xlsx,.csv" disabled={blocked} onFile={(f) => void openSheet(f)} />

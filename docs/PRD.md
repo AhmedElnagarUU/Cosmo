@@ -81,7 +81,7 @@ flowchart TD
 | Question | ID |
 |---|---|
 | Where the app is hosted | [Release checklist](RELEASE-CHECKLIST.md) |
-| Which AI model, and real samples to test with | A-32, A-33, O-12 |
+| Which AI model and speech service, and real samples to test with | A-32, A-33, A-42, O-12 |
 | Details of product photos | A-34 to A-38 |
 
 ## What we are not building in the first version

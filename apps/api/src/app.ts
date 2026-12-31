@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import type { AiClient } from './core/ai';
 import type { Db } from './core/db';
 import { AI_FILE_PATH } from './core/ai-file';
+import type { SpeechClient } from './core/speech';
 import { config } from './core/config';
 import { loadSession } from './core/auth';
 import { errorHandler, language, notFoundHandler, sameOrigin } from './core/http';
@@ -31,7 +32,8 @@ import { localMediaRoutes, productImageRoutes } from './modules/catalog/images.r
 // The path of one request (docs/technical/02-api-design.md):
 // language -> same origin -> session -> route (box check, validation, transaction) -> error shape
 // ai is null when the server has no key: everything then works without the LLM (C-95)
-export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey) {
+// speech is null without its own key: then only ordering by voice is off (C-121)
+export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey, speech: SpeechClient | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -40,7 +42,7 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
   const smallJson = express.json({ limit: '100kb' });
   const importJson = express.json({ limit: IMPORT_BODY_LIMIT });
   app.use((req, res, next) => {
-    // Photos and invoices are read by their own route, after the login check (core/ai-file.ts)
+    // Photos, invoices, and recordings are read by their own route, after the login check (core/ai-file.ts)
     if (AI_FILE_PATH.test(req.path)) return next();
     // 200 rows of a shortage list, also read by their own route
     if (SHORTAGE_PATHS.test(req.path)) return next();
@@ -50,6 +52,7 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
   app.use((_req, res, next) => {
     res.locals.db = db;
     res.locals.ai = ai;
+    res.locals.speech = speech;
     next();
   });
   app.use(language);

@@ -60,7 +60,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Invoices and payments | `billing`, `quick-steps`, `market`, `invoice-pdf` | `e2e/order-day`, `e2e/market`, `e2e/invoice-file` |
 | Customer returns | `returns` | |
 | Home pages, activity, reports | `home`, `reports` | `e2e/home`, `e2e/pages`, `e2e/menu`, `web/menu` |
-| Shortage list | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day` |
+| Shortage list, also by voice (C-121) | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day`, `e2e/voice` |
 | Supplier invoice reading | `invoice-reading`, `matching` | `shared/invoice-reading` |
 | Platform panel and suggestions | `platform`, `platform-lists` | `e2e/platform` |
 
@@ -72,7 +72,8 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | What is on a printed page: only the PDF is tested | ACC-07, C-79 |
 | Deleting a planned trip: no test found | DM-03 |
 | A real scanner: the tests type the barcode and press Enter, as a scanner does | STK-09 |
-| Accuracy of the real LLM: tests use a stand-in | O-12 |
+| Accuracy of the real LLM and speech service: tests use stand-ins | O-12, A-42 |
+| Recording on a real phone: the browser test uses a fake microphone in Chromium, not Safari | C-121 |
 
 ### Checked by hand, before the pilot
 

@@ -18,6 +18,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 - [ ] The project owner has tried every flow on a phone and approved it
 - [ ] The nightly totals check is built (C-88). **It is confirmed, but it is not in the code**
 - [ ] The server has no AI key, or AI is tested on real lists and on invoices from at least three suppliers (O-12), with the model (A-32) chosen
+- [ ] The server has no speech key, or ordering by voice is tried with real recordings of pharmacists on an iPhone and an Android phone (A-42, O-12), and the price is checked on the official page
 
 ### Servers
 
@@ -49,6 +50,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 | `PLATFORM_KEY` | API | From `openssl rand -base64 32`. Keep a safe copy |
 | `STORAGE_DRIVER` | API | `r2` or `s3`, never `local`. Its keys: [Product images](workflows/14-product-images.md) |
 | `ANTHROPIC_API_KEY`, `AI_MODEL` | API | Only when AI is used |
+| `ELEVENLABS_API_KEY` | API | Only for ordering by voice (C-121). It also needs `ANTHROPIC_API_KEY` |
 | `CHROMIUM_PATH` | API | Where Chromium is on the server. It makes the PDF of an invoice (C-115). Try one after the release |
 | `API_URL` | Website, **when building** and when running | The API's address |
 

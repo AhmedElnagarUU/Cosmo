@@ -2,7 +2,7 @@ import express, { Router, type NextFunction, type Request, type Response } from 
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { shortageConfirmSchema, shortageMatchSchema } from '@cosmo/shared';
-import { aiFileBody, aiFileSchema, aiRateLimit, checkAiFile } from '../../core/ai-file';
+import { aiFileBody, aiFileSchema, aiRateLimit, audioFileSchema, checkAiFile, checkAudioFile } from '../../core/ai-file';
 import { config } from '../../core/config';
 import { actorOf, auth } from '../../core/context';
 import { withTenant } from '../../core/db';
@@ -11,7 +11,7 @@ import { customerOr } from '../../core/permissions';
 import { validate } from '../../core/validation';
 import { rememberNames } from '../matching/matching.service';
 import { customerFor } from '../orders/orders.service';
-import { matchList, matchPhoto } from './shortage-lists.service';
+import { matchList, matchPhoto, matchVoice } from './shortage-lists.service';
 
 // 200 rows with long Arabic names are about 150 kB, more than the normal limit.
 // Read here, after the box check, so only allowed people can send them.
@@ -27,6 +27,7 @@ function rowsBody(req: Request, res: Response, next: NextFunction) {
 }
 
 const imageSchema = z.object({ customerId: z.string().uuid().optional(), file: aiFileSchema });
+const voiceSchema = z.object({ customerId: z.string().uuid().optional(), file: audioFileSchema });
 
 // CUS-17, SAL-06
 export function shortageListRoutes(): Router {
@@ -63,6 +64,14 @@ export function shortageListRoutes(): Router {
     const file = checkAiFile(input.file, false);
     const customerId = await customerOf(req, res, input.customerId);
     res.json(await matchPhoto(res.locals.db, res.locals.ai, actorOf(auth(req)), customerId, file));
+  });
+
+  // C-121: the recording is read once and never stored or logged
+  r.post('/shortage-lists/match-voice', requirePlacer, aiRateLimit(), aiFileBody, async (req, res) => {
+    const input = validate(voiceSchema, req.body);
+    const file = checkAudioFile(input.file);
+    const customerId = await customerOf(req, res, input.customerId);
+    res.json(await matchVoice(res.locals.db, res.locals.ai, res.locals.speech, actorOf(auth(req)), customerId, file));
   });
 
   // C-97: only the names the person confirmed on the review screen

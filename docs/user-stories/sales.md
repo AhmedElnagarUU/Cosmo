@@ -26,6 +26,12 @@ As a sales employee, I want to upload the shortage list a customer sent me on Wh
 - I review the rows the same way the customer would.
 - The names I confirm are remembered for that customer (C-97).
 
+### SAL-07 Say a customer's shortage list
+As a sales employee, I want to say the list a customer tells me, so that I can write their order while we talk.
+
+- I choose the customer first, then record (C-121).
+- The rest is as in SAL-06: I check every row, and nothing is ordered until the order is placed.
+
 ### SAL-03 See a customer's orders and balance
 As a sales employee, I want to see a customer's orders, invoices, and balance, so that I can answer their questions.
 

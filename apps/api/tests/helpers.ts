@@ -4,6 +4,7 @@ import type { Box } from '@cosmo/shared';
 import { createApp } from '../src/app';
 import type { AiAnswer, AiClient, AiQuestion } from '../src/core/ai';
 import { createDb, type Db } from '../src/core/db';
+import type { SpeechClient } from '../src/core/speech';
 import { createWholesaler } from '../src/modules/platform/platform.service';
 
 export const ORIGIN = 'http://localhost:3000';
@@ -26,10 +27,11 @@ export function uniquePhone(): string {
   return '010' + String(Date.now() % 100000).padStart(5, '0').slice(0, 5) + String(counter).padStart(3, '0');
 }
 
-export function setup(ai: AiClient | null = null) {
+export function setup(ai: AiClient | null = null, speech: SpeechClient | null = null) {
   const db: Db = createDb(process.env.DATABASE_URL!);
   const ownerDb: Db = createDb(process.env.MIGRATION_DATABASE_URL!);
-  const app: Express = createApp(db, ai);
+  // undefined keeps the platform key of the environment
+  const app: Express = createApp(db, ai, undefined, speech);
   return { db, ownerDb, app };
 }
 
@@ -86,4 +88,17 @@ export function fakeAi(reply: (q: AiQuestion<unknown>) => unknown, costUsd = 0.0
     },
   };
   return { ai, asked };
+}
+
+// Stands in for speech-to-text. `reply` returns what was heard, or throws.
+export function fakeSpeech(reply: () => { text: string; seconds: number | null }) {
+  const sent: Array<Parameters<SpeechClient['transcribe']>[0]> = [];
+  const speech: SpeechClient = {
+    model: 'scribe_v2',
+    async transcribe(q) {
+      sent.push(q);
+      return reply();
+    },
+  };
+  return { speech, sent };
 }

@@ -380,6 +380,15 @@ timeline
 - **Why:** A payment, a cancellation, a return, or an old debt can move money between several invoices. Stored values would have to be rewritten each time, and could stop matching the supplier's balance.
 - **Trade-off:** Lists read all invoices of the suppliers and filter after the calculation. Store the values only if this becomes slow.
 
+### J-42 · A spoken list ends on the review screen
+*2026-12-31 · adds C-121*
+
+- **Context:** A pharmacist on a phone, standing at the shelves, finds it easier to say what ran out than to type it.
+- **Decision:** Record a short message, write it down with a speech service, split it into rows with the LLM, and use the same matching and review screen as the other inputs.
+- **Alternatives:** A voice agent that talks with the pharmacy and places the order: a wrong medicine or number would go through without being seen. The speech of the phone's own browser: it is not on every phone, and cannot be given the names of the products.
+- **Why:** Names and numbers can be heard wrong. A person who sees the rows catches that.
+- **Trade-off:** A second outside company, and a second key.
+
 ## How to add an entry
 
 When an important decision is made:

@@ -1135,7 +1135,7 @@ erDiagram
 ```
 
 - **product_aliases** — Remembers that "بنادول اكسترا" from this pharmacy means a certain product, once a person confirmed it (C-97). One alias per owner and text.
-- **ai_requests** — One row per LLM request, for the monthly cost limit (C-95). It never stores file contents or the rows sent.
+- **ai_requests** — One row per request to an AI service, for the monthly cost limit (C-95). It never stores file contents or the rows sent. A speech-to-text request (C-121) has the model `scribe_v2` and no tokens.
 - **settings** has two more columns: `ai_enabled` (off by default) and `ai_monthly_limit_usd` (5 at the start, from 1 to 100).
 
 ## What comes after this

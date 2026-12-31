@@ -4,10 +4,11 @@ import { sql } from 'kysely';
 import type * as z4 from 'zod/v4';
 import type { AiUnavailable } from '@cosmo/shared';
 import { withTenant, type Db } from './db';
+import { SpeechError, speechCostUsd, type SpeechClient, type SpeechFile } from './speech';
 
 // The only place that talks to the LLM (C-95): AI suggests, code checks, a person confirms.
-// Callers never talk to AiClient directly. They use askAi, which checks the owner's switch
-// and the monthly limit first, and writes one usage row for every request.
+// Callers never talk to AiClient or SpeechClient directly. They use askAi or transcribe, which check
+// the monthly limit first, and write one usage row for every request.
 
 export interface AiFile {
   mediaType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
@@ -21,6 +22,8 @@ export interface AiQuestion<T> {
   file?: AiFile;
   schema: z4.ZodType<T>;
   effort: 'low' | 'medium';
+  // Shorter than the normal wait, when something else must still happen afterwards
+  timeoutMs?: number;
 }
 
 export interface AiUsage {
@@ -83,7 +86,7 @@ export function createAiClient(apiKey: string, model: string): AiClient {
           // If a safety filter stops a harmless medicine list, another model answers. Haiku has no such fallback.
           ...(!model.includes('haiku') && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
         },
-        { signal: AbortSignal.timeout(TIMEOUT_MS) },
+        { signal: AbortSignal.timeout(q.timeoutMs ?? TIMEOUT_MS) },
       );
 
       // With a fallback, each attempt is billed at the price of the model that ran it
@@ -134,7 +137,7 @@ export interface AiCaller {
 // C-95: for one wholesaler. The same for everyone, and nobody has to set it.
 export const AI_MONTHLY_LIMIT_USD = 5;
 
-export async function aiState(db: Db, ai: AiClient | null, wholesalerId: string) {
+export async function aiState(db: Db, ai: { model: string } | null, wholesalerId: string) {
   const s = await withTenant(db, wholesalerId, async (trx) => {
     const used = await trx
       .selectFrom('ai_requests')
@@ -153,9 +156,18 @@ export const monthStart = sql<Date>`(
   from wholesalers w where w.id = nullif(current_setting('app.wholesaler_id', true), '')::uuid
 )`;
 
-// Never call this inside a transaction: the LLM can take a minute, and a transaction would hold its locks.
-// It never throws for an AI problem. The caller goes on without the LLM and tells the person why.
-export async function askAi<T>(db: Db, ai: AiClient | null, caller: AiCaller, feature: 'shortage_list' | 'supplier_invoice', q: AiQuestion<T>): Promise<AiOutcome<T>> {
+type AiFeature = 'shortage_list' | 'supplier_invoice';
+
+// Every paid request goes through here: check the limit, keep the reserve aside, run, log, give the reserve back.
+// `reserve` is the most the request may cost. `run` answers with what it did cost.
+async function metered<T>(
+  db: Db,
+  service: { model: string } | null,
+  caller: AiCaller,
+  feature: AiFeature,
+  reserve: number,
+  run: () => Promise<{ usage: AiUsage; output: T | null }>,
+): Promise<AiOutcome<T>> {
   const log = (result: 'ok' | 'failed' | 'over_limit', u: AiUsage) =>
     withTenant(db, caller.wholesalerId, (trx) =>
       trx
@@ -173,34 +185,56 @@ export async function askAi<T>(db: Db, ai: AiClient | null, caller: AiCaller, fe
         .execute(),
     );
 
-  const reserve = ai ? worstCase(ai.model, q) : 0;
   const start = await oneAtATime(caller.wholesalerId, async () => {
     // Read before the database, so a request that ends in between is counted and never missed
     const kept = running.get(caller.wholesalerId) ?? 0;
-    const state = await aiState(db, ai, caller.wholesalerId);
+    const state = await aiState(db, service, caller.wholesalerId);
     if (!state.reason && state.usedUsd + kept + reserve > state.limitUsd) return 'over_limit';
     if (!state.reason) running.set(caller.wholesalerId, (running.get(caller.wholesalerId) ?? 0) + reserve);
     return state.reason;
   });
-  if (start === 'over_limit') await log('over_limit', { model: ai?.model ?? '', inputTokens: 0, outputTokens: 0, costUsd: 0 });
-  if (start || !ai) return { ok: false, reason: start ?? 'not_configured' };
+  if (start === 'over_limit') await log('over_limit', { model: service?.model ?? '', inputTokens: 0, outputTokens: 0, costUsd: 0 });
+  if (start || !service) return { ok: false, reason: start ?? 'not_configured' };
 
   try {
-    let answer: AiAnswer<T>;
+    let answer: { usage: AiUsage; output: T | null };
     try {
-      answer = await ai.ask(q);
+      answer = await run();
     } catch (e) {
       // Refused by the service: nothing was billed. No answer in time: it may be billed, so count the most.
-      const refused = e instanceof Anthropic.APIError && typeof e.status === 'number';
-      console.error('AI request failed:', refused ? `status ${(e as InstanceType<typeof Anthropic.APIError>).status}` : (e as Error).name);
-      await log('failed', { model: ai.model, inputTokens: 0, outputTokens: 0, costUsd: refused ? 0 : reserve });
+      const status = e instanceof Anthropic.APIError || e instanceof SpeechError ? e.status : undefined;
+      const refused = typeof status === 'number';
+      console.error('AI request failed:', refused ? `status ${status}` : (e as Error).name);
+      await log('failed', { model: service.model, inputTokens: 0, outputTokens: 0, costUsd: refused ? 0 : reserve });
       return { ok: false, reason: 'failed' };
     }
-    await log(answer.output === null ? 'failed' : 'ok', answer);
+    await log(answer.output === null ? 'failed' : 'ok', answer.usage);
     return answer.output === null ? { ok: false, reason: 'failed' } : { ok: true, output: answer.output };
   } finally {
     const left = (running.get(caller.wholesalerId) ?? 0) - reserve;
     if (left > 1e-9) running.set(caller.wholesalerId, left);
     else running.delete(caller.wholesalerId);
   }
+}
+
+// Never call these inside a transaction: the service can take a minute, and a transaction would hold its locks.
+// They never throw for an AI problem. The caller goes on without it and tells the person why.
+export async function askAi<T>(db: Db, ai: AiClient | null, caller: AiCaller, feature: AiFeature, q: AiQuestion<T>): Promise<AiOutcome<T>> {
+  return metered(db, ai, caller, feature, ai ? worstCase(ai.model, q) : 0, async () => {
+    const { output, ...usage } = await ai!.ask(q);
+    return { usage, output };
+  });
+}
+
+// The longest a recording of this size can be: browsers record speech at 6,000 bits a second or more
+const longestSeconds = (file: SpeechFile) => Math.max(20, (Buffer.byteLength(file.data, 'base64') * 8) / 6000);
+
+// Speech to text (C-121)
+export async function transcribe(db: Db, speech: SpeechClient | null, caller: AiCaller, feature: AiFeature, q: { file: SpeechFile; keyterms: string[] }): Promise<AiOutcome<string>> {
+  const reserve = speechCostUsd(longestSeconds(q.file), q.keyterms.length);
+  return metered(db, speech, caller, feature, reserve, async () => {
+    const { text, seconds } = await speech!.transcribe(q);
+    const costUsd = seconds === null ? reserve : speechCostUsd(seconds, q.keyterms.length);
+    return { usage: { model: speech!.model, inputTokens: 0, outputTokens: 0, costUsd }, output: text };
+  });
 }
