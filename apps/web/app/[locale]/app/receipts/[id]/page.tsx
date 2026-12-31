@@ -2,14 +2,17 @@
 
 import { use, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { fromPiasters, toPiasters, type ReadingField } from '@cosmo/shared';
+import { PAYMENT_METHODS, fromPiasters, toPiasters, type ReadingField } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
-import { ProductPicker } from '@/components/product-picker';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money, SelectField } from '@/components/ui';
+import { PayBadge } from '@/components/pay-badge';
+import { InvoicePayments, type InvoiceWithPayments } from '@/components/invoice-payments';
+import { QuickProduct } from '@/components/quick-product';
+import { ProductPicker, type PickedProduct } from '@/components/product-picker';
 import { LineProduct, MarkedField, ReadInvoiceCard, TotalsNote } from '@/components/invoice-reading';
 import { addReading, isMoney, isQuantity, lineState, loadReadingForm, marksOf, namesToRemember, newKey, saveReadingForm, type EditLine, type ReadingInfo } from '@/lib/invoice-reading';
 
@@ -23,14 +26,13 @@ interface Line {
   costPrice: string;
   lineTotal?: string;
 }
-interface Receipt {
-  id: string;
+interface Receipt extends InvoiceWithPayments {
   receiptNumber: string | null;
-  status: 'draft' | 'confirmed';
+  isOldDebt: boolean;
+  cancelReason: string | null;
   supplierName: string;
   supplierInvoiceNumber: string | null;
   supplierInvoiceDate: string | null;
-  totalAmount: string;
   createdBy: string | null;
   confirmedAt: string | null;
   lines: Line[];
@@ -50,14 +52,17 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const t = useTranslations('receipts');
   const tr = useTranslations('invoiceReading');
   const tApp = useTranslations('app');
+  const tM = useTranslations('methods');
   const name = useName();
   const fmt = useDateFormat();
   const { me } = useMe();
   const canEdit = may(me, 'suppliers.manage');
-  const { data, error, setData } = useLoad(() => get<Receipt>(`/receipts/${id}`), [id]);
+  const { data, error, setData, reload } = useLoad(() => get<Receipt>(`/receipts/${id}`), [id]);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const [lines, setLines] = useState<EditLine[]>([]);
+  const [paidNow, setPaidNow] = useState<{ choice: 'none' | 'all' | 'part'; amount: string; method: string }>({ choice: 'none', amount: '', method: 'cash' });
   const [reading, setReading] = useState<ReadingInfo | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -68,6 +73,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     setReading(null);
     setInvoiceNumber(r.supplierInvoiceNumber ?? '');
     setInvoiceDate(r.supplierInvoiceDate ?? '');
+    setDueDate(r.dueDate ?? '');
     setLines(
       r.lines.map((l) => ({
         key: newKey(),
@@ -93,18 +99,20 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     }
     setInvoiceNumber(kept.invoiceNumber);
     setInvoiceDate(kept.invoiceDate);
+    setDueDate(kept.dueDate ?? '');
     setLines(kept.lines);
     setReading(kept.reading);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
   useEffect(() => {
-    if (reading) saveReadingForm(me.userId, id, { invoiceNumber, invoiceDate, lines, reading });
-  }, [reading, invoiceNumber, invoiceDate, lines, me.userId, id]);
+    if (reading) saveReadingForm(me.userId, id, { invoiceNumber, invoiceDate, dueDate, lines, reading });
+  }, [reading, invoiceNumber, invoiceDate, dueDate, lines, me.userId, id]);
 
   const body = () => ({
     supplierInvoiceNumber: invoiceNumber || null,
     supplierInvoiceDate: invoiceDate || null,
+    dueDate: dueDate || null,
     lines: lines.map((l) => ({
       productId: l.productId,
       batchNumber: l.trackBatches ? l.batchNumber || null : null,
@@ -131,6 +139,16 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   const editable = canEdit && data.status === 'draft';
+  const total = lines.reduce((s, l) => s + lineTotal(l), 0);
+  const tooMuch = paidNow.choice === 'part' && isMoney(paidNow.amount) && toPiasters(paidNow.amount.trim()) > total;
+  const partMissing = paidNow.choice === 'part' && (!isMoney(paidNow.amount) || toPiasters(paidNow.amount.trim()) === 0 || tooMuch);
+  // Sent with the confirmation, so the payment and the invoice are saved together
+  const paid =
+    paidNow.choice === 'none' || (paidNow.choice === 'all' && total === 0)
+      ? undefined
+      : { amount: paidNow.choice === 'all' ? fromPiasters(total) : paidNow.amount.trim(), method: paidNow.method };
+  const addLine = (p: PickedProduct) =>
+    setLines((now) => [...now, { key: newKey(), productId: p.id, product: p, trackBatches: p.trackBatches ?? true, batchNumber: '', expiryDate: '', quantity: '', costPrice: p.costPrice ?? '' }]);
   // Editing a value also clears what was unclear about it
   const setLine = (i: number, patchLine: Partial<EditLine>) =>
     setLines(
@@ -157,10 +175,12 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="space-y-4">
-      <PageTitle action={<Badge tone={data.status === 'draft' ? 'gray' : 'green'}>{t(data.status)}</Badge>}>
-        {data.receiptNumber ?? t('new')} · {data.supplierName}
+      <PageTitle action={<PayBadge {...data} />}>
+        {data.isOldDebt ? t('oldDebt') : (data.receiptNumber ?? t('new'))} · {data.supplierName}
       </PageTitle>
       <ErrorBox error={actionError} />
+      {data.cancelReason && <p className="rounded-2xl bg-[var(--soft-red)] p-3 text-sm">{t('cancelReason', { reason: data.cancelReason })}</p>}
+      {data.status === 'confirmed' && <InvoicePayments invoice={data} reload={reload} />}
       {saved && data.status === 'draft' && <p className="text-sm text-green-700">{t('saved')}</p>}
 
       {editable && (
@@ -219,6 +239,8 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       )}
 
       {/* While an invoice is being read, nothing is typed that the reading would replace */}
+      {/* An old debt is an amount without products (C-119) */}
+      {!data.isOldDebt && (
       <fieldset disabled={waiting} className="min-w-0 space-y-4 disabled:opacity-60">
         <Card className="grid gap-3 md:grid-cols-2">
           <MarkedField
@@ -243,6 +265,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               clearMarks('invoiceDate');
             }}
           />
+          <Field label={t('dueDate')} type="date" disabled={!editable} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           {editable && reading && (
             <MarkedField
               label={tr('totalOnInvoice')}
@@ -262,17 +285,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
         <Card className="space-y-3">
           <h2 className="font-bold">{t('lines')}</h2>
-          {editable && (
-            <ProductPicker
-              placeholder={t('search')}
-              onPick={(p) =>
-                setLines([
-                  ...lines,
-                  { key: newKey(), productId: p.id, product: p, trackBatches: p.trackBatches ?? true, batchNumber: '', expiryDate: '', quantity: '', costPrice: p.costPrice ?? '' },
-                ])
-              }
-            />
-          )}
+          {editable && <ProductPicker placeholder={t('search')} onPick={addLine} />}
           <div className="space-y-3">
             {lines.map((l, i) => (
               <div key={l.key} id={`line-${l.key}`} tabIndex={-1} className="space-y-2 rounded-lg border border-[var(--line)] p-3">
@@ -328,16 +341,43 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               </div>
             ))}
           </div>
+          {editable && may(me, 'products.manage') && <QuickProduct onAdded={addLine} />}
           <div className="flex justify-between border-t border-[var(--line)] pt-2 text-lg font-bold">
             <span>{t('total')}</span>
-            <span dir="ltr">{editable ? fromPiasters(lines.reduce((s, l) => s + lineTotal(l), 0)) : data.totalAmount}</span>
+            <span dir="ltr">{editable ? fromPiasters(total) : data.totalAmount}</span>
           </div>
           {editable && reading && <TotalsNote reading={reading} lines={lines} />}
         </Card>
       </fieldset>
+      )}
 
       {editable ? (
         <Card className="space-y-3">
+          <fieldset className="space-y-2">
+            <legend className="font-bold">{t('paidNow')}</legend>
+            <div className="flex flex-wrap gap-x-4">
+              {(['none', 'all', 'part'] as const).map((c) => (
+                <label key={c} className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="paidNow" className="h-5 w-5" checked={paidNow.choice === c} onChange={() => setPaidNow({ ...paidNow, choice: c })} />
+                  {t(c === 'none' ? 'paidNone' : c === 'all' ? 'paidAll' : 'paidPart')}
+                </label>
+              ))}
+            </div>
+            {paidNow.choice !== 'none' && (
+              <div className="grid gap-3 md:grid-cols-2">
+                {paidNow.choice === 'part' && (
+                  <Field label={t('paidAmount')} required dir="ltr" inputMode="decimal" value={paidNow.amount} onChange={(e) => setPaidNow({ ...paidNow, amount: e.target.value })} error={tooMuch ? t('paidTooMuch') : undefined} />
+                )}
+                <SelectField label={t('method')} value={paidNow.method} onChange={(e) => setPaidNow({ ...paidNow, method: e.target.value })}>
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {tM(m)}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+            )}
+          </fieldset>
           {reading && <p className="font-semibold">{tr('confirmHelp')}</p>}
           <p className="muted text-sm">{t('confirmHelp')}</p>
           {blocked && (
@@ -352,13 +392,13 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy || waiting || blocked || lines.length === 0}
+              disabled={busy || waiting || blocked || lines.length === 0 || partMissing}
               aria-describedby={blocked ? 'confirm-blocked' : undefined}
               onClick={() =>
                 run(async () => {
                   await patch<Receipt>(`/receipts/${id}`, body());
                   const names = namesToRemember(lines);
-                  const done = await post<Receipt>(`/receipts/${id}/confirm`, names.length ? { names } : undefined);
+                  const done = await post<Receipt>(`/receipts/${id}/confirm`, { ...(names.length && { names }), paid });
                   saveReadingForm(me.userId, id, null);
                   setReading(null);
                   return done;
@@ -372,7 +412,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       ) : (
         data.confirmedAt && (
           <p className="muted text-sm">
-            {t('confirmed')} · {fmt(data.confirmedAt, true)} · {data.createdBy}
+            {t('savedOn', { date: fmt(data.confirmedAt, true) })} · {data.createdBy}
           </p>
         )
       )}

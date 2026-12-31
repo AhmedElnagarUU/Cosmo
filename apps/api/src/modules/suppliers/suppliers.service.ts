@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { comparableName, fromPiasters, toPiasters } from '@cosmo/shared';
+import { comparableInvoiceNumber, comparableName, fromPiasters, toPiasters, type PAYMENT_METHODS } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
@@ -7,7 +7,8 @@ import { notify, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import { sameMoney } from '../catalog/products.service';
 import { rememberNames } from '../matching/matching.service';
-import { batchByNumber, receiveIntoBatch, removeForSupplierReturn } from '../stock/stock.service';
+import { batchByNumber, receiveIntoBatch, removeForSupplierReturn, todayIn } from '../stock/stock.service';
+import { moneyFields, supplierInvoices, supplierPayments } from './supplier-invoices.service';
 import type { SupplierReturnReason } from '../../core/schema';
 
 // A supplier's balance is calculated, never typed (idea 9 of the database design):
@@ -63,9 +64,16 @@ async function activeSupplier(trx: Trx, id: string) {
   return s;
 }
 
+// Payments, old debts, and confirmations of one supplier wait for each other
+async function lockSupplier(trx: Trx, id: string) {
+  const s = await trx.selectFrom('suppliers').select(['id', 'name']).where('id', '=', id).forUpdate().executeTakeFirst();
+  if (!s) throw errors.notFound();
+  return s;
+}
+
 // ---------- Receipts (C-04, C-43, STK-01, STK-02) ----------
 
-export async function loadReceipt(trx: Trx, id: string) {
+export async function loadReceipt(trx: Trx, wholesalerId: string, id: string) {
   const r = await trx
     .selectFrom('receipts as r')
     .innerJoin('suppliers as s', 's.id', 'r.supplier_id')
@@ -82,6 +90,7 @@ export async function loadReceipt(trx: Trx, id: string) {
     .where('l.receipt_id', '=', id)
     .orderBy('l.line_order')
     .execute();
+  const money = (await supplierInvoices(trx, wholesalerId, [r.supplier_id])).get(id);
   return {
     id: r.id,
     receiptNumber: r.receipt_number,
@@ -91,6 +100,12 @@ export async function loadReceipt(trx: Trx, id: string) {
     supplierInvoiceNumber: r.supplier_invoice_number,
     supplierInvoiceDate: r.supplier_invoice_date,
     totalAmount: r.total_amount,
+    dueDate: r.due_date,
+    isOldDebt: r.is_old_debt,
+    cancelReason: r.cancel_reason,
+    ...moneyFields(money),
+    linkedPaid: money?.linkedPaid ?? null,
+    payments: await supplierPayments(trx, { receiptId: id }),
     createdBy: r.created_by_name,
     createdAt: r.created_at,
     confirmedAt: r.confirmed_at,
@@ -148,10 +163,16 @@ export async function updateReceipt(
     supplierId?: string;
     supplierInvoiceNumber?: string | null;
     supplierInvoiceDate?: string | null;
+    dueDate?: string | null;
     lines?: Array<{ productId: string; batchNumber: string | null; expiryDate: string | null; quantity: number; costPrice: string }>;
   },
 ) {
-  await draft(trx, id);
+  const before = await draft(trx, id);
+  const invoiceDate = input.supplierInvoiceDate !== undefined ? input.supplierInvoiceDate : before.supplier_invoice_date;
+  const dueDate = input.dueDate !== undefined ? input.dueDate : before.due_date;
+  if (invoiceDate && dueDate && dueDate < invoiceDate) {
+    throw errors.rule({ en: 'The last day to pay is before the date of the invoice', ar: 'آخر موعد للدفع قبل تاريخ الفاتورة' }, { field: 'dueDate' });
+  }
   if (input.supplierId) await activeSupplier(trx, input.supplierId);
   let total: string | undefined;
   if (input.lines) {
@@ -184,6 +205,7 @@ export async function updateReceipt(
       ...(input.supplierId && { supplier_id: input.supplierId }),
       ...(input.supplierInvoiceNumber !== undefined && { supplier_invoice_number: input.supplierInvoiceNumber }),
       ...(input.supplierInvoiceDate !== undefined && { supplier_invoice_date: input.supplierInvoiceDate }),
+      ...(input.dueDate !== undefined && { due_date: input.dueDate }),
       ...(total !== undefined && { total_amount: total }),
     })
     .where('id', '=', id)
@@ -200,11 +222,70 @@ function onlyClearNames(names: Array<{ text: string; productId: string }>) {
   return names.filter((n) => products.get(comparableName(n.text))!.size === 1);
 }
 
+// The same invoice of the same supplier is refused the second time (C-118). An empty number says nothing.
+async function refuseSameNumber(trx: Trx, supplierId: string, number: string | null) {
+  const wanted = comparableInvoiceNumber(number ?? '');
+  if (!wanted) return;
+  const rows = await trx.selectFrom('receipts').select('supplier_invoice_number').where('supplier_id', '=', supplierId).where('status', '=', 'confirmed').where('supplier_invoice_number', 'is not', null).execute();
+  if (rows.some((x) => comparableInvoiceNumber(x.supplier_invoice_number!) === wanted)) {
+    throw errors.rule(
+      { en: 'This supplier invoice number is already saved for this supplier', ar: 'رقم فاتورة المورد هذا مسجل من قبل لنفس المورد' },
+      { field: 'supplierInvoiceNumber' },
+    );
+  }
+}
+
+type NewSupplierPayment = {
+  supplierId: string;
+  receiptId: string | null;
+  amount: string;
+  method: (typeof PAYMENT_METHODS)[number];
+  paidOn: string;
+  reference: string | null;
+};
+
+async function insertPayment(trx: Trx, actor: Actor, p: NewSupplierPayment, invoiceNumber: string | null, idempotencyKey: string | null = null) {
+  const created = await trx
+    .insertInto('supplier_payments')
+    .values({
+      wholesaler_id: actor.wholesalerId,
+      supplier_id: p.supplierId,
+      receipt_id: p.receiptId,
+      amount: p.amount,
+      method: p.method,
+      paid_on: p.paidOn,
+      reference: p.reference,
+      recorded_by: actor.userId,
+      idempotency_key: idempotencyKey,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await logActivity(trx, actor, {
+    action: 'supplier_payment_recorded',
+    entityType: 'supplier',
+    entityId: p.supplierId,
+    details: { amount: p.amount, method: p.method, ...(p.receiptId && { receiptId: p.receiptId, number: invoiceNumber }) },
+  });
+  return created.id;
+}
+
 // Confirms the receipt: stock goes up, cost prices update (C-75), and the supplier balance goes up. All together.
 // names are the supplier's own names for products, from an invoice that was read (C-97).
-export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: Array<{ text: string; productId: string }> = []) {
+// paid is what was handed over with the goods (A-40).
+export async function confirmReceipt(
+  trx: Trx,
+  actor: Actor,
+  id: string,
+  names: Array<{ text: string; productId: string }> = [],
+  paid?: { amount: string; method: NewSupplierPayment['method']; reference: string | null },
+) {
   const r = await draft(trx, id);
+  await lockSupplier(trx, r.supplier_id);
   await activeSupplier(trx, r.supplier_id);
+  await refuseSameNumber(trx, r.supplier_id, r.supplier_invoice_number);
+  if (paid && toPiasters(paid.amount) > toPiasters(r.total_amount)) {
+    throw errors.rule({ en: `The amount paid is more than the total ${r.total_amount}`, ar: `المبلغ المدفوع أكبر من الإجمالي ${r.total_amount}` }, { field: 'paid.amount' });
+  }
   const lines = await trx
     .selectFrom('receipt_lines as l')
     .innerJoin('products as p', 'p.id', 'l.product_id')
@@ -257,7 +338,94 @@ export async function confirmReceipt(trx: Trx, actor: Actor, id: string, names: 
     action: 'receipt_confirmed',
     entityType: 'receipt',
     entityId: id,
-    details: { number, supplierId: r.supplier_id, lines: lines.length },
+    details: { number, supplierId: r.supplier_id, lines: lines.length, invoiceNumber: r.supplier_invoice_number, total: r.total_amount, paid: paid?.amount ?? '0.00' },
+  });
+  if (paid) {
+    const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', actor.wholesalerId).executeTakeFirstOrThrow();
+    await insertPayment(trx, actor, { ...paid, supplierId: r.supplier_id, receiptId: id, paidOn: todayIn(w.time_zone) }, number);
+  }
+}
+
+// ---------- Supplier payments (ACC-09) ----------
+
+export async function recordSupplierPayment(trx: Trx, actor: Actor, input: NewSupplierPayment, idempotencyKey: string | null) {
+  // Locked first, so two payments at the same moment cannot pass what is left
+  await lockSupplier(trx, input.supplierId);
+  // The same tap again, after a lost answer
+  if (idempotencyKey) {
+    const existing = await trx.selectFrom('supplier_payments').select(['id', 'supplier_id']).where('idempotency_key', '=', idempotencyKey).executeTakeFirst();
+    if (existing) {
+      if (existing.supplier_id !== input.supplierId) throw new AppError(409, 'STATUS_CHANGED', { en: 'Open the page again and try once more', ar: 'افتح الصفحة مرة أخرى وحاول' });
+      return existing.id;
+    }
+  }
+  let number: string | null = null;
+  if (input.receiptId) {
+    const r = await trx.selectFrom('receipts').select(['supplier_id', 'status', 'receipt_number']).where('id', '=', input.receiptId).executeTakeFirst();
+    if (!r) throw errors.notFound();
+    if (r.supplier_id !== input.supplierId || r.status !== 'confirmed') {
+      throw errors.rule({ en: 'This invoice cannot be paid for this supplier', ar: 'لا يمكن الدفع على هذه الفاتورة لهذا المورد' }, { field: 'receiptId' });
+    }
+    number = r.receipt_number;
+    const left = (await supplierInvoices(trx, actor.wholesalerId, [input.supplierId])).get(input.receiptId)!.left;
+    if (toPiasters(input.amount) > toPiasters(left)) {
+      throw errors.rule({ en: `The amount is more than the ${left} left`, ar: `المبلغ أكبر من المتبقي ${left}` }, { left });
+    }
+  }
+  return insertPayment(trx, actor, input, number, idempotencyKey);
+}
+
+// ---------- Old debts to suppliers (C-119) ----------
+
+export async function supplierOldDebtOf(trx: Trx, supplierId: string) {
+  return trx.selectFrom('receipts').selectAll().where('supplier_id', '=', supplierId).where('is_old_debt', '=', true).where('status', '=', 'confirmed').executeTakeFirst();
+}
+
+// A confirmed invoice without products. It never touches stock or cost prices.
+export async function addSupplierOldDebt(trx: Trx, actor: Actor, supplierId: string, input: { amount: string; dueDate: string | null }) {
+  // Locked, so two taps at the same moment wait for each other
+  const s = await lockSupplier(trx, supplierId);
+  const existing = await supplierOldDebtOf(trx, supplierId);
+  if (existing) {
+    // The same tap again, after a lost answer
+    if (toPiasters(existing.total_amount) === toPiasters(input.amount) && existing.due_date === input.dueDate) return;
+    throw new AppError(409, 'STATUS_CHANGED', { en: 'This supplier already has an old debt. Cancel it first', ar: 'هذا المورد له دين قديم مسجل. ألغه أولاً' });
+  }
+  const number = await nextNumber(trx, actor.wholesalerId, 'supplier_old_debt', 'OLDS');
+  const r = await trx
+    .insertInto('receipts')
+    .values({
+      wholesaler_id: actor.wholesalerId,
+      supplier_id: supplierId,
+      receipt_number: number,
+      total_amount: input.amount,
+      due_date: input.dueDate,
+      is_old_debt: true,
+      status: 'confirmed',
+      created_by: actor.userId,
+      confirmed_by: actor.userId,
+      confirmed_at: new Date(),
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await logActivity(trx, actor, { action: 'supplier_old_debt_added', entityType: 'supplier', entityId: supplierId, details: { amount: input.amount, number, receiptId: r.id, supplier: s.name } });
+}
+
+// A mistake is cancelled with a reason and written again, never changed (C-10)
+export async function cancelSupplierOldDebt(trx: Trx, actor: Actor, supplierId: string, reason: string) {
+  const s = await lockSupplier(trx, supplierId);
+  const d = await supplierOldDebtOf(trx, supplierId);
+  if (!d) throw new AppError(409, 'STATUS_CHANGED', { en: 'This supplier has no old debt', ar: 'لا يوجد دين قديم لهذا المورد' });
+  const payment = await trx.selectFrom('supplier_payments').select('id').where('receipt_id', '=', d.id).where('cancelled_at', 'is', null).executeTakeFirst();
+  if (payment) throw errors.rule({ en: 'A payment was made for this debt. Cancel its payments first', ar: 'تم دفع جزء من هذا الدين. ألغ مدفوعاته أولاً' });
+  await trx.updateTable('receipts').set({ status: 'cancelled', cancelled_at: new Date(), cancelled_by: actor.userId, cancel_reason: reason }).where('id', '=', d.id).execute();
+  await logActivity(trx, actor, {
+    action: 'supplier_old_debt_cancelled',
+    entityType: 'supplier',
+    entityId: supplierId,
+    reason,
+    details: { amount: d.total_amount, number: d.receipt_number, receiptId: d.id, supplier: s.name },
+    important: true,
   });
 }
 

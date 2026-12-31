@@ -8,6 +8,7 @@ export const TODO = {
   failedDeliveries: { href: '/app/goods-back', icon: 'alert', problem: true },
   expiredReturns: { href: '/app/returns?tab=collectSoon', icon: 'undo', problem: true },
   overdueInvoices: { href: '/app/invoices?tab=overdue', icon: 'alert', problem: true },
+  lateSupplierInvoices: { href: '/app/receipts?pay=late', icon: 'alert', problem: true },
   acceptOrders: { href: '/app/orders?tab=placed', icon: 'list' },
   newPasswords: { href: '/app/resets', icon: 'key' },
   prepareOrders: { href: '/app/orders?tab=prepare', icon: 'box' },

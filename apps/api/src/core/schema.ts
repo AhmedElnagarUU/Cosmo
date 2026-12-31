@@ -331,11 +331,16 @@ export interface ReceiptsTable {
   supplier_invoice_number: string | null;
   supplier_invoice_date: string | null;
   total_amount: Generated<string>;
-  status: Generated<'draft' | 'confirmed'>;
+  status: Generated<'draft' | 'confirmed' | 'cancelled'>;
   created_by: string | null;
   created_at: Generated<Date>;
   confirmed_by: string | null;
   confirmed_at: Timestamp | null;
+  due_date: string | null;
+  is_old_debt: Generated<boolean>;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
 }
 export interface ReceiptLinesTable {
   id: Uuid;
@@ -390,6 +395,9 @@ export interface SupplierPaymentsTable {
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   cancel_reason: string | null;
+  // null: a payment without an invoice, counted on the oldest invoices first (C-117)
+  receipt_id: string | null;
+  idempotency_key: string | null;
 }
 
 export type OrderStatusDb =

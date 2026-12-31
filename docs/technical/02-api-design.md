@@ -211,15 +211,18 @@ Built in phase 3.
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | GET, POST | /suppliers | O, K, A (A reads only) | Lists or creates suppliers | |
-| GET, PATCH | /suppliers/{id} | O, K | Reads or edits a supplier, with their balance | ACC-10 |
+| GET, PATCH | /suppliers/{id} | O, K | Reads or edits a supplier, with their balance, invoices (paid, left, state), and old debt | ACC-10 |
+| POST | /suppliers/{id}/old-debt | Money | Body: `{amount, dueDate?}`. Writes the old debt (C-119). The same request again changes nothing | ACC-15 |
+| POST | /suppliers/{id}/old-debt/cancel | Money | Body: `{reason}`. Cancels it when no payment was made for it | ACC-15 |
 | POST | /receipts | Suppliers | Starts a receipt as a draft | STK-01 |
-| PATCH | /receipts/{id} | Suppliers | Edits a draft: lines, batches, expiry dates, supplier invoice number and total (C-43) | STK-01, STK-02 |
+| PATCH | /receipts/{id} | Suppliers | Edits a draft: lines, batches, expiry dates, supplier invoice number and date, `dueDate` (C-43, C-118). The total is calculated | STK-01, STK-02 |
 | POST | /receipts/{id}/read-invoice | Suppliers | Body: `{mediaType, data}`, a JPEG, PNG, WebP, or PDF as base64, up to 6 MB. Only for a draft. Reads it with the LLM, checks every value, and matches the products. Returns the header, the lines with their match and problems, and the totals check. **Saves nothing** except the AI usage row (C-94, C-96). When AI cannot be used: 409 `RULE_BROKEN` with `details.reason`: `off`, `not_configured`, `over_limit`, `failed`, `unreadable`, or `too_many_lines` | STK-20 |
-| POST | /receipts/{id}/confirm | Suppliers | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `{names: [{text, productId}]}`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97) | STK-01, STK-20 |
-| GET | /receipts | Suppliers, Money | Lists receipts | |
+| POST | /receipts/{id}/confirm | Suppliers | Confirms it. Adds stock, updates cost prices, and increases the supplier balance in one transaction (C-75). Optional body: `names: [{text, productId}]`, the supplier's own names for products of this receipt, remembered in the same transaction (C-97), and `paid: {amount, method, reference?}`, saved as a payment for this invoice (A-40). A repeated invoice number is refused (C-118) | STK-01, STK-20 |
+| GET | /receipts | Suppliers, Money | Lists supplier invoices with paid, left, and state. Filters: `supplierId`, `status`, `pay` (`unpaid`, `partly_paid`, `paid`, `late`, `open`) (C-117) | ACC-10 |
+| GET | /receipts/{id} | Suppliers, Money | One invoice with its lines and payments | ACC-10 |
 | POST | /supplier-returns | Suppliers | Records a supplier return with its lines and reason. It is confirmed at once and the owner gets an alert (C-65) | STK-19 |
 | GET | /supplier-returns | Suppliers, Money | Lists supplier returns | |
-| POST | /supplier-payments | Money | Records a payment to a supplier | ACC-09 |
+| POST | /supplier-payments | Money | Records a payment to a supplier. Optional `receiptId`: for one invoice, at most what is left on it. Takes `Idempotency-Key` (C-117) | ACC-09 |
 | POST | /supplier-payments/{id}/cancel | Money | Cancels a wrong payment, with a reason | |
 
 ## 7. Ordering and acceptance
@@ -464,7 +467,7 @@ Live updates (WebSockets) can be added later without changing any request in thi
 | Employees and customers | 15 |
 | Catalog | 18 |
 | Stock | 6 |
-| Suppliers | 13 |
+| Suppliers | 16 |
 | Ordering and acceptance | 8 |
 | Preparation | 6 |
 | Delivery | 14 |

@@ -80,16 +80,27 @@ As an accountant, I want to write what a customer already owed before Cosmo, so 
 ### ACC-09 Record a payment to a supplier
 As an accountant, I want to record money we paid to a supplier, so that we know what we still owe.
 
-- I enter the supplier, amount, method, and date.
+- I enter the amount, method, and date, on one invoice or for the supplier as a whole (C-117).
+- On one invoice, I cannot pay more than what is left on it.
 - The supplier's balance decreases.
 - Partial payments are allowed.
+- Tapping twice records one payment.
 
 ### ACC-10 See supplier balances
 As an accountant, I want to see what we owe each supplier, so that I can plan payments.
 
 - I see each supplier's total purchases, total returns, total paid, and balance.
 - A supplier return reduces what we owe (C-42).
-- I can open the receipts, returns, and payments behind the balance.
+- I can open the invoices, returns, and payments behind the balance.
+- Each invoice shows paid, left, and its state (C-117). I can filter the invoices by state and supplier.
+- A late invoice is on my home page (C-118).
+
+### ACC-15 Write an old debt to a supplier
+As an accountant, I want to write what we already owed a supplier before Cosmo, so that the balance is right from the first day.
+
+- On the supplier's page I write the amount and, if there is one, the last day to pay (C-119).
+- I record payments on it like on any invoice.
+- If I made a mistake, I cancel it with a reason and write it again (C-119).
 
 ## Corrections
 

@@ -4,7 +4,9 @@ import {
   confirmReceiptSchema,
   createReceiptSchema,
   reasonSchema,
+  supplierOldDebtSchema,
   supplierPaymentSchema,
+  PAY_FILTERS,
   supplierReturnSchema,
   supplierSchema,
   updateReceiptSchema,
@@ -17,11 +19,16 @@ import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { aiFileBody, aiFileSchema, aiRateLimit, checkAiFile } from '../../core/ai-file';
 import { errors } from '../../core/errors';
-import { pageOf, param } from '../../core/http';
+import { idempotencyKeyOf, pageOf, param } from '../../core/http';
+import { moneyFields, supplierInvoices, supplierPayments } from './supplier-invoices.service';
 import {
   confirmReceipt,
   createReceipt,
   createSupplierReturn,
+  addSupplierOldDebt,
+  cancelSupplierOldDebt,
+  recordSupplierPayment,
+  supplierOldDebtOf,
   loadReceipt,
   loadSupplierReturn,
   supplierBalances,
@@ -82,8 +89,10 @@ export function supplierRoutes(): Router {
       const balance = (await supplierBalances(trx, [id])).get(id);
       const receipts = await trx
         .selectFrom('receipts')
-        .select(['id', 'receipt_number', 'status', 'supplier_invoice_number', 'total_amount', 'created_at', 'confirmed_at'])
+        .select(['id', 'receipt_number', 'status', 'supplier_invoice_number', 'total_amount', 'due_date', 'is_old_debt', 'created_at', 'confirmed_at'])
         .where('supplier_id', '=', id)
+        // A cancelled old debt is only history
+        .where('status', '<>', 'cancelled')
         .orderBy('created_at', 'desc')
         .limit(50)
         .execute();
@@ -94,14 +103,9 @@ export function supplierRoutes(): Router {
         .orderBy('created_at', 'desc')
         .limit(50)
         .execute();
-      const payments = await trx
-        .selectFrom('supplier_payments as p')
-        .leftJoin('employees as e', 'e.user_id', 'p.recorded_by')
-        .select(['p.id', 'p.amount', 'p.method', 'p.paid_on', 'p.reference', 'p.cancelled_at', 'p.cancel_reason', 'e.name'])
-        .where('p.supplier_id', '=', id)
-        .orderBy('p.paid_on', 'desc')
-        .limit(50)
-        .execute();
+      const payments = await supplierPayments(trx, { supplierId: id }, 50);
+      const money = await supplierInvoices(trx, ctx.wholesalerId, [id]);
+      const debt = await supplierOldDebtOf(trx, id);
       return {
         id: s.id,
         name: s.name,
@@ -110,9 +114,22 @@ export function supplierRoutes(): Router {
         address: s.address,
         isActive: s.is_active,
         ...balance,
-        receipts: receipts.map((x) => ({ id: x.id, number: x.receipt_number, status: x.status, supplierInvoiceNumber: x.supplier_invoice_number, total: x.total_amount, at: x.confirmed_at ?? x.created_at })),
+        receipts: receipts.map((x) => ({
+          id: x.id,
+          number: x.receipt_number,
+          status: x.status,
+          supplierInvoiceNumber: x.supplier_invoice_number,
+          total: x.total_amount,
+          dueDate: x.due_date,
+          isOldDebt: x.is_old_debt,
+          at: x.confirmed_at ?? x.created_at,
+          ...moneyFields(money.get(x.id)),
+        })),
+        oldDebt: debt
+          ? { receiptId: debt.id, amount: debt.total_amount, dueDate: debt.due_date, linkedPaid: money.get(debt.id)!.linkedPaid, ...moneyFields(money.get(debt.id)) }
+          : null,
         supplierReturns: returns.map((x) => ({ id: x.id, number: x.return_number, status: x.status, reason: x.reason, total: x.total_value, at: x.created_at })),
-        payments: payments.map((x) => ({ id: x.id, amount: x.amount, method: x.method, paidOn: x.paid_on, reference: x.reference, by: x.name, cancelledAt: x.cancelled_at, cancelReason: x.cancel_reason })),
+        payments,
       };
     });
     res.json(out);
@@ -142,35 +159,61 @@ export function supplierRoutes(): Router {
   });
 
   // ---------- Receipts ----------
+  // Paid and left are calculated (C-117), so the pay filter and the pages are applied after the calculation
   r.get('/receipts', readers, async (req, res) => {
     const ctx = auth(req);
     const { page, limit, offset } = pageOf(req);
-    const rows = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => {
+    const pay = PAY_FILTERS.find((x) => x === req.query.pay);
+    const supplierId = typeof req.query.supplierId === 'string' && /^[0-9a-f-]{36}$/i.test(req.query.supplierId) ? req.query.supplierId : null;
+    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       let q = trx
         .selectFrom('receipts as r')
         .innerJoin('suppliers as s', 's.id', 'r.supplier_id')
-        .select(['r.id', 'r.receipt_number', 'r.status', 'r.supplier_invoice_number', 'r.total_amount', 'r.created_at', 'r.confirmed_at', 's.name']);
+        .select(['r.id', 'r.receipt_number', 'r.status', 'r.supplier_id', 'r.supplier_invoice_number', 'r.total_amount', 'r.due_date', 'r.is_old_debt', 'r.created_at', 'r.confirmed_at', 's.name'])
+        .where('r.status', '<>', 'cancelled');
       if (req.query.status === 'draft' || req.query.status === 'confirmed') q = q.where('r.status', '=', req.query.status);
-      return q.orderBy('r.created_at', 'desc').limit(limit).offset(offset).execute();
+      if (supplierId) q = q.where('r.supplier_id', '=', supplierId);
+      const rows = await q.orderBy('r.created_at', 'desc').orderBy('r.id').execute();
+      const money = await supplierInvoices(trx, ctx.wholesalerId, supplierId ? [supplierId] : undefined);
+      const wanted = rows.filter((x) => {
+        if (!pay) return true;
+        const m = money.get(x.id);
+        if (!m) return false;
+        return pay === 'late' ? m.late : pay === 'open' ? m.payState !== 'paid' : m.payState === pay;
+      });
+      return { money, rows: wanted.slice(offset, offset + limit), more: wanted.length > offset + limit };
     });
     res.json({
-      items: rows.map((x) => ({ id: x.id, number: x.receipt_number, status: x.status, supplierName: x.name, supplierInvoiceNumber: x.supplier_invoice_number, total: x.total_amount, at: x.confirmed_at ?? x.created_at })),
+      items: out.rows.map((x) => ({
+        id: x.id,
+        number: x.receipt_number,
+        status: x.status,
+        supplierId: x.supplier_id,
+        supplierName: x.name,
+        supplierInvoiceNumber: x.supplier_invoice_number,
+        total: x.total_amount,
+        dueDate: x.due_date,
+        isOldDebt: x.is_old_debt,
+        at: x.confirmed_at ?? x.created_at,
+        ...moneyFields(out.money.get(x.id)),
+      })),
       page,
       limit,
+      more: out.more,
     });
   });
 
   r.post('/receipts', writers, async (req, res) => {
     const ctx = auth(req);
     const input = validate(createReceiptSchema, req.body);
-    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => loadReceipt(trx, await createReceipt(trx, actorOf(ctx), input.supplierId)));
+    const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => loadReceipt(trx, ctx.wholesalerId, await createReceipt(trx, actorOf(ctx), input.supplierId)));
     res.status(201).json(out);
   });
 
   r.get('/receipts/:id', readers, async (req, res) => {
     const ctx = auth(req);
     const id = param(req, 'id');
-    res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadReceipt(trx, id)));
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadReceipt(trx, ctx.wholesalerId, id)));
   });
 
   r.patch('/receipts/:id', writers, async (req, res) => {
@@ -179,7 +222,7 @@ export function supplierRoutes(): Router {
     const input = validate(updateReceiptSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       await updateReceipt(trx, actorOf(ctx), id, input);
-      return loadReceipt(trx, id);
+      return loadReceipt(trx, ctx.wholesalerId, id);
     });
     res.json(out);
   });
@@ -197,8 +240,8 @@ export function supplierRoutes(): Router {
     const id = param(req, 'id');
     const input = validate(confirmReceiptSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await confirmReceipt(trx, actorOf(ctx), id, input.names);
-      return loadReceipt(trx, id);
+      await confirmReceipt(trx, actorOf(ctx), id, input.names, input.paid);
+      return loadReceipt(trx, ctx.wholesalerId, id);
     });
     res.json(out);
   });
@@ -235,26 +278,25 @@ export function supplierRoutes(): Router {
   r.post('/supplier-payments', money, async (req, res) => {
     const ctx = auth(req);
     const input = validate(supplierPaymentSchema, req.body);
-    const row = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      const s = await trx.selectFrom('suppliers').select('id').where('id', '=', input.supplierId).executeTakeFirst();
-      if (!s) throw errors.notFound();
-      const created = await trx
-        .insertInto('supplier_payments')
-        .values({
-          wholesaler_id: ctx.wholesalerId,
-          supplier_id: input.supplierId,
-          amount: input.amount,
-          method: input.method,
-          paid_on: input.paidOn,
-          reference: input.reference,
-          recorded_by: ctx.userId,
-        })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      await logActivity(trx, actorOf(ctx), { action: 'supplier_payment_recorded', entityType: 'supplier', entityId: input.supplierId, details: { amount: input.amount, method: input.method } });
-      return created;
-    });
-    res.status(201).json({ id: row.id });
+    const id = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => recordSupplierPayment(trx, actorOf(ctx), input, idempotencyKeyOf(req)));
+    res.status(201).json({ id });
+  });
+
+  // ---------- Old debts to suppliers (C-119, ACC-15) ----------
+  r.post('/suppliers/:id/old-debt', money, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(supplierOldDebtSchema, req.body);
+    await withTenant(res.locals.db, ctx.wholesalerId, (trx) => addSupplierOldDebt(trx, actorOf(ctx), id, input));
+    res.json({ ok: true });
+  });
+
+  r.post('/suppliers/:id/old-debt/cancel', money, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(reasonSchema, req.body);
+    await withTenant(res.locals.db, ctx.wholesalerId, (trx) => cancelSupplierOldDebt(trx, actorOf(ctx), id, input.reason));
+    res.json({ ok: true });
   });
 
   // A saved payment is never edited. A wrong one is cancelled with a reason (C-10)

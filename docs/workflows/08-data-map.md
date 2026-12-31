@@ -24,6 +24,7 @@ erDiagram
     RECEIPT ||--|{ RECEIPT_LINE : contains
     RECEIPT_LINE }o--|| BATCH : "adds stock to"
     SUPPLIER ||--o{ SUPPLIER_PAYMENT : "is paid by"
+    RECEIPT |o--o{ SUPPLIER_PAYMENT : "is paid by"
     SUPPLIER ||--o{ SUPPLIER_RETURN : "receives back"
     SUPPLIER_RETURN ||--|{ SUPPLIER_RETURN_LINE : contains
     SUPPLIER_RETURN_LINE }o--|| BATCH : "takes from"
@@ -62,9 +63,9 @@ erDiagram
 | Product | An item in the catalog with one selling price. It is a medicine or a cosmetic, each with its own fields (C-66) |
 | Batch | One lot of a product with a batch number, expiry date, and its own stock |
 | Stock movement | One recorded change to a batch's stock |
-| Receipt | One delivery from a supplier, with the supplier's invoice details |
+| Receipt | One supplier invoice: one delivery with the invoice details, or the old debt to a supplier, which has no lines (C-119) |
 | Receipt line | One product and batch inside a receipt |
-| Supplier payment | Money paid to a supplier |
+| Supplier payment | Money paid to a supplier, for one invoice or for the supplier as a whole (C-117) |
 | Supplier return | Goods sent back to a supplier, with a reason. It reduces stock and the amount owed (C-42) |
 | Offer | A discount or a bonus-units rule on a product, with optional dates (C-41) |
 | Product alias | A name a customer or supplier uses for a product, remembered after a person confirmed it (C-97) |

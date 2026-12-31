@@ -4,15 +4,19 @@ The stock manager is the person in the middle. They know the stock and see the o
 
 ## Receiving
 
-### STK-01 Receive goods from a supplier
-As a stock manager, I want to record the goods a supplier delivered, so that the stock is correct.
+### STK-01 Save a supplier invoice with its goods
+As a stock manager, I want to record the goods and the invoice a supplier brought, so that the stock and what we owe are correct.
 
-- I choose the supplier and add each product with its quantity and cost price (C-04).
-- I enter the supplier's invoice number and total on the same screen, because the invoice comes with the goods (C-43).
+- I choose the supplier, or add a new one there, and add each product with its quantity and cost price (C-04).
+- I enter the supplier's invoice number and date on the same screen, because the invoice comes with the goods (C-43). The total is calculated.
+- I can write the last day to pay, and what I paid now: nothing, all, or part (C-118, A-40).
+- If a product is new and I have the "Products and stock" box, I add it without leaving the invoice (C-66).
+- The same invoice number of the same supplier is refused (C-118).
 - I can scan a barcode to find the product.
-- When I confirm, on-hand stock increases and the amount owed to the supplier increases.
+- When I save the invoice, on-hand stock increases and the amount owed to the supplier increases.
 - A new cost price updates the product's cost price. The old price stays in the history (C-75).
-- A confirmed receipt cannot be edited (C-09).
+- A saved invoice cannot be edited (C-09).
+- I see its total, paid, left, and state (C-117).
 
 ### STK-20 Fill a receipt from the supplier's invoice
 As a stock manager, I want to photograph the supplier's invoice and get a filled receipt draft, so that I do not type every line.

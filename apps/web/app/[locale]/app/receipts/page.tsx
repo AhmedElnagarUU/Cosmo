@@ -1,96 +1,167 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { usePages } from '@/lib/use-pages';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Loading, PageTitle, SelectField, Money } from '@/components/ui';
+import { Card, ErrorBox, Field, Loading, Meta, PageTitle, SelectField, fieldError } from '@/components/ui';
+import { PaidLeft, PayBadge, type InvoiceMoney } from '@/components/pay-badge';
 
-interface Row {
+interface Row extends InvoiceMoney {
   id: string;
   number: string | null;
-  status: 'draft' | 'confirmed';
   supplierName: string;
   supplierInvoiceNumber: string | null;
   total: string;
+  isOldDebt: boolean;
   at: string;
 }
+type Supplier = { id: string; name: string; isActive: boolean };
 
-// STK-01: goods and the supplier's invoice, recorded together (C-43)
+const STATES = ['draft', 'unpaid', 'partly_paid', 'paid', 'late'] as const;
+const NEW = 'new';
+
+// STK-01: the invoices of suppliers, with what is paid and left on each (C-117)
 export default function ReceiptsPage() {
   const t = useTranslations('receipts');
+  const tApp = useTranslations('app');
   const fmt = useDateFormat();
-  const router = useRouter();
   const { me } = useMe();
   const canCreate = may(me, 'suppliers.manage');
-  const { data, error } = useLoad(() => get<{ items: Row[] }>('/receipts?limit=100'));
-  const suppliers = useLoad(() => (canCreate ? get<{ items: Array<{ id: string; name: string }> }>('/suppliers') : Promise.resolve({ items: [] })));
-  const [supplierId, setSupplierId] = useState('');
-  const [createError, setCreateError] = useState<unknown>(null);
+  // The filters are in the address, so a line of the home page opens exactly its list
+  const search = useSearchParams();
+  const pay = STATES.find((x) => x === search.get('pay')) ?? '';
+  const supplierId = search.get('supplierId') ?? '';
+  const filter = (next: { pay?: string; supplierId?: string }) => {
+    const q = new URLSearchParams(Object.entries({ pay, supplierId, ...next }).filter(([, v]) => v)).toString();
+    window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);
+  };
+  const query = new URLSearchParams({
+    ...(pay === 'draft' ? { status: 'draft' } : pay && { pay }),
+    ...(supplierId && { supplierId }),
+  }).toString();
+  const { data, error, showMore } = usePages<{ items: Row[] }>('/receipts', query);
+  const suppliers = useLoad(() => get<{ items: Supplier[] }>('/suppliers?status=all'));
 
   return (
     <div className="space-y-4">
       <PageTitle>{t('title')}</PageTitle>
-      {canCreate && (
-        <Card>
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                const r = await post<{ id: string }>('/receipts', { supplierId });
-                router.push(`/app/receipts/${r.id}`);
-              } catch (err) {
-                setCreateError(err);
-              }
-            }}
-          >
-            <div className="flex-1">
-              <SelectField label={t('supplier')} required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-                <option value="">…</option>
-                {suppliers.data?.items.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <button className="btn btn-primary">{t('new')}</button>
-          </form>
-          <ErrorBox error={createError} />
-        </Card>
-      )}
+      {canCreate && <NewInvoice suppliers={suppliers.data?.items.filter((s) => s.isActive) ?? []} />}
+      <div className="chips" role="group" aria-label={t('stateFilter')}>
+        {(['', ...STATES] as const).map((x) => (
+          <button key={x} type="button" className="chip" aria-pressed={pay === x} onClick={() => filter({ pay: x })}>
+            {t(x || 'all')}
+          </button>
+        ))}
+      </div>
+      <select className="field" aria-label={t('supplier')} value={supplierId} onChange={(e) => filter({ supplierId: e.target.value })}>
+        <option value="">{t('allSuppliers')}</option>
+        {suppliers.data?.items.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
       <ErrorBox error={error} />
       {!data ? (
-        <Loading />
+        !error && <Loading />
       ) : data.items.length === 0 ? (
         <p className="muted py-6 text-center">{t('none')}</p>
       ) : (
         <div className="space-y-2">
           {data.items.map((r) => (
             <Link key={r.id} href={`/app/receipts/${r.id}`} className="block">
-              <Card className="flex flex-wrap items-center justify-between gap-2 hover:border-brand">
-                <div>
-                  <div className="font-semibold">{r.supplierName}</div>
-                  <div className="muted text-sm">
-                    <span dir="ltr">{r.number ?? ''}</span>
-                    {r.supplierInvoiceNumber && <span dir="ltr"> · {r.supplierInvoiceNumber}</span>} · {fmt(r.at)}
-                  </div>
+              <Card className="space-y-1 hover:border-brand">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 font-semibold break-words">{r.supplierName}</span>
+                  <PayBadge {...r} />
                 </div>
-                <div className="text-end">
-                  <Badge tone={r.status === 'draft' ? 'gray' : 'green'}>{t(r.status)}</Badge>
-                  <div className="font-bold">
-                    <Money v={r.total} />
-                  </div>
+                <div className="muted text-sm">
+                  <Meta items={[r.isOldDebt ? t('oldDebt') : (r.supplierInvoiceNumber ?? r.number), fmt(r.at)]} />
                 </div>
+                <PaidLeft total={r.total} paid={r.paid} left={r.left} />
               </Card>
             </Link>
           ))}
         </div>
       )}
+      {data?.more && (
+        <button type="button" className="btn btn-secondary w-full" onClick={showMore}>
+          {tApp('showMore')}
+        </button>
+      )}
     </div>
+  );
+}
+
+// Choose the supplier, or add a new one without leaving, then the invoice page opens
+function NewInvoice({ suppliers }: { suppliers: Supplier[] }) {
+  const t = useTranslations('receipts');
+  const tErr = useTranslations('errors');
+  const router = useRouter();
+  const [supplierId, setSupplierId] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  // A supplier that was just added, so a second try does not add it again
+  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Card>
+      <form
+        className="space-y-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            let id = supplierId === NEW ? added : supplierId;
+            if (!id) {
+              id = (await post<{ id: string }>('/suppliers', { name, phone: phone || null })).id;
+              setAdded(id);
+            }
+            router.push(`/app/receipts/${(await post<{ id: string }>('/receipts', { supplierId: id })).id}`);
+          } catch (err) {
+            setError(err);
+            setBusy(false);
+          }
+        }}
+      >
+        <SelectField label={t('chooseSupplier')} required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          <option value="">…</option>
+          <option value={NEW}>{t('newSupplier')}</option>
+          {suppliers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </SelectField>
+        {supplierId === NEW && (
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field
+              label={t('supplierName')}
+              required
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setAdded(null);
+              }}
+              error={fieldError(error, 'name', tErr)}
+            />
+            <Field label={t('supplierPhone')} dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={fieldError(error, 'phone', tErr)} />
+          </div>
+        )}
+        <ErrorBox error={error} />
+        <button className="btn btn-primary w-full sm:w-auto" disabled={busy}>
+          {t('new')}
+        </button>
+      </form>
+    </Card>
   );
 }

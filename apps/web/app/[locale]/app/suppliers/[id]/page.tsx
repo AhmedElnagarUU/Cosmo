@@ -1,15 +1,18 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PAYMENT_METHODS } from '@cosmo/shared';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
+import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money, Meta } from '@/components/ui';
 import { ReasonButton } from '@/components/reason-button';
+import { PaidLeft, PayBadge, type InvoiceMoney } from '@/components/pay-badge';
+import { SupplierDebtCard, type SupplierDebt } from '@/components/supplier-debt';
+import { newTapKey } from '@/lib/tap-key';
 
 interface Supplier {
   id: string;
@@ -22,9 +25,10 @@ interface Supplier {
   returns: string;
   paid: string;
   balance: string;
-  receipts: Array<{ id: string; number: string | null; status: string; supplierInvoiceNumber: string | null; total: string; at: string }>;
+  receipts: Array<InvoiceMoney & { id: string; number: string | null; supplierInvoiceNumber: string | null; total: string; isOldDebt: boolean; at: string }>;
+  oldDebt: SupplierDebt | null;
   supplierReturns: Array<{ id: string; number: string; status: string; reason: string; total: string; at: string }>;
-  payments: Array<{ id: string; amount: string; method: string; paidOn: string; reference: string | null; by: string | null; cancelledAt: string | null; cancelReason: string | null }>;
+  payments: Array<{ id: string; amount: string; method: string; paidOn: string; reference: string | null; by: string | null; receiptNumber: string | null; cancelledAt: string | null; cancelReason: string | null }>;
 }
 
 // ACC-09, ACC-10: what we owe the supplier, and the documents behind it
@@ -40,7 +44,14 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
   const canEdit = may(me, 'suppliers.manage');
   const { data, error, reload } = useLoad(() => get<Supplier>(`/suppliers/${id}`), [id]);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-  const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
+  const [pay, setPayValue] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
+  // One key for one payment: the same tap after a lost answer never counts twice. Another amount is another payment.
+  const tapKey = useRef<string | null>(null);
+  const setPay = (v: typeof pay) => {
+    tapKey.current = null;
+    setPayValue(v);
+  };
+  const router = useRouter();
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -87,14 +98,57 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
       </Card>
       <ErrorBox error={actionError} />
 
+      <Card className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold">{t('receipts')}</h2>
+          {canEdit && data.isActive && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  router.push(`/app/receipts/${(await post<{ id: string }>('/receipts', { supplierId: id })).id}`);
+                } catch (e) {
+                  setActionError(e);
+                  setBusy(false);
+                }
+              }}
+            >
+              {t('newInvoice')}
+            </button>
+          )}
+        </div>
+        {data.receipts.length === 0 && <p className="muted text-sm">{t('noInvoices')}</p>}
+        <ul className="divide-y divide-[var(--line)]">
+          {data.receipts.map((r) => (
+            <li key={r.id}>
+              <Link href={`/app/receipts/${r.id}`} className="block space-y-1 py-2">
+                <span className="flex items-start justify-between gap-2 text-sm">
+                  <span>
+                    <Meta items={[r.isOldDebt ? tR('oldDebt') : (r.supplierInvoiceNumber ?? r.number), fmt(r.at)]} />
+                  </span>
+                  <PayBadge {...r} />
+                </span>
+                <PaidLeft total={r.total} paid={r.paid} left={r.left} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <SupplierDebtCard supplierId={id} debt={data.oldDebt} reload={reload} />
+
       {canPay && (
         <Card className="space-y-3">
           <h2 className="font-bold">{t('pay')}</h2>
+          <p className="muted text-sm">{t('payHelp')}</p>
           <form
             className="grid gap-3 md:grid-cols-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              const ok = await run(() => post('/supplier-payments', { supplierId: id, ...pay, reference: pay.reference || null }));
+              tapKey.current ??= newTapKey();
+              const ok = await run(() => post('/supplier-payments', { supplierId: id, ...pay, reference: pay.reference || null }, { 'Idempotency-Key': tapKey.current! }));
               if (ok) setPay({ amount: '', method: 'cash', paidOn: today, reference: '' });
             }}
           >
@@ -131,6 +185,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
                 </span>{' '}
                 · {tM(p.method)} · {fmt(p.paidOn)}
                 {p.reference && <span dir="ltr"> · {p.reference}</span>}
+                {p.receiptNumber && <span> · {t('forInvoice', { number: p.receiptNumber })}</span>}
               </span>
               {p.cancelledAt ? (
                 <Badge tone="red">
@@ -146,27 +201,6 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
         </ul>
       </Card>
 
-      <Card className="space-y-2">
-        <h2 className="font-bold">{t('receipts')}</h2>
-        <ul className="divide-y divide-[var(--line)] text-sm">
-          {data.receipts.map((r) => (
-            <li key={r.id}>
-              <Link href={`/app/receipts/${r.id}`} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>
-                  <span dir="ltr">{r.number ?? tR('draft')}</span>
-                  {r.supplierInvoiceNumber && <span className="muted" dir="ltr"> · {r.supplierInvoiceNumber}</span>}
-                </span>
-                <span>
-                  <span className="font-semibold">
-                    <Money v={r.total} />
-                  </span>{' '}
-                  · {fmt(r.at)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
       <Card className="space-y-2">
         <h2 className="font-bold">{t('returns')}</h2>
         <ul className="divide-y divide-[var(--line)] text-sm">

@@ -8,6 +8,7 @@ import { pageOf } from '../../core/http';
 import { nearExpiryDate, todayIn } from '../stock/stock.service';
 import { expiredToCollect } from '../returns/returns.service';
 import { withOpenProblem } from '../preparation/problems.service';
+import { lateSupplierInvoices } from '../suppliers/supplier-invoices.service';
 
 async function n(trx: Trx, build: (t: Trx) => { executeTakeFirst: () => Promise<{ n: string | number | bigint } | undefined> }) {
   return Number((await build(trx).executeTakeFirst())?.n ?? 0);
@@ -85,6 +86,8 @@ export function reportRoutes(): Router {
       await line('overdueInvoices', 'money.manage', () =>
         n(trx, () => unpaid().select((eb) => eb.fn.countAll<string>().as('n')).where('payment_choice', '=', 'credit').where('due_date', '<', today)),
       );
+      // C-118
+      await line('lateSupplierInvoices', 'money.manage', () => lateSupplierInvoices(trx, ctx.wholesalerId));
       // Then the work, in the order of the day
       await line('acceptOrders', 'orders.decide', () => orders('placed'));
       await line('newPasswords', 'customers.manage', () =>

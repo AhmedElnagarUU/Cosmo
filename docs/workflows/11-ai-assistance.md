@@ -12,7 +12,7 @@ flowchart LR
     A[LLM suggests] --> B[Code checks] --> C[A person confirms] --> D[Normal rules apply]
 ```
 
-The LLM never sets a price, moves stock, accepts an order, or confirms a payment. After the person confirms, everything works exactly as before: the cart rules of [Order lifecycle](01-order-lifecycle.md), and the receipt rules of [Receiving goods from a supplier](02-receiving-from-supplier.md).
+The LLM never sets a price, moves stock, accepts an order, or confirms a payment. After the person confirms, everything works exactly as before: the cart rules of [Order lifecycle](01-order-lifecycle.md), and the receipt rules of [Supplier invoices](02-receiving-from-supplier.md).
 
 ---
 

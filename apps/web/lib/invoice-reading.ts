@@ -38,6 +38,7 @@ export interface ReadingInfo {
 export interface ReadingForm {
   invoiceNumber: string;
   invoiceDate: string;
+  dueDate?: string;
   lines: EditLine[];
   reading: ReadingInfo | null;
 }

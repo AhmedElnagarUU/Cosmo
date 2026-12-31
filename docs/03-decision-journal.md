@@ -372,6 +372,14 @@ timeline
 - **Decision:** Remove it. What a new wholesaler needs is to create the products from a sheet, and the product import does that.
 - **Trade-off:** The first quantity of each product is entered by receiving, or on the product's page.
 
+### J-41 · Paid and left of a supplier invoice are calculated
+*2026-12-31 · adds C-117*
+
+- **Context:** Each supplier invoice must show what is paid and left (C-117). Money is also paid without naming an invoice, and goods are sent back.
+- **Decision:** Store only the payments, and which invoice a payment names. Calculate paid, left, and state each time, in one function.
+- **Why:** A payment, a cancellation, a return, or an old debt can move money between several invoices. Stored values would have to be rewritten each time, and could stop matching the supplier's balance.
+- **Trade-off:** Lists read all invoices of the suppliers and filter after the calculation. Store the values only if this becomes slow.
+
 ## How to add an entry
 
 When an important decision is made:

@@ -12,6 +12,25 @@ const optionalText = (max = 200) =>
     .nullable()
     .transform((v) => (v ? v : null));
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date');
+// A date that is in the calendar: 2026-02-30 is not
+const realDate = date.refine((v) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+}, 'invalid_date');
+
+export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'instapay', 'vodafone_cash', 'other'] as const;
+const paidAmount = moneySchema.refine((v) => Number(v) > 0, 'invalid_money');
+// What is paid and left on a supplier invoice (C-117)
+export const PAY_STATES = ['unpaid', 'partly_paid', 'paid'] as const;
+export type PayState = (typeof PAY_STATES)[number];
+export const PAY_FILTERS = [...PAY_STATES, 'late', 'open'] as const;
+
+// One spelling for a supplier's invoice number: no difference between cases, spaces, or Arabic and Latin digits (C-118)
+export const comparableInvoiceNumber = (v: string) =>
+  v
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) % 16))
+    .replace(/[\s\p{Cf}]+/gu, '')
+    .toLowerCase();
 
 export const supplierSchema = z.object({
   name: text(),
@@ -45,11 +64,14 @@ export const updateReceiptSchema = z.object({
   supplierId: z.string().uuid().optional(),
   supplierInvoiceNumber: optionalText(100).optional(),
   supplierInvoiceDate: date.nullable().optional(),
+  dueDate: realDate.nullable().optional(),
   lines: z.array(receiptLineSchema).max(500).optional(),
 }).refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing_to_change');
 // C-97: the supplier's own names for products of this receipt, remembered for the next invoice
 export const confirmReceiptSchema = z.object({
   names: z.array(z.object({ text: text(300), productId: z.string().uuid() })).max(500).default([]),
+  // Money handed over while saving the invoice (A-40)
+  paid: z.object({ amount: paidAmount, method: z.enum(PAYMENT_METHODS), reference: optionalText(100) }).optional(),
 });
 
 export const SUPPLIER_RETURN_REASONS = ['expired', 'near_expiry', 'damaged', 'wrong_product', 'other'] as const;
@@ -75,11 +97,17 @@ export const supplierReturnSchema = z
 
 export const reasonSchema = z.object({ reason: z.string().trim().min(1, 'reason_required').max(500) });
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'instapay', 'vodafone_cash', 'other'] as const;
 export const supplierPaymentSchema = z.object({
   supplierId: z.string().uuid(),
-  amount: moneySchema.refine((v) => Number(v) > 0, 'invalid_money'),
+  amount: paidAmount,
   method: z.enum(PAYMENT_METHODS),
   paidOn: date,
   reference: optionalText(100),
+  receiptId: z.string().uuid().optional().nullable().transform((v) => v ?? null),
+});
+
+// What was owed to the supplier before Cosmo (C-119)
+export const supplierOldDebtSchema = z.object({
+  amount: paidAmount,
+  dueDate: realDate.optional().nullable().transform((v) => v || null),
 });

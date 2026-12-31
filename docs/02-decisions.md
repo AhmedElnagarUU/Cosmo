@@ -55,6 +55,9 @@ This is the single list of business decisions. Every other document refers to th
 | C-42 | Goods can be returned to a supplier. The return records the product, batch, quantity, and a reason. Stock decreases, and the amount owed to the supplier decreases. If the supplier sends new goods in exchange, they are recorded as a normal receipt |
 | C-65 | The stock manager confirms a supplier return alone, and the owner gets an alert. No approval step. A product with no cost price needs one before it can go back to a supplier, because the return has a value |
 | C-43 | The supplier's invoice arrives with the goods. The goods and the invoice are recorded together in one step |
+| C-117 | Every supplier invoice shows its total, what is paid, and what is left, and is unpaid, partly paid, or paid. A payment for an invoice counts on that invoice. A payment without an invoice, and the value of supplier returns, count on the oldest invoices first. This is calculated each time and never typed. What the supplier is owed in total stays the same whichever invoice is paid |
+| C-118 | A supplier invoice always has products: goods and money are never recorded apart (C-43). The same invoice number of the same supplier is refused the second time. The invoice can have a last day to pay. After it, an unpaid invoice is late, and is on the home page of people with "Money" and the owner |
+| C-119 | What the wholesaler owed a supplier before Cosmo is written once, as an amount, by a person with "Money". It is paid like an invoice, has no products, and never changes the stock. A mistake is cancelled with a reason and written again (C-10), and only when no payment was made for it |
 | C-45 | "Near expiry" means six months before the expiry date. It is fixed |
 | C-75 | A new cost price on a receipt updates the product's cost price automatically, and fills it when it is empty. Old cost prices stay in the history |
 | C-25 | Stock is reserved the moment the customer places the order, before acceptance. On hand decreases only when the goods leave the warehouse |
@@ -128,7 +131,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-34 | Accepting orders and preparing them are two boxes, "Orders" and "Preparation". One person can have both |
 | C-64 | Each box can do what the table in [User stories](user-stories/README.md) shows. Only the owner, never a box: employees and their boxes, settings, selling prices, offers, credit for a customer, and turning a customer off |
 | C-108 | A wholesaler has exactly one owner, made by the platform team with the wholesaler. Nobody can make a second one, give the owner boxes, or turn the owner off. The owner's name can be changed |
-| C-109 | The home page of an employee is one list of the work that waits for them: problems first, then the work in the order of the day. A line shows a number and opens a list with exactly that number of items. Nothing with zero is shown. Orders that wait for a customer's answer, trips on the way, and what is owed to suppliers are not work for now, so they are only in their own pages. An order that waits too long is a problem, and is shown (C-35, C-39) |
+| C-109 | The home page of an employee is one list of the work that waits for them: problems first, then the work in the order of the day. A line shows a number and opens a list with exactly that number of items. Nothing with zero is shown. Orders that wait for a customer's answer, trips on the way, and supplier invoices that are not late are not work for now, so they are only in their own pages. An order that waits too long is a problem, and is shown (C-35, C-39) |
 | C-110 | The usual case of each daily step is one button: "Accept and prepare" (for someone with both "Orders" and "Preparation"), "The order is ready" for all products at once, and "Delivered and paid in cash". Such a button does all of its steps or none, a second tap counts once, and each step is recorded with its person and time, as if it was done alone. The suggested batches are filled in before anything is picked, and a product is opened only when something is different |
 | C-111 | The person who prepares an order can report a problem to the manager, with a reason. The managers are the people with "Orders", because they can change or cancel the order. If there is no other one, the alert goes to the owner. The order shows "Problem" to employees, never to the customer, until a manager or the owner marks it solved. Both steps are in the activity log with their person. The order does not stop: it can still be prepared and delivered. Fewer pieces than ordered are not a problem to report, but a changed quantity (C-38) |
 | C-86 | Each wholesaler has its own login link, for example `cosmo.app/ahmed-pharma`. A phone number is unique only inside one wholesaler |
@@ -185,6 +188,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | A-37 | Photo addresses | Public R2 address with random file names | Customers see the photos anyway; public files load fastest and cost nothing to serve |
 | A-38 | Old photos | Deleted from R2 when replaced or removed. A failed delete does not stop the change | Keeps storage clean without making uploads fragile |
 | A-39 | Collecting expired medicine | 15 days from the request, reminder from 5 days before | From news about decision 715 of 2026 of the Egyptian Drug Authority. We did not read the official text. A lawyer must confirm the days, and if medicine warehouses are covered. The news also speaks of a 3% limit, fines, and returning goods to the manufacturer in 15 days: none of these is in the app |
+| A-40 | Who records money paid to a supplier | A person with "Suppliers" can write what was paid at the moment they save an invoice. Later payments, cancelling a payment, and old debts need "Money" | The person who receives the goods often hands over the cash. The rest stays with the accountant |
 
 ## Open — needs a decision
 
@@ -240,6 +244,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Ready for the market | Old debts (C-112), the pharmacist discount (C-113), and the last day to collect expired goods (C-114), after a comparison with other systems |
 | Invoice file | An invoice can be a PDF, shared from the person's own phone (C-115) |
 | Opening stock from a sheet | Added and removed on the same day by the project owner. Import is for product data only (C-116) |
+| Supplier invoices | Paid and left on each invoice, a last day to pay, and old debts to suppliers (C-117 to C-119), at the project owner's request. Late supplier invoices are now on the home page, which changes C-109 |
 
 ## How decisions change
 

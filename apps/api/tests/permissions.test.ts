@@ -88,6 +88,8 @@ const ACCESS: Record<string, string> = {
   'GET /suppliers/:id': 'suppliers money',
   'POST /suppliers': 'suppliers',
   'PATCH /suppliers/:id': 'suppliers',
+  'POST /suppliers/:id/old-debt': 'money',
+  'POST /suppliers/:id/old-debt/cancel': 'money',
   'GET /receipts': 'suppliers money',
   'GET /receipts/:id': 'suppliers money',
   'POST /receipts': 'suppliers',

@@ -15,7 +15,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Product import and export | [Product import and export](workflows/12-product-import-and-export.md) | none | 4 | none | `catalog` |
 | Product photos | [Product images](workflows/14-product-images.md) | none | 4 | 2 | `catalog` |
 | Stock and batches | [Inventory movements](workflows/07-inventory-movements.md) | STK-14 to STK-16 | 5 | 3 | `stock` |
-| Receiving from a supplier | [Receiving](workflows/02-receiving-from-supplier.md) | STK-01, STK-02, ACC-09, ACC-10 | 6 | 4 | `suppliers` |
+| Supplier invoices (receiving from a supplier) | [Receiving](workflows/02-receiving-from-supplier.md) | STK-01, STK-02, ACC-09, ACC-10, ACC-15 | 6 | 4 | `suppliers` |
 | Supplier returns | [Supplier returns](workflows/09-supplier-returns.md) | STK-19 | 6 | 4 | `suppliers` |
 | Ordering and acceptance | [Order lifecycle](workflows/01-order-lifecycle.md) | CUS-05 to CUS-10, CUS-14 to CUS-16, SAL-02 to SAL-04, STK-03 to STK-05, STK-17, STK-18, OWN-08 | 7 | 5 | `orders` |
 | Preparation | [Order preparation](workflows/03-order-preparation.md) | STK-06 to STK-11, STK-21, STK-22 | 8 | 5 | `preparation`, `quick-steps` |
@@ -52,6 +52,7 @@ A change that breaks one of these is wrong, whatever else it does.
 | Money | Only a confirmed payment reduces a balance |
 | Money | An invoice keeps the price from the time of the order |
 | Money | A supplier's balance is its receipts minus its returns and payments |
+| Money | Paid and left on supplier invoices add up to the supplier's balance (C-117) |
 | Returns | A return never exceeds the invoiced quantity. Damaged goods never become available |
 | Owner | Each important event creates exactly one alert. Activity entries cannot be changed or deleted |
 | Owner | Every number on the home page matches the list it opens |

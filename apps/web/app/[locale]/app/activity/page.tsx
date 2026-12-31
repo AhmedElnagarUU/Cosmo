@@ -18,7 +18,7 @@ interface Entry {
   entityId: string | null;
   about: string | null;
   reason: string | null;
-  details: { boxes?: Box[]; before?: { boxes?: Box[] }; after?: { boxes?: Box[] }; amount?: string } | null;
+  details: { boxes?: Box[]; before?: { boxes?: Box[] }; after?: { boxes?: Box[] }; amount?: string; invoiceNumber?: string | null; total?: string; paid?: string } | null;
   important: boolean;
   at: string;
   by: string | null;
@@ -126,6 +126,17 @@ export default function ActivityPage() {
                         )}{' '}
                         {a.important && <Badge tone="red">{t('importantOne')}</Badge>}
                       </div>
+                      {a.action === 'receipt_confirmed' && a.details?.total && (
+                        <div className="muted mt-1 flex flex-wrap gap-x-3 text-sm">
+                          {a.details.invoiceNumber && <span>{t('invoiceNo', { number: a.details.invoiceNumber })}</span>}
+                          <span>
+                            {t('invoiceTotal')}: <Money v={a.details.total} />
+                          </span>
+                          <span>
+                            {t('invoicePaid')}: <Money v={a.details.paid ?? '0.00'} />
+                          </span>
+                        </div>
+                      )}
                       {boxes(a.details) && <div className="muted mt-1 text-sm">{boxes(a.details)}</div>}
                       {a.reason && <div className="mt-1 text-sm break-words">{t('reason', { reason: reason(a.reason) })}</div>}
                     </div>

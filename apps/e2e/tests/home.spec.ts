@@ -8,6 +8,7 @@ const ITEM: Record<string, string> = {
   '/app/orders': 'a[href*="/app/orders/"]',
   '/app/invoices': 'a[href*="/app/invoices/"]',
   '/app/goods-back': '.card',
+  '/app/receipts': 'a[href*="/app/receipts/"]',
   '/app/resets': 'a .card',
   '/app/payments': '.card',
   '/app/returns': 'a[href*="/app/returns/"]',

@@ -11,6 +11,7 @@ const LISTS: Record<string, { needs: Action; path: string; pick?: (body: any) =>
   failedDeliveries: { needs: 'goodsBack.list', path: '/trip-stops/goods-to-return' },
   expiredReturns: { needs: 'returns.check', path: '/returns?collectSoon=1' },
   overdueInvoices: { needs: 'money.manage', path: '/invoices?overdue=1&limit=100' },
+  lateSupplierInvoices: { needs: 'money.manage', path: '/receipts?pay=late&limit=100' },
   acceptOrders: { needs: 'orders.decide', path: '/orders?status=placed&limit=100' },
   newPasswords: { needs: 'customers.manage', path: '/password-reset-requests' },
   prepareOrders: { needs: 'orders.prepare', path: '/orders?status=accepted,preparing&limit=100' },
@@ -73,6 +74,9 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
       const r = (await as.sales.post('/api/v1/returns', { orderId: three.orderId, reason: 'expired', lines: [{ orderLineId: three.lineId, quantity: 1 }] }).expect(201)).body;
       await sql`update customer_returns set created_at = created_at - ${days} * interval '1 day' where id = ${r.id}`.execute(ownerDb);
     }
+    // One supplier invoice that is late (C-118)
+    const supplier = (await as.stock_manager.post('/api/v1/suppliers', { name: 'Late supplier' }).expect(201)).body.id;
+    await as.accountant.post(`/api/v1/suppliers/${supplier}/old-debt`, { amount: '5.00', dueDate: '2020-01-01' }).expect(200);
     // A trip with one failed stop, a trip that is only planned, and one order without a trip
     const ready = async (n: number) => {
       const o = await s.order(p, n);
