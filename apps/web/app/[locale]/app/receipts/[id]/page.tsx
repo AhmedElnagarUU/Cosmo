@@ -46,6 +46,24 @@ const lineTotal = (l: EditLine) => {
   return toPiasters(l.costPrice.trim()) * Number(l.quantity);
 };
 
+// Medicines are bought by the discount from the public price, everything else by its cost (C-120)
+const lineOf = (p: PickedProduct, quantity: string): EditLine => ({
+  key: newKey(),
+  productId: p.id,
+  product: p,
+  trackBatches: p.trackBatches ?? true,
+  batchNumber: '',
+  expiryDate: '',
+  quantity,
+  ...(p.productType === 'medicine' ? { costPrice: '', byDiscount: { publicPrice: p.publicPrice ?? '', percent: '' } } : { costPrice: p.costPrice ?? '' }),
+});
+
+// Editing a value also clears what was unclear about it
+const patched = (l: EditLine, patch: Partial<EditLine>): EditLine => {
+  const problems = l.source?.problems.filter((p) => !(p.field in patch) && !(p.code === 'line_total' && 'quantity' in patch));
+  return { ...l, ...patch, ...(l.source && { source: { ...l.source, ...patch.source, problems: patch.source?.problems ?? problems! } }) };
+};
+
 const lineMarks = (l: EditLine, field: ReadingField) => marksOf(l).filter((p) => p.field === field);
 
 // STK-01, STK-02: one receipt for the goods and the supplier's invoice (C-43).
@@ -70,7 +88,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const [waiting, setWaiting] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const [scanNote, setScanNote] = useState<string | null>(null);
+  const [scanned, setScanned] = useState<PickedProduct | null>(null);
   const [busy, setBusy] = useState(false);
 
   function showSaved(r: Receipt) {
@@ -152,36 +170,18 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     paidNow.choice === 'none' || (paidNow.choice === 'all' && total === 0)
       ? undefined
       : { amount: paidNow.choice === 'all' ? fromPiasters(total) : paidNow.amount.trim(), method: paidNow.method };
-  // Medicines are bought by the discount from the public price, everything else by its cost (C-120)
-  const addLine = (p: PickedProduct) =>
-    setLines((now) => [
-      ...now,
-      {
-        key: newKey(),
-        productId: p.id,
-        product: p,
-        trackBatches: p.trackBatches ?? true,
-        batchNumber: '',
-        expiryDate: '',
-        quantity: '',
-        ...(p.productType === 'medicine' ? { costPrice: '', byDiscount: { publicPrice: p.publicPrice ?? '', percent: '' } } : { costPrice: p.costPrice ?? '' }),
-      },
-    ]);
-  // The same box scanned again is not a second line. Another batch of the product is added from the search.
+  const addLine = (p: PickedProduct) => setLines((now) => [...now, lineOf(p, '')]);
+  // One scan is one piece, as in other systems: the first adds the product, the next ones count on its last line.
+  // The person can always type the quantity.
   const scanLine = (p: PickedProduct) => {
-    const there = lines.some((l) => l.productId === p.id);
-    if (!there) addLine(p);
-    setScanNote(t(there ? 'scannedAgain' : 'scanned', { name: name(p) }));
+    setLines((now) => {
+      const i = now.map((l) => l.productId).lastIndexOf(p.id);
+      if (i < 0) return [...now, lineOf(p, '1')];
+      return now.map((l, j) => (j === i ? patched(l, { quantity: String((isQuantity(l.quantity) ? Number(l.quantity) : 0) + 1) }) : l));
+    });
+    setScanned(p);
   };
-  // Editing a value also clears what was unclear about it
-  const setLine = (i: number, patchLine: Partial<EditLine>) =>
-    setLines(
-      lines.map((l, j) => {
-        if (j !== i) return l;
-        const problems = l.source?.problems.filter((p) => !(p.field in patchLine) && !(p.code === 'line_total' && 'quantity' in patchLine));
-        return { ...l, ...patchLine, ...(l.source && { source: { ...l.source, ...patchLine.source, problems: patchLine.source?.problems ?? problems! } }) };
-      }),
-    );
+  const setLine = (i: number, patchLine: Partial<EditLine>) => setLines(lines.map((l, j) => (j === i ? patched(l, patchLine) : l)));
   const marks = (field: ReadingField) => reading?.problems.filter((p) => p.field === field) ?? [];
   const clearMarks = (field: ReadingField) => setReading((x) => x && { ...x, problems: x.problems.filter((p) => p.field !== field) });
 
@@ -312,10 +312,11 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         <Card className="space-y-3">
           <h2 className="font-bold">{t('lines')}</h2>
           {editable && <ProductPicker placeholder={t('search')} onPick={addLine} onScan={scanLine} />}
-          {scanNote && editable && (
-            <p role="status" className="rounded-lg bg-[var(--soft-blue)] px-3 py-2 text-sm">
-              {scanNote}
-            </p>
+          {scanned && editable && (
+            <div role="status" className="rounded-lg bg-[var(--soft-blue)] px-3 py-2">
+              <p className="text-lg font-bold break-words">{name(scanned)}</p>
+              <p>{t('scanned', { n: lines.reduce((a, l) => a + (l.productId === scanned.id && isQuantity(l.quantity) ? Number(l.quantity) : 0), 0) })}</p>
+            </div>
           )}
           <div className="space-y-3">
             {lines.map((l, i) => (

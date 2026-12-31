@@ -87,7 +87,8 @@ test('a scanner adds products to the invoice, and ticks them in an order (STK-09
   const [code, otherCode] = [`62${now}`, `63${now}`];
   const name = `منتج الماسح ${now}`;
   const id = await world.product(name, { stock: 10, barcode: code });
-  await world.product(`منتج آخر ${now}`, { stock: 10, barcode: otherCode });
+  const otherName = `منتج آخر ${now}`;
+  await world.product(otherName, { stock: 10, barcode: otherCode });
   const supplier = `شركة البحث ${now}`;
   await world.owner.post('/api/v1/suppliers', { name: supplier }).expect(201);
   // A scanner types the code and presses Enter
@@ -103,24 +104,38 @@ test('a scanner adds products to the invoice, and ticks them in an order (STK-09
   const search = page.getByRole('searchbox', { name: receipts.search });
   await scanIn(search, '9999999999');
   await expect(page.getByText(fill(scan.notFound, { code: '9999999999' }))).toBeVisible();
-  // The same box twice is one line
+  // Each scan is one piece, on one line
   await scanIn(search, code);
-  await expect(page.getByText(fill(receipts.scanned, { name }))).toBeVisible();
+  await expect(page.getByText(fill(receipts.scanned, { n: 1 }))).toBeVisible();
   await scanIn(search, code);
-  await expect(page.getByText(fill(receipts.scannedAgain, { name }))).toBeVisible();
+  await expect(page.getByText(fill(receipts.scanned, { n: 2 }))).toBeVisible();
   await expect(page.getByLabel(receipts.quantity)).toHaveCount(1);
+  await expect(page.getByLabel(receipts.quantity)).toHaveValue('2');
   expect(await tooWide(page)).toBe(0);
 
   const order = await steps(world).order(id, 2);
   await world.owner.post(`/api/v1/orders/${order.id}/accept`, { prepare: true }).expect(200);
   await page.goto(`/ar/app/orders/${order.id}/prepare`);
   const box = page.getByRole('textbox', { name: scan.label });
+  const done = (n: number) => expect(page.getByText(fill(prepare.ticked, { n, all: 1 }), { exact: true }).first()).toBeVisible();
+  // A wrong product is named, not only its number
   await scanIn(box, otherCode);
-  await expect(page.getByText(fill(scan.notInOrder, { code: otherCode }))).toBeVisible();
-  await expect(page.getByText(fill(prepare.ticked, { n: 0, all: 1 }), { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert').getByText(otherName)).toBeVisible();
+  await expect(page.getByText(scan.notInOrder)).toBeVisible();
   await scanIn(box, code);
-  await expect(page.getByText(fill(prepare.ticked, { n: 1, all: 1 }), { exact: true })).toBeVisible();
-  await expect(page.getByText(fill(scan.right, { name, n: 2 }))).toBeVisible();
+  await expect(page.getByRole('status').getByText(fill(scan.count, { n: 1, need: 2 }))).toBeVisible();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await scanIn(box, code);
+  await expect(page.getByText(fill(scan.complete, { n: 2, need: 2 }))).toBeVisible();
+  await expect(page.getByRole('checkbox')).toBeChecked();
+  await done(1);
+  await scanIn(box, code);
+  await expect(page.getByText(fill(scan.tooMany, { n: 2 }))).toBeVisible();
+  // The count is still there after a refresh, and taking the tick away starts again
+  await page.reload();
+  await expect(page.getByRole('checkbox')).toBeChecked();
+  await page.getByRole('checkbox').uncheck();
+  await done(0);
   expect(await tooWide(page)).toBe(0);
   expect(problems).toEqual([]);
 });

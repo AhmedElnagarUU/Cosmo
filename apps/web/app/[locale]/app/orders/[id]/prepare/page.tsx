@@ -52,25 +52,25 @@ const isRight = (l: PrepLine, d: Draft) => sumOf(d) === l.need && toPicks(d).eve
 // STK-07 to STK-11: the suggested batches are filled in, and one button says that everything is picked (C-110).
 // A product is opened only when something is different. The ticks help the person to remember, and nothing needs them.
 // Kept while the page is open or reloaded, for example after the phone was locked
-function useTicks(orderId: string) {
-  const key = `ticks-${orderId}`;
-  const [ticked, setTicked] = useState<string[]>([]);
+function useKept<T>(key: string, empty: T) {
+  const [value, setValue] = useState<T>(empty);
   useEffect(() => {
     try {
-      setTicked(JSON.parse(sessionStorage.getItem(key) ?? '[]') as string[]);
+      const kept = sessionStorage.getItem(key);
+      if (kept) setValue(JSON.parse(kept) as T);
     } catch {
-      // Without storage the ticks are only on the screen
+      // Without storage the ticks and counts are only on the screen
     }
   }, [key]);
-  const save = (next: string[]) => {
-    setTicked(next);
+  const save = (next: T) => {
+    setValue(next);
     try {
       sessionStorage.setItem(key, JSON.stringify(next));
     } catch {
       // See above
     }
   };
-  return [ticked, save] as const;
+  return [value, save] as const;
 }
 
 export default function PreparePage({ params }: { params: Promise<{ id: string }> }) {
@@ -83,7 +83,8 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
   const name = useName();
   const router = useRouter();
   const { me } = useMe();
-  const [ticked, setTicked] = useTicks(id);
+  const [ticked, setTicked] = useKept<string[]>(`ticks-${id}`, []);
+  const [scans, setScans] = useKept<Record<string, number>>(`scans-${id}`, {});
   const [view, setView] = useState<View | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [opened, setOpened] = useState<string[]>([]);
@@ -128,21 +129,32 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
   if (!view) return error ? <ErrorBox error={error} /> : <Loading />;
   const wrong = view.lines.filter((l) => !isRight(l, drafts[l.orderLineId] ?? {}));
 
-  // STK-09: a right scan ticks the product, a wrong one says so
-  function scan(code: string): ScanResult {
+  // STK-09: one scan is one piece, as in other systems. A full product is ticked by itself.
+  const scanned = (l: PrepLine) => scans[l.orderLineId] ?? 0;
+  const isDone = (l: PrepLine) => ticked.includes(l.orderLineId) || (scanned(l) > 0 && scanned(l) >= l.need);
+  function tick(l: PrepLine, on: boolean) {
+    setTicked(on ? [...ticked, l.orderLineId] : ticked.filter((x) => x !== l.orderLineId));
+    // Taking the tick away starts the count again
+    if (!on) setScans({ ...scans, [l.orderLineId]: 0 });
+  }
+  async function scan(code: string): Promise<ScanResult> {
     const found = view!.lines.filter((l) => l.barcode === code);
-    if (found.length === 0) return { ok: false, text: tS('notInOrder', { code }) };
-    const next = found.find((l) => !ticked.includes(l.orderLineId));
-    const line = next ?? found[0]!;
-    document.getElementById(`line-${line.orderLineId}`)?.scrollIntoView({ block: 'nearest' });
-    if (!next) return { ok: true, text: tS('already', { name: name(line.product) }) };
-    setTicked([...ticked, line.orderLineId]);
-    return { ok: true, text: tS('right', { name: name(line.product), n: line.need }) };
+    if (found.length === 0) {
+      // Say which product it is, not only its number
+      const other = await get<{ items: Named[] }>(`/products?limit=1&barcode=${encodeURIComponent(code)}`).then((r) => r.items[0]).catch(() => undefined);
+      return { ok: false, title: other ? name(other) : code, text: tS(other ? 'notInOrder' : 'unknown') };
+    }
+    const line = found.find((l) => !isDone(l));
+    document.getElementById(`line-${(line ?? found[0]!).orderLineId}`)?.scrollIntoView({ block: 'nearest' });
+    if (!line) return { ok: false, title: name(found[0]!.product), text: tS('tooMany', { n: found.reduce((a, l) => a + l.need, 0) }) };
+    const n = scanned(line) + 1;
+    setScans({ ...scans, [line.orderLineId]: n });
+    return { ok: true, title: name(line.product), text: tS(n >= line.need ? 'complete' : 'count', { n, need: line.need }) };
   }
 
   return (
     <div className="space-y-4">
-      <PageTitle action={<span className="muted shrink-0 font-semibold">{t('ticked', { n: view.lines.filter((l) => ticked.includes(l.orderLineId)).length, all: view.lines.length })}</span>}>{t('title')}</PageTitle>
+      <PageTitle action={<span className="muted shrink-0 font-semibold">{t('ticked', { n: view.lines.filter(isDone).length, all: view.lines.length })}</span>}>{t('title')}</PageTitle>
       <p className="muted text-sm">{t('help')}</p>
       <OrderProblems problems={view.problems} />
       {view.lines.some((l) => l.barcode) && <ScanBox onScan={scan} />}
@@ -151,7 +163,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
         const sum = sumOf(d);
         const right = !wrong.includes(l);
         const isOpen = !right || opened.includes(l.orderLineId);
-        const isTicked = ticked.includes(l.orderLineId);
+        const isTicked = isDone(l);
         const r = reduce?.lineId === l.orderLineId ? reduce : null;
         return (
           <Card key={l.orderLineId} id={`line-${l.orderLineId}`} className={`space-y-3 ${!right ? 'border-red-500' : isTicked ? 'border-green-500' : ''}`}>
@@ -161,7 +173,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
                   type="checkbox"
                   className="mt-0.5 size-6 shrink-0 accent-green-600"
                   checked={isTicked}
-                  onChange={(e) => setTicked(e.target.checked ? [...ticked, l.orderLineId] : ticked.filter((x) => x !== l.orderLineId))}
+                  onChange={(e) => tick(l, e.target.checked)}
                 />
                 <span className="min-w-0">
                   <span className="block text-lg font-semibold">{name(l.product)}</span>
@@ -175,6 +187,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
               <div className="shrink-0 text-end">
                 <div className="text-xl font-bold">{t('need', { n: l.need })}</div>
                 {l.bonusQty > 0 && <div className="muted text-xs">{t('free', { n: l.bonusQty })}</div>}
+                {scanned(l) > 0 && <div className={`text-sm font-semibold ${isTicked ? 'text-green-700' : ''}`}>{tS('count', { n: scanned(l), need: l.need })}</div>}
               </div>
             </div>
             {(l.mustHave || l.keepCold || !right) && (

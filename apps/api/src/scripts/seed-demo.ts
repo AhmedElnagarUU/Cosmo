@@ -2,6 +2,7 @@
 // Everything goes through the real API, the same way a person would do it, so every business rule applies.
 //
 //   pnpm --filter @cosmo/api demo:seed
+//   pnpm --filter @cosmo/api demo:seed --barcodes   only gives the products of a demo that is already there a barcode
 //
 // Never run it against production. Every demo account gets the password printed at the end.
 import request from 'supertest';
@@ -51,7 +52,24 @@ async function firstLogin(phone: string, temporaryPassword: string): Promise<Cli
 
 const accounts: Array<[string, string, string]> = [];
 
+// Short made-up barcodes from 1001, easy to type when there is no scanner. No real product has them.
+let barcodes = 1000;
+const nextBarcode = () => String(++barcodes);
+
+async function addBarcodes() {
+  const w = await ownerDb.selectFrom('wholesalers').select('id').where('login_code', '=', LOGIN_CODE).executeTakeFirstOrThrow();
+  const rows = await ownerDb.selectFrom('products').select(['id', 'name_en', 'search_text', 'barcode']).where('wholesaler_id', '=', w.id).orderBy('created_at').orderBy('id').execute();
+  const used = new Set(rows.map((r) => r.barcode));
+  for (const r of rows.filter((x) => !x.barcode)) {
+    let barcode = nextBarcode();
+    while (used.has(barcode)) barcode = nextBarcode();
+    await ownerDb.updateTable('products').set({ barcode, search_text: `${r.search_text} ${barcode}` }).where('id', '=', r.id).execute();
+    console.log(barcode, r.name_en);
+  }
+}
+
 async function main() {
+  if (process.argv.includes('--barcodes')) return addBarcodes();
   const ownerPhone = '01000000001';
   const w = await createWholesaler(ownerDb, { name: 'Al Nour Pharma', loginCode: LOGIN_CODE, ownerName: 'Ahmed Elnagar', ownerPhone });
   const owner = await firstLogin(ownerPhone, w.temporaryPassword);
@@ -114,13 +132,13 @@ async function main() {
   type P = { id: string; cost: string };
   async function med(nameEn: string, nameAr: string, brandId: string, categoryId: string, dosageFormId: string, activeIngredient: string, strength: string, packSize: string, cost: string, sell: string, pub: string, storage = 'room'): Promise<P> {
     const r = await keeper.post('/products', {
-      productType: 'medicine', nameEn, nameAr, brandId, categoryId, unit: 'box', packSize, costPrice: cost, sellingPrice: sell, trackBatches: true,
+      productType: 'medicine', nameEn, nameAr, brandId, categoryId, unit: 'box', packSize, costPrice: cost, sellingPrice: sell, trackBatches: true, barcode: nextBarcode(),
       medicine: { activeIngredient, strength, dosageFormId, storage, publicPrice: pub },
     });
     return { id: r.id, cost };
   }
   async function cos(nameEn: string, nameAr: string, brandId: string, categoryId: string, packSize: string, cost: string, sell: string): Promise<P> {
-    const r = await keeper.post('/products', { productType: 'cosmetic', nameEn, nameAr, brandId, categoryId, unit: 'piece', packSize, costPrice: cost, sellingPrice: sell, trackBatches: false, cosmetic: {} });
+    const r = await keeper.post('/products', { productType: 'cosmetic', nameEn, nameAr, brandId, categoryId, unit: 'piece', packSize, costPrice: cost, sellingPrice: sell, trackBatches: false, barcode: nextBarcode(), cosmetic: {} });
     return { id: r.id, cost };
   }
   const p = {

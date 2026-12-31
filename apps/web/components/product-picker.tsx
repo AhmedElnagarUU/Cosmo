@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError, get } from '@/lib/api';
-import { scannedCode } from '@/lib/scan';
+import { beep, scannedCode } from '@/lib/scan';
 import { useName, type Named } from '@/lib/catalog';
 import { Meta } from './ui';
 
@@ -36,6 +36,7 @@ export function ProductPicker({ placeholder, onPick, onScan }: { placeholder: st
     setQ('');
     try {
       const found = (await get<{ items: PickedProduct[] }>(`/products?limit=1&barcode=${encodeURIComponent(code)}`)).items[0];
+      beep(!!found);
       if (found) return picked.current(found);
       // Perhaps a person typed a name such as B12: keep it. A number is cleared for the next scan.
       if (!/^\d+$/.test(code)) setQ((now) => now || code);

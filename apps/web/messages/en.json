@@ -636,8 +636,7 @@
     "discountMissing": "Write the public price and the supplier discount of each medicine. Write 0 when there is no discount.",
     "searchSupplier": "Search by supplier name",
     "chooseExisting": "Choose a saved supplier",
-    "scanned": "{name} was added. Write the quantity.",
-    "scannedAgain": "{name} is already on the invoice. To add another batch, search for it by name."
+    "scanned": "Quantity on the invoice: {n}. Each scan adds one, or type the quantity."
   },
   "invoiceReading": {
     "title": "Fill from the invoice",
@@ -1427,8 +1426,10 @@
     "label": "Scan the barcode with the scanner",
     "notFound": "No product has the barcode {code}. Search by name, or add it as a new product.",
     "failed": "The barcode {code} did not arrive. Scan it again.",
-    "notInOrder": "Wrong: the barcode {code} is not in this order. Do not put it in the box.",
-    "already": "{name} was already ticked",
-    "right": "Right: {name}, quantity {n}"
+    "notInOrder": "This product is not in the order. Do not put it in the box.",
+    "unknown": "No product has this barcode. Do not put it in the box.",
+    "tooMany": "The quantity is complete ({n}). This piece is too many.",
+    "count": "{n} of {need} done",
+    "complete": "Complete: {n} of {need}"
   }
 }

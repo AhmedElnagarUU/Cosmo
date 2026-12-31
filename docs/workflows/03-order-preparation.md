@@ -51,7 +51,7 @@ The system only recommends. The employee always makes the final choice, because 
 | A problem that needs the manager is reported with a reason. The order continues | C-111 |
 | Only one stock manager prepares an order at a time | C-77 |
 | One order line can be filled from more than one batch | |
-| A normal barcode scanner can tick a product. A barcode that is not in the order gives a warning. The phone camera is not used | |
+| A normal barcode scanner counts one piece for each scan, and ticks a complete product. A product that is not in the order, or one piece too many, gives a warning. The phone camera is not used. The count only helps the person, like the ticks | |
 | If less than the ordered quantity is found, the employee enters a reason. The extra reservation is released, and the customer is informed | C-38 |
 | If the short product is marked must have, the order waits for the customer's answer before it can be confirmed | C-39 |
 | Bonus units are picked together with the paid units | C-41 |
