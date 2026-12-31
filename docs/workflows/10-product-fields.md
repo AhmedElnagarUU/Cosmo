@@ -22,7 +22,7 @@ flowchart TD
 |---|---|---|---|
 | Name in Arabic | Yes | Yes | |
 | Name in English | Yes | Yes | |
-| Selling price | Yes | Yes | Only the owner can change it later (C-64) |
+| Selling price | Yes, or a discount | Yes | Only the owner can change it later (C-64) |
 | Product type | Already chosen | Yes | Medicine or cosmetic. It cannot change later |
 | Image | No | Yes | |
 | Barcode | No | No | Some local products have none |
@@ -46,6 +46,7 @@ All are optional.
 | Strength | Yes | For example "500 mg" |
 | Dosage form | Yes | Tablet, capsule, syrup, injection, cream, drops, and so on |
 | Public price | Yes | The price printed on the pack, shown next to the selling price |
+| Pharmacist discount | Yes | Percent from the public price, in place of a selling price (C-113) |
 | Registration number | No | The Egyptian Drug Authority number |
 | Needs a prescription | Yes | Yes or no |
 
@@ -67,6 +68,6 @@ All are optional.
 | A product with storage "fridge" shows a "keep cold" mark on preparation and delivery screens | C-68 |
 | Controlled medicines that need special records are not in the first version | C-70 |
 | Categories, brands, and dosage forms are chosen from lists, so the catalog stays clean and searchable. The owner and stock manager manage the lists | C-74 |
-| The public price is optional | C-84 |
+| The public price is optional, but a discount needs it | C-84, C-113 |
 | The stock value report says how many products have no cost price, and does not count them at cost | C-66 |
 

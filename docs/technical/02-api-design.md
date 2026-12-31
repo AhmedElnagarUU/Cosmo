@@ -161,6 +161,9 @@ Planned for later, not in the first version: `POST /auth/reset-code` and `POST /
 | POST | /customers/{id}/reset-password | Selling | Sets a temporary password, to send by WhatsApp (C-87) | CUS-02 |
 | GET | /password-reset-requests | Selling | Customers waiting for a new password (C-87) | CUS-02 |
 | GET | /customers/{id}/statement | Selling, Money | Invoices, payments, returns, and refunds with a running balance | ACC-06 |
+| GET | /customers/{id}/old-debt | Selling, Money | What the customer owed before Cosmo, or null (C-112) | ACC-14 |
+| POST | /customers/{id}/old-debt | Money | Writes it once: `amount` and `dueDate` | ACC-14 |
+| POST | /customers/{id}/old-debt/cancel | Money | Cancels it with a reason, when nothing is paid on it | ACC-14 |
 | GET | /my/profile | Customer | The customer's own details and balance | CUS-11 |
 
 ## 4. Catalog
@@ -179,7 +182,7 @@ Built in phase 2.
 | POST | /products/import | Products and stock | Saves the import in one transaction. If problems remain and `skipBadRows` is false, saves nothing | |
 | GET | /products/export | Products and stock | Every product's columns in the import template's layout, for the export file (up to 20,000) | |
 | PATCH | /products/{id} | Products and stock | Edits a product. Prices cannot be changed here | OWN-06 |
-| PATCH | /products/{id}/price | Owner | Changes the selling price. Saved in the price history (C-64) | OWN-07 |
+| PATCH | /products/{id}/price | Owner | Changes `sellingPrice`, or `publicPrice` with `discountPercent` (C-113). Saved in the price history (C-64) | OWN-07, OWN-18 |
 | POST | /products/{id}/deactivate | Products and stock | Hides the product from customers | OWN-06 |
 | POST | /products/{id}/activate | Products and stock | Shows the product to customers again | OWN-06 |
 | PUT | /products/{id}/image | Products and stock | Adds or replaces the product photo. A form upload with one file, `image`: JPEG, PNG, or WebP, at most 10 MB. Re-saved as WebP (A-36). Returns the product | |
@@ -371,7 +374,7 @@ Built in phase 9. Notifications are used from phase 1.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| GET | /dashboard | Employees | The home page: `todo` is the waiting work, the most urgent first, as `{ key, count }` without zeros. Each box adds its lines (C-109). `today` has the date, sales, and unpaid amount, only for the owner. Each count uses the same rule as its list: `/orders?late=1`, `/trips?status=`, `/returns?toSettle=1`, and `/products?stock=out` | HOME-01, OWN-09 |
+| GET | /dashboard | Employees | The home page: `todo` is the waiting work, the most urgent first, as `{ key, count }` without zeros. Each box adds its lines (C-109). `today` has the date, sales, and unpaid amount, only for the owner. Each count uses the same rule as its list: `/orders?late=1`, `/trips?status=`, `/returns?toSettle=1`, `/returns?collectSoon=1`, and `/products?stock=out` | HOME-01, OWN-09 |
 | GET | /activity | Activity log | Who did what, filtered by `userId`, `from`, `to`, `type`, and `important` (C-30). `by` is the name, `about` is the order number or name, and `people` is the list for the filter | OWN-10 |
 | GET | /reports/sales | Reports | Sales by period, product, or customer | OWN-12 |
 | GET | /reports/stock-value | Products and stock, Reports | Current stock value, and how many products have no cost price | OWN-12 |

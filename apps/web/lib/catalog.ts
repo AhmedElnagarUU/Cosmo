@@ -48,6 +48,7 @@ export interface Product extends Named {
     dosageForm: Named | null;
     storage: 'room' | 'fridge' | null;
     publicPrice: string | null;
+    discountPercent: string | null;
     registrationNumber?: string | null;
     needsPrescription: boolean | null;
   };

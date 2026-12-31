@@ -166,6 +166,21 @@ describe('product import', () => {
     expect(typeChange.body.problems[0].field).toBe('productType');
   });
 
+  it('a new public price moves the price of a product with a discount, only for the owner (C-113)', async () => {
+    const barcode = '6221000000994';
+    const p = (await stockManager.post('/api/v1/products', { productType: 'medicine', nameAr: 'بخصم', nameEn: 'Discounted', barcode, medicine: { publicPrice: '100.00', discountPercent: '20' } }).expect(201)).body;
+    const get = async () => (await w.owner.get(`/api/v1/products/${p.id}`).expect(200)).body;
+    const send = async (by: Client, row: Record<string, string>) =>
+      (await by.post('/api/v1/products/import', body([{ productType: 'medicine', nameEn: 'Discounted', barcode, ...row }], { mode: 'update' })).expect(200)).body;
+    expect((await send(stockManager, { publicPrice: '150' })).notices).toHaveLength(1);
+    expect((await get()).sellingPrice).toBe('80.00');
+    // The exported file still has the old selling price: it does not end the discount
+    expect((await send(w.owner, { publicPrice: '150', sellingPrice: '80' })).notices).toHaveLength(0);
+    expect(await get()).toMatchObject({ sellingPrice: '120.00', medicine: { publicPrice: '150.00', discountPercent: '20.00' } });
+    await send(w.owner, { sellingPrice: '110' });
+    expect(await get()).toMatchObject({ sellingPrice: '110.00', medicine: { discountPercent: null } });
+  });
+
   it('a sheet of names and prices is enough (C-66)', async () => {
     const least = { nameAr: 'فيتامين', nameEn: 'Vitamin', sellingPrice: '30' };
     // The type is never guessed

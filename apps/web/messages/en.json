@@ -489,7 +489,12 @@
     "optional": "optional",
     "notKnown": "Not known",
     "saveAndAdd": "Save and add another",
-    "onlyOut": "Only out of stock"
+    "onlyOut": "Only out of stock",
+    "byPrice": "By price",
+    "byDiscount": "By discount",
+    "pharmacistDiscount": "Pharmacist discount %",
+    "pharmacyPays": "The pharmacy pays:",
+    "discountOff": "{n}% off the public price {price}"
   },
   "movement": {
     "opening": "Opening",
@@ -693,7 +698,8 @@
     "outOfStock": "Out of stock",
     "none": "No products found",
     "publicPrice": "Public price {price}",
-    "closedNote": "We are closed now. You can still order, and we will review your order when we open."
+    "closedNote": "We are closed now. You can still order, and we will review your order when we open.",
+    "discount": "{n}% off"
   },
   "cart": {
     "title": "Cart",
@@ -917,7 +923,8 @@
     "cashHelp": "If the amount is the same, all cash payments of the trip are confirmed.",
     "cashReceived": "Cash received: {amount}",
     "cashMatches": "The same",
-    "cashDiffers": "Different: check the payments one by one"
+    "cashDiffers": "Different: check the payments one by one",
+    "oldDebt": "Old debt"
   },
   "returns": {
     "title": "Returns",
@@ -956,7 +963,10 @@
     "amount": "Amount (EGP)",
     "all": "All",
     "toCheck": "To check",
-    "toSettle": "To settle"
+    "toSettle": "To settle",
+    "collectSoon": "Collect soon",
+    "collectBy": "Collect before {date}",
+    "collectLate": "late"
   },
   "activity": {
     "title": "Activity log",
@@ -1075,7 +1085,9 @@
     "product_image_changed": "Product photo changed",
     "product_image_removed": "Product photo removed",
     "order_problem_reported": "Problem reported",
-    "order_problem_solved": "Problem solved"
+    "order_problem_solved": "Problem solved",
+    "old_debt_added": "Old debt added",
+    "old_debt_cancelled": "Old debt cancelled"
   },
   "reports": {
     "title": "Reports",
@@ -1310,6 +1322,19 @@
     "expired": "{n, plural, one {Remove 1 expired batch from the shelf} other {Remove {n} expired batches from the shelf}}",
     "nearExpiry": "{n, plural, one {1 batch expires soon} other {{n} batches expire soon}}",
     "outOfStock": "{n, plural, one {1 product is out of stock} other {{n} products are out of stock}}",
-    "orderProblems": "{n, plural, one {Solve a problem in 1 order} other {Solve problems in {n} orders}}"
+    "orderProblems": "{n, plural, one {Solve a problem in 1 order} other {Solve problems in {n} orders}}",
+    "expiredReturns": "{n, plural, one {Collect 1 expired return from its pharmacy} other {Collect {n} expired returns from pharmacies}}"
+  },
+  "oldDebt": {
+    "title": "Old debt",
+    "help": "What this customer already owed before you started with Cosmo.",
+    "add": "Add old debt",
+    "amount": "Amount (EGP)",
+    "dueDate": "Pay before",
+    "dueHint": "It can be a past date, if it is late already",
+    "remaining": "Remaining",
+    "pay": "Record a payment",
+    "open": "Open",
+    "cancel": "Cancel this debt"
   }
 }

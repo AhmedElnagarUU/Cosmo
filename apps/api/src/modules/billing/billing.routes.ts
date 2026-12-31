@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { cashHandoverSchema, officePaymentSchema, reasonSchema } from '@cosmo/shared';
+import { cashHandoverSchema, fromPiasters, officePaymentSchema, oldDebtSchema, reasonSchema, toPiasters } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth, actorOf } from '../../core/context';
@@ -8,18 +8,25 @@ import { errors } from '../../core/errors';
 import { pageOf, param } from '../../core/http';
 import type { AuthContext } from '../../core/context';
 import { todayIn } from '../stock/stock.service';
-import { balances, cancelPayment, cashHandover, decidePayment, recordOfficePayment, statement } from './billing.service';
+import { addOldDebt, balances, cancelOldDebt, cancelPayment, cashHandover, decidePayment, oldDebtOf, recordOfficePayment, statement } from './billing.service';
 
 async function today(trx: Trx, wholesalerId: string) {
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', wholesalerId).executeTakeFirstOrThrow();
   return todayIn(w.time_zone);
 }
 
+async function loadOldDebt(trx: Trx, customerId: string) {
+  const c = await trx.selectFrom('customers').select('id').where('id', '=', customerId).executeTakeFirst();
+  if (!c) throw errors.notFound();
+  const d = await oldDebtOf(trx, customerId);
+  return { oldDebt: d ? { invoiceId: d.id, amount: d.total, remaining: fromPiasters(toPiasters(d.total) - toPiasters(d.confirmed_paid) - toPiasters(d.return_credit)), dueDate: d.due_date } : null };
+}
+
 async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
   const inv = await trx
     .selectFrom('invoices as i')
     .innerJoin('customers as c', 'c.id', 'i.customer_id')
-    .innerJoin('orders as o', 'o.id', 'i.order_id')
+    .leftJoin('orders as o', 'o.id', 'i.order_id')
     .innerJoin('wholesalers as w', 'w.id', 'i.wholesaler_id')
     .selectAll('i')
     .select(['c.business_name', 'c.address', 'c.phone', 'o.order_number', 'w.name as wholesaler_name', 'w.phone as wholesaler_phone', 'w.address as wholesaler_address'])
@@ -40,6 +47,7 @@ async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
   return {
     id: inv.id,
     invoiceNumber: inv.invoice_number,
+    isOldDebt: inv.order_id === null,
     orderId: inv.order_id,
     orderNumber: inv.order_number,
     status: inv.status,
@@ -77,7 +85,7 @@ export function billingRoutes(): Router {
       if (req.query.status === 'open') q = q.where('i.status', 'in', ['unpaid', 'partially_paid']);
       if (req.query.overdue === '1') q = q.where('i.payment_choice', '=', 'credit').where('i.due_date', '<', t).where('i.status', 'in', ['unpaid', 'partially_paid']);
       const rows = await q
-        .select(['i.id', 'i.invoice_number', 'i.invoice_date', 'i.due_date', 'i.total', 'i.confirmed_paid', 'i.return_credit', 'i.status', 'i.payment_choice', 'c.business_name'])
+        .select(['i.id', 'i.order_id', 'i.invoice_number', 'i.invoice_date', 'i.due_date', 'i.total', 'i.confirmed_paid', 'i.return_credit', 'i.status', 'i.payment_choice', 'c.business_name'])
         .orderBy('i.invoice_date', 'desc')
         .orderBy('i.invoice_number', 'desc')
         .limit(limit)
@@ -88,6 +96,7 @@ export function billingRoutes(): Router {
         return {
           id: i.id,
           invoiceNumber: i.invoice_number,
+          isOldDebt: i.order_id === null,
           invoiceDate: i.invoice_date,
           dueDate: i.due_date,
           total: i.total,
@@ -190,6 +199,33 @@ export function billingRoutes(): Router {
       if (!c) throw errors.notFound();
       const b = (await balances(trx, [id], await today(trx, ctx.wholesalerId))).get(id);
       return { customer: { id: c.id, businessName: c.business_name }, overdue: b?.overdue ?? '0.00', ...(await statement(trx, id)) };
+    }));
+  });
+
+  // C-112, ACC-14
+  r.get('/customers/:id/old-debt', allow('customers.view'), async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, (trx) => loadOldDebt(trx, id)));
+  });
+
+  r.post('/customers/:id/old-debt', money, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(oldDebtSchema, req.body);
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      await addOldDebt(trx, actorOf(ctx), id, input);
+      return loadOldDebt(trx, id);
+    }));
+  });
+
+  r.post('/customers/:id/old-debt/cancel', money, async (req, res) => {
+    const ctx = auth(req);
+    const id = param(req, 'id');
+    const input = validate(reasonSchema, req.body);
+    res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      await cancelOldDebt(trx, actorOf(ctx), id, input.reason);
+      return loadOldDebt(trx, id);
     }));
   });
 

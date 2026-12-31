@@ -7,6 +7,7 @@ import { useLoad } from '@/lib/use-load';
 import { useTab } from '@/lib/use-tab';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
+import { CollectBy } from '@/components/collect-by';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
 
 interface Row {
@@ -20,9 +21,10 @@ interface Row {
   createdAt: string;
   customerName: string;
   orderNumber: string;
+  collectBy?: string | null;
 }
 
-const QUERY = { all: '', toCheck: 'status=requested', toSettle: 'toSettle=1' };
+const QUERY = { all: '', toCheck: 'status=requested', collectSoon: 'collectSoon=1', toSettle: 'toSettle=1' };
 
 // CUS-13, STK-13, ACC-11, ACC-13
 export default function ReturnsPage() {
@@ -31,7 +33,7 @@ export default function ReturnsPage() {
   const { me } = useMe();
   const staff = me.userType === 'employee';
   // The two kinds of waiting work, for the people who do it
-  const tabs = (['all', 'toCheck', 'toSettle'] as const).filter((x) => x === 'all' || may(me, x === 'toCheck' ? 'returns.check' : 'money.manage'));
+  const tabs = (['all', 'toCheck', 'collectSoon', 'toSettle'] as const).filter((x) => x === 'all' || may(me, x === 'toSettle' ? 'money.manage' : 'returns.check'));
   const [tab, setTab] = useTab(tabs, 'all');
   const { data, error } = useLoad(() => get<{ items: Row[] }>(`/returns?${QUERY[tab]}`), [tab]);
   if (error) return <ErrorBox error={error} />;
@@ -68,6 +70,7 @@ export default function ReturnsPage() {
                 {t('credit')}: <b><Money v={r.creditAmount} /></b>
               </span>
             </div>
+            <CollectBy date={r.collectBy} />
           </Card>
         </Link>
       ))}

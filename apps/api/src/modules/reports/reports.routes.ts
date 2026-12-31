@@ -6,6 +6,7 @@ import { auth } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { pageOf } from '../../core/http';
 import { nearExpiryDate, todayIn } from '../stock/stock.service';
+import { expiredToCollect } from '../returns/returns.service';
 import { withOpenProblem } from '../preparation/problems.service';
 
 async function n(trx: Trx, build: (t: Trx) => { executeTakeFirst: () => Promise<{ n: string | number | bigint } | undefined> }) {
@@ -66,6 +67,8 @@ export function reportRoutes(): Router {
       await line('failedDeliveries', 'goodsBack.list', () =>
         n(trx, (t) => t.selectFrom('trip_stops').select((eb) => eb.fn.countAll<string>().as('n')).where('result', '=', 'failed').where('goods_back_confirmed', '=', false)),
       );
+      // C-114: expired goods that must be collected soon, or are late
+      await line('expiredReturns', 'returns.check', () => n(trx, () => returns().where('id', 'in', expiredToCollect(trx, w.time_zone, today))));
       await line('overdueInvoices', 'money.manage', () =>
         n(trx, () => unpaid().select((eb) => eb.fn.countAll<string>().as('n')).where('payment_choice', '=', 'credit').where('due_date', '<', today)),
       );
@@ -104,7 +107,7 @@ export function reportRoutes(): Router {
       if (!ctx.isOwner) return { todo };
 
       // Two amounts for the owner: the sales report of today, and what is left on the unpaid invoices
-      const sales = await trx.selectFrom('invoices').select(sql<string>`coalesce(sum(total), 0)::text`.as('amount')).where('status', '<>', 'cancelled').where('invoice_date', '=', today).executeTakeFirstOrThrow();
+      const sales = await trx.selectFrom('invoices').select(sql<string>`coalesce(sum(total), 0)::text`.as('amount')).where('status', '<>', 'cancelled').where('order_id', 'is not', null).where('invoice_date', '=', today).executeTakeFirstOrThrow();
       const left = await unpaid().select(sql<string>`coalesce(sum(total - confirmed_paid - return_credit), 0)::text`.as('amount')).executeTakeFirstOrThrow();
       return { todo, today: { date: today, sales: fromPiasters(toPiasters(sales.amount)), unpaid: fromPiasters(toPiasters(left.amount)) } };
     });
@@ -184,6 +187,7 @@ export function reportRoutes(): Router {
           .innerJoin('customers as c', 'c.id', 'i.customer_id')
           .select(['c.id', 'c.business_name', sql<string>`sum(i.total)::text`.as('amount'), sql<string>`count(*)::text`.as('invoices')])
           .where('i.status', '<>', 'cancelled')
+          .where('i.order_id', 'is not', null) // An old debt is not a sale (C-112)
           .where('i.invoice_date', '>=', from)
           .where('i.invoice_date', '<=', to)
           .groupBy(['c.id', 'c.business_name'])
@@ -196,6 +200,7 @@ export function reportRoutes(): Router {
           .selectFrom('invoices')
           .select(['invoice_date', sql<string>`sum(total)::text`.as('amount'), sql<string>`count(*)::text`.as('invoices')])
           .where('status', '<>', 'cancelled')
+          .where('order_id', 'is not', null)
           .where('invoice_date', '>=', from)
           .where('invoice_date', '<=', to)
           .groupBy('invoice_date')

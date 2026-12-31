@@ -13,7 +13,7 @@ interface Statement {
   customer?: { businessName: string };
   balance: string;
   overdue: string;
-  rows: Array<{ kind: 'invoice' | 'payment' | 'return' | 'refund'; id: string; reference: string; date: string; amount: string; balance: string }>;
+  rows: Array<{ kind: 'invoice' | 'old_debt' | 'payment' | 'return' | 'refund'; id: string; reference: string; date: string; amount: string; balance: string }>;
 }
 
 // ACC-06: every invoice, payment, and return credit in date order, with a running balance
@@ -27,7 +27,7 @@ export default function StatementPage() {
   const { data, error } = useLoad(() => get<Statement>(path), [path]);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
-  const label = { invoice: t('rowInvoice'), payment: t('rowPayment'), return: t('rowReturn'), refund: t('rowRefund') };
+  const label = { invoice: t('rowInvoice'), old_debt: t('oldDebt'), payment: t('rowPayment'), return: t('rowReturn'), refund: t('rowRefund') };
   return (
     <div className="space-y-4">
       <PageTitle keep={!!data.customer} action={<button type="button" className="btn btn-secondary no-print" onClick={() => window.print()}><Icon name="print" size={18} /> {t('print')}</button>}>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { applyDiscount } from './money';
 
 // Product fields (C-66, docs/workflows/10-product-fields.md)
 
@@ -22,6 +23,9 @@ const optionalText = (max = 200) =>
 // Not filled means "not known" (C-66). It is kept as null, never as 0 or a guess.
 const optionalId = z.string().uuid().optional().nullable().transform((v) => v ?? null);
 const optionalMoney = moneySchema.optional().nullable().transform((v) => v ?? null);
+
+// More than 0 and less than 100
+const percent = z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, 'invalid_percent').refine((v) => Number(v) > 0, 'invalid_percent');
 
 export const listItemSchema = z.object({
   nameAr: text(100),
@@ -77,14 +81,31 @@ const newProduct = {
   ...productBase,
   suggestionId: z.string().uuid().optional().nullable(),
   costPrice: optionalMoney,
-  sellingPrice: moneySchema,
+  sellingPrice: optionalMoney,
   trackBatches: z.boolean().optional().default(true),
 };
 
-export const createProductSchema = z.discriminatedUnion('productType', [
-  z.object({ productType: z.literal('medicine'), ...newProduct, medicine: medicineDetailsSchema.optional().default({}) }),
-  z.object({ productType: z.literal('cosmetic'), ...newProduct, cosmetic: cosmeticDetailsSchema.optional().default({}) }),
-]);
+// A medicine can have a discount from its public price in place of a selling price (C-113)
+export const createProductSchema = z
+  .discriminatedUnion('productType', [
+    z.object({
+      productType: z.literal('medicine'),
+      ...newProduct,
+      medicine: medicineDetailsSchema.extend({ discountPercent: percent.optional().nullable().transform((v) => v ?? null) }).optional().default({}),
+    }),
+    z.object({ productType: z.literal('cosmetic'), ...newProduct, cosmetic: cosmeticDetailsSchema.optional().default({}) }),
+  ])
+  .transform((v, ctx) => {
+    const { discountPercent, publicPrice } = v.productType === 'medicine' ? v.medicine : { discountPercent: null, publicPrice: null };
+    const refuse = (path: string[], message: string) => {
+      ctx.addIssue({ code: 'custom', path, message });
+      return z.NEVER;
+    };
+    if (!discountPercent) return v.sellingPrice === null ? refuse(['sellingPrice'], 'required') : { ...v, sellingPrice: v.sellingPrice };
+    if (v.sellingPrice !== null) return refuse(['sellingPrice'], 'price_or_discount');
+    if (publicPrice === null) return refuse(['medicine', 'publicPrice'], 'required');
+    return { ...v, sellingPrice: applyDiscount(publicPrice, discountPercent) };
+  });
 
 // Editing never changes prices (C-64). The product type cannot change.
 export const updateProductSchema = z.object({
@@ -95,8 +116,11 @@ export const updateProductSchema = z.object({
 });
 
 export const priceChangeSchema = z
-  .object({ sellingPrice: moneySchema.optional(), costPrice: moneySchema.optional() })
-  .refine((v) => v.sellingPrice !== undefined || v.costPrice !== undefined, 'nothing_to_change');
+  .object({ sellingPrice: moneySchema.optional(), costPrice: moneySchema.optional(), publicPrice: moneySchema.optional(), discountPercent: percent.optional() })
+  .refine((v) => v.sellingPrice !== undefined || v.costPrice !== undefined || v.discountPercent !== undefined, 'nothing_to_change')
+  // C-113: a price, or a public price with a discount
+  .refine((v) => (v.publicPrice === undefined) === (v.discountPercent === undefined), { message: 'required', path: ['publicPrice'] })
+  .refine((v) => v.discountPercent === undefined || v.sellingPrice === undefined, { message: 'price_or_discount', path: ['sellingPrice'] });
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date');
 

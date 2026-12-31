@@ -9,7 +9,7 @@ import { todayIn } from '../stock/stock.service';
 // Invoices and payments (docs/workflows/05-invoices-and-payments.md):
 // C-17, C-26, C-27, C-33, C-36, C-41, C-47, C-58, C-59, C-78, C-79, C-80
 
-function addDays(date: string, days: number) {
+export function addDays(date: string, days: number) {
   const d = new Date(date + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
@@ -152,8 +152,9 @@ export async function recordOfficePayment(
   if (!inv) throw errors.notFound();
   if (inv.status === 'cancelled' || inv.status === 'paid') throw changed('This invoice has nothing left to pay', 'لا يوجد مبلغ متبقٍ على هذه الفاتورة');
   // C-80: with invoices made earlier (C-58) there is an invoice before the goods arrive
-  const o = await trx.selectFrom('orders').select('status').where('id', '=', inv.order_id).executeTakeFirstOrThrow();
-  if (o.status !== 'delivered') throw errors.rule({ en: 'This order is not delivered yet. It can be paid after delivery', ar: 'لم يتم تسليم هذا الطلب بعد. يمكن دفعه بعد التسليم' });
+  // An old debt has no order (C-112)
+  const o = inv.order_id ? await trx.selectFrom('orders').select('status').where('id', '=', inv.order_id).executeTakeFirstOrThrow() : null;
+  if (o && o.status !== 'delivered') throw errors.rule({ en: 'This order is not delivered yet. It can be paid after delivery', ar: 'لم يتم تسليم هذا الطلب بعد. يمكن دفعه بعد التسليم' });
   const left = await remainingOn(trx, inv.id);
   if (toPiasters(input.amount) > left) {
     throw errors.rule({ en: `The amount is more than the ${fromPiasters(left)} left`, ar: `المبلغ أكبر من المتبقي ${fromPiasters(left)}` }, { left: fromPiasters(left) });
@@ -179,6 +180,54 @@ export async function recordOfficePayment(
   await recalcInvoice(trx, inv.id);
   await logActivity(trx, actor, { action: 'payment_recorded', entityType: 'invoice', entityId: inv.id, details: { amount: input.amount, method: input.method } });
   return p.id;
+}
+
+// ---------- Old debts (C-112) ----------
+
+export async function oldDebtOf(trx: Trx, customerId: string) {
+  return trx.selectFrom('invoices').selectAll().where('customer_id', '=', customerId).where('order_id', 'is', null).where('status', '<>', 'cancelled').executeTakeFirst();
+}
+
+export async function addOldDebt(trx: Trx, actor: Actor, customerId: string, input: { amount: string; dueDate: string }) {
+  // Locked, so two taps at the same moment wait for each other
+  const c = await trx.selectFrom('customers').select('business_name').where('id', '=', customerId).forUpdate().executeTakeFirst();
+  if (!c) throw errors.notFound();
+  const existing = await oldDebtOf(trx, customerId);
+  if (existing) {
+    // The same tap again, after a lost answer
+    if (toPiasters(existing.total) === toPiasters(input.amount) && existing.due_date === input.dueDate) return;
+    throw changed('This customer already has an old debt. Cancel it first', 'هذا العميل عليه دين قديم مسجل. ألغه أولاً');
+  }
+  const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', actor.wholesalerId).executeTakeFirstOrThrow();
+  const today = todayIn(w.time_zone);
+  const inv = await trx
+    .insertInto('invoices')
+    .values({
+      wholesaler_id: actor.wholesalerId,
+      invoice_number: await nextNumber(trx, actor.wholesalerId, 'old_debt', 'OLD'),
+      order_id: null,
+      customer_id: customerId,
+      // It can be late already
+      invoice_date: input.dueDate < today ? input.dueDate : today,
+      due_date: input.dueDate,
+      payment_choice: 'credit',
+      subtotal: input.amount,
+      total: input.amount,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await logActivity(trx, actor, { action: 'old_debt_added', entityType: 'invoice', entityId: inv.id, details: { amount: input.amount, customer: c.business_name } });
+}
+
+// A mistake is cancelled with a reason and written again, never changed (C-10)
+export async function cancelOldDebt(trx: Trx, actor: Actor, customerId: string, reason: string) {
+  const c = await trx.selectFrom('customers').select('business_name').where('id', '=', customerId).forUpdate().executeTakeFirst();
+  if (!c) throw errors.notFound();
+  const inv = await trx.selectFrom('invoices').selectAll().where('customer_id', '=', customerId).where('order_id', 'is', null).where('status', '<>', 'cancelled').forUpdate().executeTakeFirst();
+  if (!inv) throw changed('This customer has no old debt', 'لا يوجد دين قديم على هذا العميل');
+  if (toPiasters(inv.confirmed_paid) > 0) throw errors.rule({ en: 'Part of this debt is paid. Cancel its payments first', ar: 'تم دفع جزء من هذا الدين. ألغ مدفوعاته أولاً' });
+  await trx.updateTable('invoices').set({ status: 'cancelled', cancelled_at: new Date() }).where('id', '=', inv.id).execute();
+  await logActivity(trx, actor, { action: 'old_debt_cancelled', entityType: 'invoice', entityId: inv.id, reason, details: { amount: inv.total, customer: c.business_name }, important: true });
 }
 
 // A trip closes when every payment is checked and the cash was handed over (C-27, C-44)
@@ -295,7 +344,7 @@ export async function statement(trx: Trx, customerId: string) {
   const w = await trx.selectFrom('customers as c').innerJoin('wholesalers as w', 'w.id', 'c.wholesaler_id').select('w.time_zone').where('c.id', '=', customerId).executeTakeFirstOrThrow();
   // The wholesaler's day, as on the invoice. In UTC a return after midnight would come before its invoice.
   const day = (at: Date) => todayIn(w.time_zone, new Date(at));
-  const invoices = await trx.selectFrom('invoices').select(['id', 'invoice_number', 'invoice_date', 'total', 'created_at']).where('customer_id', '=', customerId).where('status', '<>', 'cancelled').execute();
+  const invoices = await trx.selectFrom('invoices').select(['id', 'invoice_number', 'invoice_date', 'total', 'created_at', 'order_id']).where('customer_id', '=', customerId).where('status', '<>', 'cancelled').execute();
   const payments = await trx
     .selectFrom('payments')
     .select(['id', 'amount', 'method', 'paid_on', 'decided_at', 'invoice_id'])
@@ -321,7 +370,7 @@ export async function statement(trx: Trx, customerId: string) {
     // C-69: what is left over after the unpaid part is a credit, until it is paid back
     ...leftOvers.map((r) => ({ kind: 'return' as const, id: r.id + '-left', number: r.return_number, date: day(r.completed_at!), at: new Date(r.completed_at!).getTime() + 1, amount: -toPiasters(r.left_over) })),
     ...refunds.map((r) => ({ kind: 'refund' as const, id: r.id, number: r.method, date: r.refunded_on, at: new Date(r.created_at).getTime(), amount: toPiasters(r.amount) })),
-    ...invoices.map((i) => ({ kind: 'invoice' as const, id: i.id, number: i.invoice_number, date: i.invoice_date, at: new Date(i.created_at).getTime(), amount: toPiasters(i.total) })),
+    ...invoices.map((i) => ({ kind: i.order_id ? ('invoice' as const) : ('old_debt' as const), id: i.id, number: i.invoice_number, date: i.invoice_date, at: new Date(i.created_at).getTime(), amount: toPiasters(i.total) })),
     ...payments.map((p) => ({ kind: 'payment' as const, id: p.id, number: p.method, date: p.paid_on, at: new Date(p.decided_at ?? p.paid_on).getTime(), amount: -toPiasters(p.amount) })),
     ...returns.map((r) => ({ kind: 'return' as const, id: r.id, number: r.return_number, date: day(r.completed_at ?? r.created_at), at: new Date(r.completed_at ?? r.created_at).getTime(), amount: -toPiasters(r.applied_to_invoice) })),
   ].sort((a, b) => (a.date === b.date ? a.at - b.at : a.date < b.date ? -1 : 1));

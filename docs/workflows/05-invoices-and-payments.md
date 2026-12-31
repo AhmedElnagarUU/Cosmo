@@ -28,6 +28,14 @@ The credit period is set per customer. It starts at 30 days, and the owner can c
 
 The invoice is created when delivery is confirmed, so it always matches what the customer has. No printed invoice travels with the goods. A delivery note is used instead.
 
+## Debts from before Cosmo (C-112)
+
+A person with "Money" opens the customer, taps "Add old debt", and writes the amount and the last day to pay. The date can be in the past.
+
+- The customer sees it in their invoices and statement.
+- It is paid like any invoice, also in parts.
+- To correct it: cancel its payments, cancel the debt with a reason, and write it again.
+
 ## Offers on the invoice (C-41)
 
 | Offer | What the invoice shows |

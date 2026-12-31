@@ -8,6 +8,7 @@ import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle } from '@/components/ui';
 import { CustomerForm, type CustomerFields } from '@/components/customer-form';
+import { OldDebtCard } from '@/components/old-debt';
 import { FirstLoginCard } from '@/components/first-login-card';
 
 interface Customer extends CustomerFields {
@@ -110,6 +111,8 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           </>
         )}
       </Card>
+
+      <OldDebtCard customerId={id} creditDays={data.creditDays} />
 
       {reset && <FirstLoginCard details={reset} wholesalerName={me.wholesaler.name} />}
 

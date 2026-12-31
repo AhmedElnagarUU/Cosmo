@@ -50,7 +50,7 @@ export default function NewProductPage() {
       if (file) await upload(`/products/${p.id}/image`, 'image', file).catch(() => (photoFailed = true));
       if (!another) return router.replace(`/app/products/${p.id}${photoFailed ? '?photoError=1' : ''}`);
       setSaved({ id: p.id, name: value.nameAr, photoFailed });
-      setValue({ ...emptyProduct, productType: value.productType });
+      setValue({ ...emptyProduct, productType: value.productType, priceBy: value.priceBy });
       setSuggestion(null);
       setFile(null);
       setRound((n) => n + 1);

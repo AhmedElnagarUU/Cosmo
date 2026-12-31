@@ -341,6 +341,13 @@ timeline
 - **Decision:** The people with "Orders" get an alert and a line on the home page. The owner gets the alert only when there is no other manager, and always has the line. The order can still be finished.
 - **Trade-off:** An order can leave the warehouse before the manager reads the message. Stopping it would make every order wait when the manager is busy.
 
+### J-37 · An old debt is an invoice, and a discount is saved
+*2026-12-31 · adds C-112, C-113, C-114*
+
+- **Context:** A wholesaler who starts with Cosmo already has customers who owe money, and Egyptian medicine prices are a discount from the public price. The app knew neither.
+- **Decision:** An old debt is an invoice without an order, so payments, overdue, and the statement need no second way. The discount is saved, not only used once, because public prices change: then the owner changes one number.
+- **Trade-off:** The old debt is one amount, without the old invoices behind it. An imported sheet has no discount column yet: a new product in a sheet needs its selling price.
+
 ## How to add an entry
 
 When an important decision is made:

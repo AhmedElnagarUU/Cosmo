@@ -9,6 +9,7 @@ const LISTS: Record<string, { needs: Action; path: string; pick?: (body: any) =>
   orderProblems: { needs: 'orders.decide', path: '/orders?problem=1&limit=100' },
   lateOrders: { needs: 'orders.follow', path: '/orders?late=1&limit=100' },
   failedDeliveries: { needs: 'goodsBack.list', path: '/trip-stops/goods-to-return' },
+  expiredReturns: { needs: 'returns.check', path: '/returns?collectSoon=1' },
   overdueInvoices: { needs: 'money.manage', path: '/invoices?overdue=1&limit=100' },
   acceptOrders: { needs: 'orders.decide', path: '/orders?status=placed&limit=100' },
   newPasswords: { needs: 'customers.manage', path: '/password-reset-requests' },
@@ -66,6 +67,12 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
     for (const d of [one, two]) await as.sales.post('/api/v1/returns', { orderId: d.orderId, reason: 'damaged', lines: [{ orderLineId: d.lineId, quantity: 1 }] }).expect(201);
     await sql`update invoices set payment_choice = 'credit', invoice_date = invoice_date - 40, due_date = invoice_date - 10 where order_id = ${two.orderId}`.execute(ownerDb);
     await sql`update customer_returns set status = 'completed', left_over = 5 where order_id = ${two.orderId}`.execute(ownerDb);
+    // Expired goods, asked for 10 days ago: 5 days left (C-114). One from today is not urgent yet
+    const three = await s.delivered(p, 3);
+    for (const days of [10, 0]) {
+      const r = (await as.sales.post('/api/v1/returns', { orderId: three.orderId, reason: 'expired', lines: [{ orderLineId: three.lineId, quantity: 1 }] }).expect(201)).body;
+      await sql`update customer_returns set created_at = created_at - ${days} * interval '1 day' where id = ${r.id}`.execute(ownerDb);
+    }
     // A trip with one failed stop, a trip that is only planned, and one order without a trip
     const ready = async (n: number) => {
       const o = await s.order(p, n);

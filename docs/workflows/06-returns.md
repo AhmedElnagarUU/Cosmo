@@ -79,6 +79,17 @@ Example: an invoice of 1,000 is paid 600. The customer returns goods worth 500. 
 - Refused at the door
 - Other (with a note)
 
+## Expired goods (C-114)
+
+```mermaid
+flowchart LR
+    A[Return with the reason Expired] --> B[Shows: collect before, 15 days later]
+    B --> C{5 days or less left?}
+    C -- Yes --> D[First lines of the home page,<br/>until the goods are checked or the return is cancelled]
+```
+
+The number of days is assumed (A-39).
+
 ## Rules
 
 | Rule | Decision |

@@ -43,6 +43,8 @@ const BODY: Record<string, (ids: Ids) => object> = {
   'PATCH /employees/:id': () => ({ name: 'Changed' }),
   'PATCH /customers/:id': () => ({ businessName: 'Changed' }),
   'PATCH /customers/:id/credit': () => ({ creditAllowed: true, creditDays: 30 }),
+  'POST /customers/:id/old-debt': () => ({ amount: '5.00', dueDate: '2090-01-01' }),
+  'POST /customers/:id/old-debt/cancel': () => ({ reason: 'No' }),
   'PATCH /categories/:id': () => ({ nameEn: 'Changed' }),
   'PATCH /brands/:id': () => ({ nameEn: 'Changed' }),
   'PATCH /dosage-forms/:id': () => ({ nameEn: 'Changed' }),

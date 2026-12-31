@@ -123,10 +123,18 @@ export const officePaymentSchema = z.object({
   paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date'),
   reference: z.string().trim().max(100).optional().nullable(),
 });
+// C-112: what the customer owed before Cosmo
+export const oldDebtSchema = z.object({
+  amount: money.refine((v) => Number(v) > 0, 'invalid_money'),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'invalid_date'),
+});
 export const cashHandoverSchema = z.object({ cashReceived: money, note: z.string().trim().max(500).optional().nullable() });
 
 // ---------- Customer returns (phase 8) ----------
 export const RETURN_REASONS = ['not_needed', 'damaged', 'wrong_product', 'wrong_quantity', 'expired', 'other'] as const;
+// C-114: expired goods are collected within 15 days. The home page says it when 5 days or less are left.
+export const EXPIRED_RETURN_DAYS = 15;
+export const EXPIRED_RETURN_WARN_DAYS = 5;
 export const createReturnSchema = z
   .object({
     orderId: z.string().uuid(),

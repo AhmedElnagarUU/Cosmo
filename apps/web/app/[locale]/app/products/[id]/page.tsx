@@ -11,6 +11,7 @@ import { useDateFormat, useName, type Product } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, SelectField, fieldError, Money } from '@/components/ui';
 import { OfferBadge } from '@/components/offer-badge';
 import { ProductPhoto } from '@/components/product-photo';
+import { PriceFields, type PriceValue } from '@/components/price-fields';
 import { ProductForm, fromProduct, toBody, type ProductFormValue } from '@/components/product-form';
 
 interface Batch {
@@ -65,7 +66,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   const moves = useLoad(() => (canEdit ? get<{ items: Movement[] }>(`/products/${id}/movements?limit=30`) : Promise.resolve({ items: [] as Movement[] })), [id]);
 
   const [editing, setEditing] = useState<ProductFormValue | null>(null);
-  const [prices, setPrices] = useState<{ sellingPrice: string; costPrice: string } | null>(null);
+  const [prices, setPrices] = useState<(PriceValue & { costPrice: string }) | null>(null);
   const [offer, setOffer] = useState({ offerType: 'discount' as 'discount' | 'bonus', discountPercent: '', buyQuantity: '10', freeQuantity: '1', startsOn: '', endsOn: '' });
   const [adjust, setAdjust] = useState({ batchId: '', batchNumber: '', expiryDate: '', counted: '', reason: '' });
   const [damage, setDamage] = useState({ batchId: '', kind: 'damaged' as 'damaged' | 'lost', quantity: '', reason: '' });
@@ -193,10 +194,10 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             className="grid gap-3 md:grid-cols-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (await run('prices', () => patch(`/products/${id}/price`, { sellingPrice: prices.sellingPrice, ...(prices.costPrice.trim() && { costPrice: prices.costPrice }) }))) setPrices(null);
+              if (await run('prices', () => patch(`/products/${id}/price`, { ...(prices.by === 'discount' ? { publicPrice: prices.publicPrice, discountPercent: prices.discountPercent } : { sellingPrice: prices.sellingPrice }), ...(prices.costPrice.trim() && { costPrice: prices.costPrice }) }))) setPrices(null);
             }}
           >
-            <Field label={t('sellingPrice')} dir="ltr" inputMode="decimal" required value={prices.sellingPrice} onChange={(e) => setPrices({ ...prices, sellingPrice: e.target.value })} error={section === 'prices' ? fieldError(error, 'sellingPrice', tErr) : undefined} />
+            <PriceFields label={t('sellingPrice')} medicine={!!p.medicine} value={prices} onChange={(v) => setPrices({ ...prices, ...v })} error={section === 'prices' ? error : null} />
             <Field label={t('costPrice')} dir="ltr" inputMode="decimal" required={!!p.costPrice} value={prices.costPrice} onChange={(e) => setPrices({ ...prices, costPrice: e.target.value })} error={section === 'prices' ? fieldError(error, 'costPrice', tErr) : undefined} />
             <div className="flex gap-2">
               <button className="btn btn-primary" disabled={busy}>
@@ -214,6 +215,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               <div className="text-lg font-bold">
                 <Money v={p.sellingPrice} />
               </div>
+              {p.medicine?.discountPercent && <div className="muted text-sm">{t('discountOff', { n: Number(p.medicine.discountPercent), price: p.medicine.publicPrice ?? '' })}</div>}
             </div>
             {p.costPrice !== undefined && (
               <div>
@@ -223,7 +225,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               </div>
             )}
             {owner && (
-              <button type="button" className="btn btn-secondary" onClick={() => setPrices({ sellingPrice: p.sellingPrice, costPrice: p.costPrice ?? '' })}>
+              <button type="button" className="btn btn-secondary" onClick={() => setPrices({ by: p.medicine?.discountPercent ? 'discount' : 'price', sellingPrice: p.sellingPrice, publicPrice: p.medicine?.publicPrice ?? '', discountPercent: p.medicine?.discountPercent ? String(Number(p.medicine.discountPercent)) : '', costPrice: p.costPrice ?? '' })}>
                 {tApp('edit')}
               </button>
             )}

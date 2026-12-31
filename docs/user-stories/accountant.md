@@ -65,6 +65,13 @@ As an accountant, I want to see credit invoices that are past their due date, so
 - I see overdue invoices grouped by customer, with the number of days late.
 - The system does not block the customer. The owner decides what to do (C-33).
 
+### ACC-14 Write an old debt
+As an accountant, I want to write what a customer already owed before Cosmo, so that the balance is right from the first day.
+
+- On the customer's page I write the amount and the last day to pay (C-112).
+- I record payments on it like on any invoice.
+- If I made a mistake, I cancel it with a reason and write it again.
+
 ## Suppliers
 
 ### ACC-09 Record a payment to a supplier

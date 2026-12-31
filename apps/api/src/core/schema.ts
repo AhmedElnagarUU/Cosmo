@@ -223,6 +223,7 @@ export interface MedicineDetailsTable {
   dosage_form_id: string | null;
   storage: 'room' | 'fridge' | null;
   public_price: string | null;
+  discount_percent: string | null;
   registration_number: string | null;
   needs_prescription: boolean | null;
 }
@@ -562,7 +563,8 @@ export interface InvoicesTable {
   id: Uuid;
   wholesaler_id: string;
   invoice_number: string;
-  order_id: string;
+  // null: a debt from before Cosmo (C-112)
+  order_id: string | null;
   customer_id: string;
   invoice_date: string;
   due_date: string;

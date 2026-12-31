@@ -102,6 +102,7 @@ Rules when updating:
 
 - The product type never changes (same as the form).
 - Only the **owner** can change prices (C-64). Each price change goes through the price screen's code, so it is saved in price history. When the stock manager imports, price columns are ignored for existing products, and the preview says so.
+- When a product has a pharmacist discount (C-113), a new public price in the sheet gives a new selling price, so only the owner can import it. A different selling price in the sheet ends the discount.
 
 ### Step 6 — Preview and saving
 

@@ -26,6 +26,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-68 | A product stored in the fridge shows a "keep cold" mark to the stock manager and the delivery person |
 | C-71 | Removed on 2026-12-30: owners no longer add product fields of their own. The saved values were deleted |
 | C-84 | The public price of a medicine is an optional field |
+| C-113 | The price of a medicine is written in one of two ways: a selling price, or the public price and the pharmacist discount in percent. With a discount, the backend calculates the selling price, rounded to the piaster, and customers see the discount. It is the same for every customer (C-06). When the public price changes, the selling price follows, so only the owner changes it (C-64). A selling price written by hand ends the discount. An offer (C-41) comes on top of it |
 | C-70 | Controlled medicines that need special records are not in the first version |
 | C-40 | The app works one clear way, with three owner settings only: working hours, closed days, and minimum order value |
 | C-46 | Notifications are inside the app only. No SMS, WhatsApp, or email. They are designed so that other channels can be added later without rebuilding |
@@ -92,6 +93,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-69 | A return first reduces the unpaid part of its invoice. If the invoice is already paid, the wholesaler and the customer choose: money back, or a credit on the customer's balance. The accountant records the refund by cash, InstaPay, or Vodafone Cash, and the owner gets an alert |
 | C-58 | The invoice is always created on delivery |
 | C-59 | Each payment is recorded against one invoice |
+| C-112 | What a customer owed before Cosmo is written once, as an amount and a last day to pay, by a person with "Money". It is an invoice without an order or products, numbered OLD-2026-00001: it is paid, becomes overdue, and shows on the statement like the others. It is never counted as a sale. A mistake is cancelled with a reason and written again (C-10), and only when nothing is paid on it |
 
 ### Delivery and returns
 
@@ -103,6 +105,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-28 | A person with "Delivery planning" assigns ready orders to delivery people and follows them. A trip can go to anyone with "My deliveries", or to the owner |
 | C-81 | The delivery person can change the order of stops during the trip. The change is recorded |
 | C-82 | Customer returns have no fixed time limit. The employee decides when creating the return |
+| C-114 | A return with the reason "expired" shows the last day to collect it from the customer: 15 days after it was created (A-39). When 5 days or less are left, or it is late, it is on the home page of people with "Returns" and the owner. The customer does not see the date. Nothing is blocked |
 | C-83 | A high-value return needs no approval step. The owner gets an alert for every completed return |
 | C-44 | The customer signs a paper on delivery, and the wholesaler keeps it in their own way. The app does not follow the paper. A trip closes when its cash is handed over and its payments are checked |
 | C-47 | Items the customer refuses at the door are handled as a return, with a reason. There is no "Partially delivered" status |
@@ -179,6 +182,7 @@ See [AI assistance](workflows/11-ai-assistance.md).
 | A-36 | Photo format | Re-saved as WebP at 1200 px and 320 px, metadata removed, the original not kept | Small files for weak connections; removes hidden data such as location |
 | A-37 | Photo addresses | Public R2 address with random file names | Customers see the photos anyway; public files load fastest and cost nothing to serve |
 | A-38 | Old photos | Deleted from R2 when replaced or removed. A failed delete does not stop the change | Keeps storage clean without making uploads fragile |
+| A-39 | Collecting expired medicine | 15 days from the request, reminder from 5 days before | From news about decision 715 of 2026 of the Egyptian Drug Authority. We did not read the official text. A lawyer must confirm the days, and if medicine warehouses are covered. The news also speaks of a 3% limit, fines, and returning goods to the manufacturer in 15 days: none of these is in the app |
 
 ## Open — needs a decision
 
@@ -231,6 +235,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Home pages (refactor phase 4) | The dashboard with 22 numbers became one list, "Do this now" (C-109), and the pharmacy home shows the order that is on its way |
 | Faster daily work (refactor phase 5) | One button for the usual case of accept, prepare, and deliver (C-110). Cash that matches confirms the cash payments of the trip (C-27) |
 | Checklist and problems | The preparation page became a checklist, after a comparison with other systems, and a problem can be reported to the manager (C-111). It went to the owner for a short time, and was changed at the project owner's request |
+| Ready for the market | Old debts (C-112), the pharmacist discount (C-113), and the last day to collect expired goods (C-114), after a comparison with other systems |
 
 ## How decisions change
 

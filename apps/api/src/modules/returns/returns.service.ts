@@ -1,17 +1,34 @@
-import { fromPiasters, toPiasters } from '@cosmo/shared';
+import { sql } from 'kysely';
+import { EXPIRED_RETURN_DAYS, EXPIRED_RETURN_WARN_DAYS, fromPiasters, toPiasters } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
 import { notify, peopleWho, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
-import { receiveCustomerReturn } from '../stock/stock.service';
-import { invoiceOf, recalcInvoice, remainingOn } from '../billing/billing.service';
+import { receiveCustomerReturn, todayIn } from '../stock/stock.service';
+import { addDays, invoiceOf, recalcInvoice, remainingOn } from '../billing/billing.service';
 import { unitCredit } from '../delivery/delivery.service';
 
 // Customer returns and refunds (docs/workflows/06-returns.md)
 
 const changed = (en: string, ar: string) => new AppError(409, 'STATUS_CHANGED', { en, ar });
+
+// C-114: the last day to collect expired goods, or null when nothing waits
+export function collectBy(r: { status: string; source: string; reason: string; created_at: Date }, zone: string) {
+  if (r.status !== 'requested' || r.source !== 'normal' || r.reason !== 'expired') return null;
+  return addDays(todayIn(zone, new Date(r.created_at)), EXPIRED_RETURN_DAYS);
+}
+
+// The ones with 5 days or less left, and the late ones
+export const expiredToCollect = (trx: Trx, zone: string, today: string) =>
+  trx
+    .selectFrom('customer_returns')
+    .select('id')
+    .where('status', '=', 'requested')
+    .where('source', '=', 'normal')
+    .where('reason', '=', 'expired')
+    .where(sql<string>`(created_at at time zone ${zone})::date`, '<=', addDays(today, EXPIRED_RETURN_WARN_DAYS - EXPIRED_RETURN_DAYS));
 
 // SAL-05: an employee starts a return from a delivered order (C-19, C-62). No time limit (C-82).
 export async function createReturn(
@@ -208,6 +225,7 @@ export async function loadReturn(trx: Trx, ctx: AuthContext, id: string) {
     .select(['l.id', 'l.quantity', 'l.condition', 'l.unit_credit', 'l.line_credit', 'p.name_ar', 'p.name_en', 'b.batch_number'])
     .where('l.customer_return_id', '=', id)
     .execute();
+  const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
   const refunds = await trx.selectFrom('refunds').select(['id', 'amount', 'method', 'reference', 'refunded_on']).where('customer_return_id', '=', id).execute();
   const refundedTotal = refunds.reduce((s, x) => s + toPiasters(x.amount), 0);
   return {
@@ -229,6 +247,7 @@ export async function loadReturn(trx: Trx, ctx: AuthContext, id: string) {
     refunded: fromPiasters(refundedTotal),
     createdAt: r.created_at,
     completedAt: r.completed_at,
+    ...(ctx.userType === 'employee' && { collectBy: collectBy(r, w.time_zone) }),
     lines: lines.map((l) => ({ id: l.id, product: { nameAr: l.name_ar, nameEn: l.name_en }, batchNumber: l.batch_number, quantity: l.quantity, condition: l.condition, unitCredit: l.unit_credit, lineCredit: l.line_credit })),
     refunds: refunds.map((x) => ({ id: x.id, amount: x.amount, method: x.method, reference: x.reference, refundedOn: x.refunded_on })),
   };

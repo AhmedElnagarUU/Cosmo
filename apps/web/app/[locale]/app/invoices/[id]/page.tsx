@@ -15,8 +15,9 @@ import { InvoiceStatus } from '@/components/invoice-status';
 interface Invoice {
   id: string;
   invoiceNumber: string;
-  orderId: string;
-  orderNumber: string;
+  isOldDebt: boolean;
+  orderId: string | null;
+  orderNumber: string | null;
   status: string;
   invoiceDate: string;
   dueDate: string;
@@ -99,9 +100,13 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <div>
               {t('date')}: {fmt(i.invoiceDate)}
             </div>
-            <div>
-              {t('order')}: <span dir="ltr">{i.orderNumber}</span>
-            </div>
+            {i.isOldDebt ? (
+              <div className="font-semibold">{t('oldDebt')}</div>
+            ) : (
+              <div>
+                {t('order')}: <span dir="ltr">{i.orderNumber}</span>
+              </div>
+            )}
             <div>{i.paymentChoice === 'credit' ? t('credit') : t('onArrival')}</div>
             {i.paymentChoice === 'credit' && (
               <div className={i.overdue ? 'font-bold text-red-700' : ''}>
@@ -110,7 +115,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             )}
           </div>
         </div>
-        <table className="w-full text-sm">
+        {i.lines.length > 0 && <table className="w-full text-sm">
           <thead>
             <tr className="muted border-b border-[var(--line)]">
               <th className="py-1 text-start" />
@@ -136,7 +141,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
         <div className="ms-auto max-w-xs space-y-1 text-sm">
           {i.discountTotal !== '0.00' && (
             <div className="flex justify-between">

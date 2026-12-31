@@ -84,6 +84,13 @@ As an owner, I want to change a product's selling price, so that it stays up to 
 - Orders already placed keep their original price.
 - The price change appears on the activity screen.
 
+### OWN-18 Price by discount
+As an owner, I want to write the public price and the pharmacist discount, so that I do not calculate the price of each medicine.
+
+- I choose "By discount", and see what the pharmacy pays before I save (C-113).
+- When the public price changes, I change that one number.
+- The pharmacy sees the discount in the catalog.
+
 ### OWN-13 Manage offers
 As an owner, I want to put a discount or bonus units on a product, so that I can sell more of it.
 

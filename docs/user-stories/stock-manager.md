@@ -152,6 +152,12 @@ As a stock manager, I want to record the condition of goods a customer returned,
 - Sellable goods go back to their batch.
 - Damaged goods are recorded but never become available.
 
+### STK-23 Collect expired goods in time
+As a person with "Returns", I want to see which expired goods must be collected soon, so that we are not late.
+
+- The return shows the last day (C-114). It is red when it is close.
+- My home page says how many wait, and opens the list.
+
 ## Stock care
 
 ### STK-14 Correct stock after a count

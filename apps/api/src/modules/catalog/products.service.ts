@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { can, normalizeSearch, toPiasters, type Access, type CreateProductInput, type UpdateProductInput } from '@cosmo/shared';
+import { applyDiscount, can, normalizeSearch, toPiasters, type Access, type CreateProductInput, type UpdateProductInput } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
@@ -90,6 +90,7 @@ export async function createProduct(trx: Trx, actor: Actor, input: CreateProduct
         dosage_form_id: m.dosageFormId,
         storage: m.storage,
         public_price: m.publicPrice,
+        discount_percent: m.discountPercent,
         registration_number: m.registrationNumber,
         needs_prescription: m.needsPrescription,
       })
@@ -181,6 +182,11 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
 
   if (before.product_type === 'medicine' && input.medicine) {
     const m = input.medicine;
+    // C-113: with a discount, a new public price is a new selling price. It is changed where prices are.
+    const cur = await trx.selectFrom('medicine_details').select(['public_price', 'discount_percent']).where('product_id', '=', id).executeTakeFirst();
+    if (cur?.discount_percent && (m.publicPrice === null || !sameMoney(m.publicPrice, cur.public_price))) {
+      throw errors.rule({ en: 'The selling price comes from the public price. Change it under "Prices"', ar: 'سعر البيع محسوب من سعر الجمهور. غيّره من "الأسعار"' });
+    }
     await trx
       .updateTable('medicine_details')
       .set({
@@ -214,9 +220,20 @@ export async function updateProduct(trx: Trx, actor: Actor, id: string, input: U
 export const sameMoney = (a: string, b: string | null) => b !== null && toPiasters(a) === toPiasters(b);
 
 // OWN-07: only the owner. New orders use the new price. Old orders keep theirs.
-export async function changePrices(trx: Trx, actor: Actor, id: string, input: { sellingPrice?: string; costPrice?: string }) {
-  const p = await trx.selectFrom('products').select(['selling_price', 'cost_price', 'name_en', 'name_ar']).where('id', '=', id).executeTakeFirst();
+export async function changePrices(trx: Trx, actor: Actor, id: string, input: { sellingPrice?: string; costPrice?: string; publicPrice?: string; discountPercent?: string }) {
+  const p = await trx.selectFrom('products').select(['selling_price', 'cost_price', 'name_en', 'name_ar']).where('id', '=', id).forUpdate().executeTakeFirst();
   if (!p) throw errors.notFound();
+  const m = await trx.selectFrom('medicine_details').select(['public_price', 'discount_percent']).where('product_id', '=', id).executeTakeFirst();
+  const { publicPrice, discountPercent } = input;
+  if (publicPrice !== undefined && discountPercent !== undefined) {
+    // C-113: the selling price is always calculated here
+    if (!m) throw errors.rule({ en: 'Only a medicine has a public price', ar: 'سعر الجمهور للأدوية فقط' });
+    input = { ...input, sellingPrice: applyDiscount(publicPrice, discountPercent) };
+    await trx.updateTable('medicine_details').set({ public_price: publicPrice, discount_percent: discountPercent }).where('product_id', '=', id).execute();
+  } else if (input.sellingPrice !== undefined && m?.discount_percent) {
+    // A price written by hand ends the discount
+    await trx.updateTable('medicine_details').set({ discount_percent: null }).where('product_id', '=', id).execute();
+  }
   const changes: Array<{ type: 'selling' | 'cost'; old: string | null; next: string }> = [];
   if (input.sellingPrice !== undefined && Number(input.sellingPrice) !== Number(p.selling_price)) changes.push({ type: 'selling', old: p.selling_price, next: input.sellingPrice });
   if (input.costPrice !== undefined && !sameMoney(input.costPrice, p.cost_price)) changes.push({ type: 'cost', old: p.cost_price, next: input.costPrice });
@@ -292,7 +309,7 @@ export async function listProducts(
       'p.id', 'p.product_type', 'p.name_ar', 'p.name_en', 'p.barcode', 'p.unit', 'p.pack_size', 'p.cost_price',
       'p.selling_price', 'p.is_active', 'p.track_batches', 'b.name_ar as brand_ar', 'b.name_en as brand_en',
       'c.name_ar as category_ar', 'c.name_en as category_en', 's.on_hand_sellable', 's.reserved', 'm.strength',
-      'm.storage', 'm.public_price', 'm.active_ingredient', 'p.image_key',
+      'm.storage', 'm.public_price', 'm.discount_percent', 'm.active_ingredient', 'p.image_key',
     ])
     .orderBy(sql`lower(p.name_en)`)
     .orderBy('p.id')
@@ -325,6 +342,7 @@ export async function listProducts(
         activeIngredient: r.active_ingredient,
         sellingPrice: r.selling_price,
         publicPrice: r.public_price,
+        discountPercent: r.discount_percent,
         keepCold: r.storage === 'fridge',
         ...imageUrls(r.image_key),
         ...(showCost && { costPrice: r.cost_price }),
@@ -396,6 +414,7 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
           dosageForm: named(medicine.form_ar, medicine.form_en),
           storage: medicine.storage,
           publicPrice: medicine.public_price,
+          discountPercent: medicine.discount_percent,
           registrationNumber: viewer.kind === 'employee' ? medicine.registration_number : undefined,
           needsPrescription: medicine.needs_prescription,
         }

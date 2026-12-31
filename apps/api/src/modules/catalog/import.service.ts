@@ -448,6 +448,9 @@ async function updateExisting(
 ) {
   const cur = await getProduct(trx, actor.wholesalerId, { kind: 'employee', isOwner: true, boxes: [] }, id);
   const t = p.text;
+  // C-113: with a discount, the selling price follows the public price, so both are prices of the owner
+  const discount = cur.medicine?.discountPercent;
+  const newPublic = discount && p.publicPrice !== undefined && !sameMoney(p.publicPrice, cur.medicine!.publicPrice) ? p.publicPrice : undefined;
   const raw = {
     nameAr: t.nameAr ?? cur.nameAr,
     nameEn: t.nameEn ?? cur.nameEn,
@@ -464,7 +467,7 @@ async function updateExisting(
         strength: t.strength ?? cur.medicine.strength,
         dosageFormId: t.dosageForm ? await lists.resolve('dosage_forms', 'dosageForm', t.dosageForm, p.productType) : cur.medicine.dosageFormId,
         storage: p.storage ?? cur.medicine.storage,
-        publicPrice: p.publicPrice ?? cur.medicine.publicPrice,
+        publicPrice: discount ? cur.medicine.publicPrice : (p.publicPrice ?? cur.medicine.publicPrice),
         registrationNumber: t.registrationNumber ?? cur.medicine.registrationNumber ?? null,
         needsPrescription: p.needsPrescription ?? cur.medicine.needsPrescription,
       },
@@ -484,10 +487,13 @@ async function updateExisting(
 
   // Prices: only the owner (C-64), through the price screen's code so price history is kept
   const prices = { sellingPrice: p.sellingPrice, costPrice: p.costPrice };
-  const differs =
-    (prices.sellingPrice !== undefined && !sameMoney(prices.sellingPrice, cur.sellingPrice)) ||
-    (prices.costPrice !== undefined && !sameMoney(prices.costPrice, cur.costPrice ?? null));
-  if (!differs) return;
-  if (isOwner) await changePrices(trx, actor, id, prices);
-  else notice(problem('sellingPrice', 'prices_ignored'));
+  // Only what is different: the same price again must not end a discount (C-113)
+  if (prices.sellingPrice !== undefined && sameMoney(prices.sellingPrice, cur.sellingPrice)) prices.sellingPrice = undefined;
+  if (prices.costPrice !== undefined && sameMoney(prices.costPrice, cur.costPrice ?? null)) prices.costPrice = undefined;
+  const differs = prices.sellingPrice !== undefined || prices.costPrice !== undefined;
+  if (!differs && newPublic === undefined) return;
+  if (isOwner) {
+    if (newPublic !== undefined) await changePrices(trx, actor, id, { publicPrice: newPublic, discountPercent: discount! });
+    if (differs) await changePrices(trx, actor, id, prices);
+  } else notice(problem('sellingPrice', 'prices_ignored'));
 }

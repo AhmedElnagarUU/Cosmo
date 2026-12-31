@@ -15,6 +15,7 @@ export interface CatalogRow extends Named {
   strength: string | null;
   sellingPrice: string;
   publicPrice: string | null;
+  discountPercent: string | null;
   keepCold: boolean;
   inStock: boolean;
   offer: Offer | null;
@@ -34,7 +35,7 @@ export function ProductCard({ product: p, inCart, onAdd }: { product: CatalogRow
         <div className="muted text-xs">
           <Meta items={[name(p.brand), p.strength, p.packSize]} />
         </div>
-        {p.publicPrice && <div className="muted text-xs">{t('publicPrice', { price: p.publicPrice })}</div>}
+        {p.publicPrice && <div className="muted text-xs">{t('publicPrice', { price: p.publicPrice })}{p.discountPercent && <> · {t('discount', { n: Number(p.discountPercent) })}</>}</div>}
         <div className="flex flex-wrap gap-1">
           <OfferBadge offer={p.offer} />
           {p.keepCold && <Badge tone="blue">❄ {tP('keepCold')}</Badge>}

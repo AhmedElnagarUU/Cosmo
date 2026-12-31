@@ -324,6 +324,7 @@ erDiagram
         uuid dosage_form_id FK
         enum storage "room or fridge"
         numeric public_price
+        numeric discount_percent
         text registration_number
         bool needs_prescription
     }
@@ -811,7 +812,7 @@ erDiagram
     INVOICES ||--o{ PAYMENTS : "is paid by"
 ```
 
-**invoices** — One invoice per order (C-59), created at the moment chosen in the settings (C-58). It copies the totals from the order, so a later change does not move it.
+**invoices** — One invoice per order (C-59), created at the moment chosen in the settings (C-58). It copies the totals from the order, so a later change does not move it. Without `order_id` it is a debt from before Cosmo (C-112), at most one per customer.
 
 - `due_date` = `invoice_date` + the customer's `credit_days` (C-36). An invoice is **overdue** when today is after `due_date` and it is not paid. This is calculated when needed, not stored (C-33).
 - `confirmed_paid` and `return_credit` are summaries, updated in the same transaction as the payment or return (idea 5).

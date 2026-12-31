@@ -12,6 +12,7 @@ import { InvoiceStatus } from '@/components/invoice-status';
 interface Row {
   id: string;
   invoiceNumber: string;
+  isOldDebt: boolean;
   invoiceDate: string;
   dueDate: string;
   total: string;
@@ -66,6 +67,7 @@ export default function InvoicesPage() {
                       <span dir="ltr">{i.invoiceNumber}</span> ·{' '}
                     </>
                   )}
+                  {i.isOldDebt && `${t('oldDebt')} · `}
                   {fmt(i.invoiceDate)}
                   {i.paymentChoice === 'credit' && ` · ${t('due')} ${fmt(i.dueDate)}`}
                   {i.daysLate > 0 && <span className="text-red-700"> · {t('daysLate', { n: i.daysLate })}</span>}

@@ -8,6 +8,7 @@ import { get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
+import { CollectBy } from '@/components/collect-by';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money, Field, isFilled } from '@/components/ui';
 
 interface Ret {
@@ -28,6 +29,7 @@ interface Ret {
   leftOverChoice: 'refund' | 'keep_as_credit' | null;
   refunded: string;
   createdAt: string;
+  collectBy?: string | null;
   lines: Array<{ id: string; product: Named; batchNumber: string | null; quantity: number; condition: 'sellable' | 'damaged' | null; lineCredit: string }>;
   refunds: Array<{ id: string; amount: string; method: string; refundedOn: string }>;
 }
@@ -95,6 +97,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
           )}{' '}
           · {fmt(r.createdAt)}
         </div>
+        <CollectBy date={r.collectBy} />
         {r.source === 'at_the_door' && <Badge>{t('atDoor')}</Badge>}
       </Card>
 

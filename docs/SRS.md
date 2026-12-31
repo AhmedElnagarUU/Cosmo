@@ -11,7 +11,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Flow | Rules | Stories | API | Database | Code in `apps/api/src/modules` |
 |---|---|---|---|---|---|
 | Login, employees, customers, settings | [Security](technical/04-security.md) sections 1 to 3, C-22 to C-87 in Decisions, "People" | OWN-01 to 05, BOX-01, BOX-02, SAL-01, CUS-01, CUS-02 | 1, 2, 3 | 1 | `auth`, `people`, `settings` |
-| Products, prices, offers | [Product fields](workflows/10-product-fields.md) | OWN-06, OWN-07, OWN-13, CUS-03, CUS-04 | 4 | 2 | `catalog` |
+| Products, prices, offers | [Product fields](workflows/10-product-fields.md) | OWN-06, OWN-07, OWN-13, OWN-18, CUS-03, CUS-04 | 4 | 2 | `catalog` |
 | Product import and export | [Product import and export](workflows/12-product-import-and-export.md) | none | 4 | none | `catalog` |
 | Product photos | [Product images](workflows/14-product-images.md) | none | 4 | 2 | `catalog` |
 | Stock and batches | [Inventory movements](workflows/07-inventory-movements.md) | STK-14 to STK-16 | 5 | 3 | `stock` |
@@ -20,8 +20,8 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Ordering and acceptance | [Order lifecycle](workflows/01-order-lifecycle.md) | CUS-05 to CUS-10, CUS-14 to CUS-16, SAL-02 to SAL-04, STK-03 to STK-05, STK-17, STK-18, OWN-08 | 7 | 5 | `orders` |
 | Preparation | [Order preparation](workflows/03-order-preparation.md) | STK-06 to STK-11, STK-21, STK-22 | 8 | 5 | `preparation`, `quick-steps` |
 | Delivery | [Delivery](workflows/04-delivery.md) | DM-01 to DM-05, DEL-01 to DEL-08, STK-12 | 9 | 6 | `delivery`, `quick-steps` |
-| Invoices and payments | [Invoices and payments](workflows/05-invoices-and-payments.md) | ACC-01 to ACC-08, ACC-12, CUS-11, CUS-12 | 10 | 7 | `billing`, `quick-steps` |
-| Customer returns and refunds | [Returns](workflows/06-returns.md) | SAL-05, STK-13, ACC-11, ACC-13, CUS-13 | 11 | 8 | `returns` |
+| Invoices and payments | [Invoices and payments](workflows/05-invoices-and-payments.md) | ACC-01 to ACC-08, ACC-12, ACC-14, CUS-11, CUS-12 | 10 | 7 | `billing`, `quick-steps` |
+| Customer returns and refunds | [Returns](workflows/06-returns.md) | SAL-05, STK-13, STK-23, ACC-11, ACC-13, CUS-13 | 11 | 8 | `returns` |
 | Home pages, activity, alerts, reports | C-30, C-85, C-109 in Decisions | HOME-01, OWN-09 to OWN-12, CUS-18 | 12 | 9 | `reports`, `notifications` |
 | Order from a shortage list | [AI assistance](workflows/11-ai-assistance.md) part 1 | CUS-17, SAL-06 | 14 | "AI assistance" | `shortage-lists`, `matching`, `ai` |
 | Receipt from a supplier invoice | [AI assistance](workflows/11-ai-assistance.md) part 2 | STK-20 | 6 | "AI assistance" | `suppliers`, `matching`, `ai` |

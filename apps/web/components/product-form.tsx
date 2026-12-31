@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { get } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import { useName, type ListItem, type Product } from '@/lib/catalog';
+import { PriceFields } from './price-fields';
 import { ErrorBox, Field, SelectField, fieldError } from './ui';
 
 // One form for "add product" and "edit product" (C-66).
@@ -22,9 +23,10 @@ export interface ProductFormValue {
   packSize: string;
   costPrice: string;
   sellingPrice: string;
+  priceBy: 'price' | 'discount';
   description: string;
   trackBatches: boolean;
-  medicine: { activeIngredient: string; strength: string; dosageFormId: string; storage: '' | 'room' | 'fridge'; publicPrice: string; registrationNumber: string; needsPrescription: boolean | null };
+  medicine: { activeIngredient: string; strength: string; dosageFormId: string; storage: '' | 'room' | 'fridge'; publicPrice: string; discountPercent: string; registrationNumber: string; needsPrescription: boolean | null };
   cosmetic: { shadeName: string; shadeNumber: string; suitableFor: string; periodAfterOpeningMonths: string };
 }
 
@@ -39,9 +41,10 @@ export const emptyProduct: ProductFormValue = {
   packSize: '',
   costPrice: '',
   sellingPrice: '',
+  priceBy: 'price',
   description: '',
   trackBatches: true,
-  medicine: { activeIngredient: '', strength: '', dosageFormId: '', storage: '', publicPrice: '', registrationNumber: '', needsPrescription: null },
+  medicine: { activeIngredient: '', strength: '', dosageFormId: '', storage: '', publicPrice: '', discountPercent: '', registrationNumber: '', needsPrescription: null },
   cosmetic: { shadeName: '', shadeNumber: '', suitableFor: '', periodAfterOpeningMonths: '' },
 };
 
@@ -57,6 +60,7 @@ export function fromProduct(p: Product): ProductFormValue {
     packSize: p.packSize ?? '',
     costPrice: p.costPrice ?? '',
     sellingPrice: p.sellingPrice,
+    priceBy: p.medicine?.discountPercent ? 'discount' : 'price',
     description: p.description ?? '',
     trackBatches: p.trackBatches ?? true,
     medicine: p.medicine
@@ -66,6 +70,7 @@ export function fromProduct(p: Product): ProductFormValue {
           dosageFormId: p.medicine.dosageFormId ?? '',
           storage: p.medicine.storage ?? '',
           publicPrice: p.medicine.publicPrice ?? '',
+          discountPercent: p.medicine.discountPercent ?? '',
           registrationNumber: p.medicine.registrationNumber ?? '',
           needsPrescription: p.medicine.needsPrescription,
         }
@@ -94,6 +99,7 @@ export function toBody(v: ProductFormValue, mode: 'create' | 'edit') {
     description: v.description || null,
     trackBatches: v.trackBatches,
   };
+  const byDiscount = v.productType === 'medicine' && v.priceBy === 'discount';
   const details =
     v.productType === 'medicine'
       ? {
@@ -103,6 +109,7 @@ export function toBody(v: ProductFormValue, mode: 'create' | 'edit') {
             dosageFormId: v.medicine.dosageFormId || null,
             storage: v.medicine.storage || null,
             publicPrice: v.medicine.publicPrice || null,
+            ...(mode === 'create' && byDiscount && { discountPercent: v.medicine.discountPercent }),
             registrationNumber: v.medicine.registrationNumber || null,
             needsPrescription: v.medicine.needsPrescription,
           },
@@ -115,7 +122,7 @@ export function toBody(v: ProductFormValue, mode: 'create' | 'edit') {
             periodAfterOpeningMonths: v.cosmetic.periodAfterOpeningMonths ? Number(v.cosmetic.periodAfterOpeningMonths) : null,
           },
         };
-  return mode === 'create' ? { productType: v.productType, ...common, costPrice: v.costPrice || null, sellingPrice: v.sellingPrice, ...details } : { ...common, ...details };
+  return mode === 'create' ? { productType: v.productType, ...common, costPrice: v.costPrice || null, ...(!byDiscount && { sellingPrice: v.sellingPrice }), ...details } : { ...common, ...details };
 }
 
 export function ProductForm({
@@ -187,7 +194,20 @@ export function ProductForm({
         <Field label={t('nameAr')} required dir="rtl" value={value.nameAr} onChange={(e) => set({ nameAr: e.target.value })} error={err('nameAr')} />
         <Field label={t('nameEn')} required dir="ltr" value={value.nameEn} onChange={(e) => set({ nameEn: e.target.value })} error={err('nameEn')} />
         {mode === 'create' && (
-          <Field label={t('sellingPriceEgp')} required dir="ltr" inputMode="decimal" value={value.sellingPrice} onChange={(e) => set({ sellingPrice: e.target.value })} error={err('sellingPrice')} />
+          <PriceFields
+            label={t('sellingPriceEgp')}
+            medicine={value.productType === 'medicine'}
+            value={{ by: value.priceBy, sellingPrice: value.sellingPrice, publicPrice: value.medicine.publicPrice, discountPercent: value.medicine.discountPercent }}
+            onChange={(p) =>
+              onChange({
+                ...value,
+                priceBy: p.by ?? value.priceBy,
+                sellingPrice: p.sellingPrice ?? value.sellingPrice,
+                medicine: { ...value.medicine, publicPrice: p.publicPrice ?? value.medicine.publicPrice, discountPercent: p.discountPercent ?? value.medicine.discountPercent },
+              })
+            }
+            error={error}
+          />
         )}
       </div>
 
@@ -227,7 +247,8 @@ export function ProductForm({
                 <SelectField label={t('dosageForm')} value={value.medicine.dosageFormId} onChange={(e) => setMed({ dosageFormId: e.target.value })} error={err('medicine.dosageFormId')}>
                   {options(lists.data?.forms)}
                 </SelectField>
-                <Field label={t('publicPrice')} dir="ltr" inputMode="decimal" value={value.medicine.publicPrice} onChange={(e) => setMed({ publicPrice: e.target.value })} error={err('medicine.publicPrice')} />
+                {/* With a discount it is one of the prices, and changes there */}
+                {value.priceBy === 'price' && <Field label={t('publicPrice')} dir="ltr" inputMode="decimal" value={value.medicine.publicPrice} onChange={(e) => setMed({ publicPrice: e.target.value })} error={err('medicine.publicPrice')} />}
                 <Field label={t('registrationNumber')} dir="ltr" value={value.medicine.registrationNumber} onChange={(e) => setMed({ registrationNumber: e.target.value })} error={err('medicine.registrationNumber')} />
               </>
             ) : (
