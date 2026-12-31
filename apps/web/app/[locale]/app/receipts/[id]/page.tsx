@@ -70,6 +70,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const [waiting, setWaiting] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const [scanNote, setScanNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function showSaved(r: Receipt) {
@@ -166,6 +167,12 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         ...(p.productType === 'medicine' ? { costPrice: '', byDiscount: { publicPrice: p.publicPrice ?? '', percent: '' } } : { costPrice: p.costPrice ?? '' }),
       },
     ]);
+  // The same box scanned again is not a second line. Another batch of the product is added from the search.
+  const scanLine = (p: PickedProduct) => {
+    const there = lines.some((l) => l.productId === p.id);
+    if (!there) addLine(p);
+    setScanNote(t(there ? 'scannedAgain' : 'scanned', { name: name(p) }));
+  };
   // Editing a value also clears what was unclear about it
   const setLine = (i: number, patchLine: Partial<EditLine>) =>
     setLines(
@@ -304,7 +311,12 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
         <Card className="space-y-3">
           <h2 className="font-bold">{t('lines')}</h2>
-          {editable && <ProductPicker placeholder={t('search')} onPick={addLine} />}
+          {editable && <ProductPicker placeholder={t('search')} onPick={addLine} onScan={scanLine} />}
+          {scanNote && editable && (
+            <p role="status" className="rounded-lg bg-[var(--soft-blue)] px-3 py-2 text-sm">
+              {scanNote}
+            </p>
+          )}
           <div className="space-y-3">
             {lines.map((l, i) => (
               <div key={l.key} id={`line-${l.key}`} tabIndex={-1} className="space-y-2 rounded-lg border border-[var(--line)] p-3">

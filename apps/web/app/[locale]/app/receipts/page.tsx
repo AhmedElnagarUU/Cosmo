@@ -9,7 +9,8 @@ import { useLoad } from '@/lib/use-load';
 import { usePages } from '@/lib/use-pages';
 import { may, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
-import { Card, ErrorBox, Field, Loading, Meta, PageTitle, SelectField, fieldError } from '@/components/ui';
+import { Card, ErrorBox, Field, Loading, Meta, PageTitle, fieldError } from '@/components/ui';
+import { SupplierPicker, type PickedSupplier } from '@/components/supplier-picker';
 import { PaidLeft, PayBadge, type InvoiceMoney } from '@/components/pay-badge';
 
 interface Row extends InvoiceMoney {
@@ -24,7 +25,6 @@ interface Row extends InvoiceMoney {
 type Supplier = { id: string; name: string; isActive: boolean };
 
 const STATES = ['draft', 'unpaid', 'partly_paid', 'paid', 'late'] as const;
-const NEW = 'new';
 
 // STK-01: the invoices of suppliers, with what is paid and left on each (C-117)
 export default function ReceiptsPage() {
@@ -104,7 +104,8 @@ function NewInvoice({ suppliers }: { suppliers: Supplier[] }) {
   const t = useTranslations('receipts');
   const tErr = useTranslations('errors');
   const router = useRouter();
-  const [supplierId, setSupplierId] = useState('');
+  const [supplier, setSupplier] = useState<PickedSupplier | null>(null);
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   // A supplier that was just added, so a second try does not add it again
@@ -121,7 +122,7 @@ function NewInvoice({ suppliers }: { suppliers: Supplier[] }) {
           setBusy(true);
           setError(null);
           try {
-            let id = supplierId === NEW ? added : supplierId;
+            let id = adding ? added : supplier?.id;
             if (!id) {
               id = (await post<{ id: string }>('/suppliers', { name, phone: phone || null })).id;
               setAdded(id);
@@ -133,16 +134,19 @@ function NewInvoice({ suppliers }: { suppliers: Supplier[] }) {
           }
         }}
       >
-        <SelectField label={t('chooseSupplier')} required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-          <option value="">…</option>
-          <option value={NEW}>{t('newSupplier')}</option>
-          {suppliers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectField>
-        {supplierId === NEW && (
+        {!adding ? (
+          <SupplierPicker
+            suppliers={suppliers}
+            value={supplier}
+            onPick={setSupplier}
+            onNew={(typed) => {
+              setSupplier(null);
+              setName(typed);
+              setAdded(null);
+              setAdding(true);
+            }}
+          />
+        ) : (
           <div className="grid gap-3 md:grid-cols-2">
             <Field
               label={t('supplierName')}
@@ -158,9 +162,14 @@ function NewInvoice({ suppliers }: { suppliers: Supplier[] }) {
           </div>
         )}
         <ErrorBox error={error} />
-        <button className="btn btn-primary w-full sm:w-auto" disabled={busy}>
+        <button className="btn btn-primary w-full sm:w-auto" disabled={busy || (!adding && !supplier)}>
           {t('new')}
         </button>
+        {adding && (
+          <button type="button" className="btn btn-secondary w-full sm:ms-2 sm:w-auto" onClick={() => setAdding(false)}>
+            {t('chooseExisting')}
+          </button>
+        )}
       </form>
     </Card>
   );

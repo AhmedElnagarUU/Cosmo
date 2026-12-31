@@ -71,7 +71,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | The nightly totals check. The job itself is not built. `books.test.ts` checks the same idea, but only on test data | C-88 |
 | What is on a printed page: only the PDF is tested | ACC-07, C-79 |
 | Deleting a planned trip: no test found | DM-03 |
-| Scanning with a real camera or scanner: only by hand | STK-09 |
+| A real scanner: the tests type the barcode and press Enter, as a scanner does | STK-09 |
 | Accuracy of the real LLM: tests use a stand-in | O-12 |
 
 ### Checked by hand, before the pilot

@@ -8,6 +8,7 @@ import { get, post, put } from '@/lib/api';
 import { useName, type Named } from '@/lib/catalog';
 import { useMe } from '@/lib/me-context';
 import { ReasonButton } from '@/components/reason-button';
+import { ScanBox, type ScanResult } from '@/components/scan-box';
 import { OrderProblems, type Problem } from '@/components/order-problems';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Field, isFilled } from '@/components/ui';
 
@@ -78,6 +79,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
   const tO = useTranslations('orders');
   const tR = useTranslations('reduceReason');
   const tApp = useTranslations('app');
+  const tS = useTranslations('scan');
   const name = useName();
   const router = useRouter();
   const { me } = useMe();
@@ -126,11 +128,24 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
   if (!view) return error ? <ErrorBox error={error} /> : <Loading />;
   const wrong = view.lines.filter((l) => !isRight(l, drafts[l.orderLineId] ?? {}));
 
+  // STK-09: a right scan ticks the product, a wrong one says so
+  function scan(code: string): ScanResult {
+    const found = view!.lines.filter((l) => l.barcode === code);
+    if (found.length === 0) return { ok: false, text: tS('notInOrder', { code }) };
+    const next = found.find((l) => !ticked.includes(l.orderLineId));
+    const line = next ?? found[0]!;
+    document.getElementById(`line-${line.orderLineId}`)?.scrollIntoView({ block: 'nearest' });
+    if (!next) return { ok: true, text: tS('already', { name: name(line.product) }) };
+    setTicked([...ticked, line.orderLineId]);
+    return { ok: true, text: tS('right', { name: name(line.product), n: line.need }) };
+  }
+
   return (
     <div className="space-y-4">
       <PageTitle action={<span className="muted shrink-0 font-semibold">{t('ticked', { n: view.lines.filter((l) => ticked.includes(l.orderLineId)).length, all: view.lines.length })}</span>}>{t('title')}</PageTitle>
       <p className="muted text-sm">{t('help')}</p>
       <OrderProblems problems={view.problems} />
+      {view.lines.some((l) => l.barcode) && <ScanBox onScan={scan} />}
       {view.lines.map((l) => {
         const d = drafts[l.orderLineId] ?? {};
         const sum = sumOf(d);
@@ -139,7 +154,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
         const isTicked = ticked.includes(l.orderLineId);
         const r = reduce?.lineId === l.orderLineId ? reduce : null;
         return (
-          <Card key={l.orderLineId} className={`space-y-3 ${!right ? 'border-red-500' : isTicked ? 'border-green-500' : ''}`}>
+          <Card key={l.orderLineId} id={`line-${l.orderLineId}`} className={`space-y-3 ${!right ? 'border-red-500' : isTicked ? 'border-green-500' : ''}`}>
             <div className="flex items-start justify-between gap-2">
               <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                 <input

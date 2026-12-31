@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-// Lets a phone install the website from the browser: "Add to Home screen"
+// Lets a phone or a computer install the website from the browser
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',

@@ -114,8 +114,8 @@ export function ErrorBox({ error }: { error: unknown }) {
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card p-4 md:p-5 ${className}`}>{children}</div>;
+export function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  return <div id={id} className={`card p-4 md:p-5 ${className}`}>{children}</div>;
 }
 
 // On a phone the top bar already shows the section name, so a section's first page hides this title.

@@ -1,4 +1,5 @@
-import { expect, loggedIn, test, texts, tooWide } from './app';
+import { expect, fill, loggedIn, test, texts, tooWide } from './app';
+import { steps } from '../../api/tests/world';
 
 // A supplier invoice from start to paid (C-117), on a phone, in Arabic
 
@@ -12,8 +13,10 @@ test('a new supplier, an invoice paid in part, then the rest', async ({ browser,
   const supplier = `مورد ${Date.now()}`;
 
   await page.goto('/ar/app/receipts');
-  await page.getByLabel(receipts.chooseSupplier).selectOption({ label: receipts.newSupplier });
-  await page.getByLabel(receipts.supplierName).fill(supplier);
+  // What was written in the search becomes the name of the new supplier
+  await page.getByLabel(receipts.chooseSupplier).fill(supplier);
+  await page.getByRole('button', { name: receipts.newSupplier }).click();
+  await expect(page.getByLabel(receipts.supplierName)).toHaveValue(supplier);
   await page.getByRole('button', { name: receipts.new, exact: true }).click();
 
   await page.getByRole('searchbox', { name: receipts.search }).fill(product);
@@ -74,5 +77,50 @@ test('a medicine is bought by its discount, a cosmetic by its cost (C-120)', asy
   await save.click();
   await expect(page.getByRole('button', { name: receipts.record })).toBeVisible();
   await expect(page.getByLabel(receipts.supplierDiscount)).toHaveValue('25');
+  expect(problems).toEqual([]);
+});
+
+test('a scanner adds products to the invoice, and ticks them in an order (STK-09)', async ({ browser, world }) => {
+  const { page, problems } = await loggedIn(browser, world, 'owner', phone);
+  const { receipts, scan, prepare } = texts.ar;
+  const now = Date.now();
+  const [code, otherCode] = [`62${now}`, `63${now}`];
+  const name = `منتج الماسح ${now}`;
+  const id = await world.product(name, { stock: 10, barcode: code });
+  await world.product(`منتج آخر ${now}`, { stock: 10, barcode: otherCode });
+  const supplier = `شركة البحث ${now}`;
+  await world.owner.post('/api/v1/suppliers', { name: supplier }).expect(201);
+  // A scanner types the code and presses Enter
+  const scanIn = async (box: ReturnType<typeof page.getByRole>, text: string) => {
+    await box.fill(text);
+    await box.press('Enter');
+  };
+
+  await page.goto('/ar/app/receipts');
+  await page.getByLabel(receipts.chooseSupplier).fill(`شركه البحث ${now}`);
+  await page.getByRole('button', { name: supplier, exact: true }).click();
+  await page.getByRole('button', { name: receipts.new, exact: true }).click();
+  const search = page.getByRole('searchbox', { name: receipts.search });
+  await scanIn(search, '9999999999');
+  await expect(page.getByText(fill(scan.notFound, { code: '9999999999' }))).toBeVisible();
+  // The same box twice is one line
+  await scanIn(search, code);
+  await expect(page.getByText(fill(receipts.scanned, { name }))).toBeVisible();
+  await scanIn(search, code);
+  await expect(page.getByText(fill(receipts.scannedAgain, { name }))).toBeVisible();
+  await expect(page.getByLabel(receipts.quantity)).toHaveCount(1);
+  expect(await tooWide(page)).toBe(0);
+
+  const order = await steps(world).order(id, 2);
+  await world.owner.post(`/api/v1/orders/${order.id}/accept`, { prepare: true }).expect(200);
+  await page.goto(`/ar/app/orders/${order.id}/prepare`);
+  const box = page.getByRole('textbox', { name: scan.label });
+  await scanIn(box, otherCode);
+  await expect(page.getByText(fill(scan.notInOrder, { code: otherCode }))).toBeVisible();
+  await expect(page.getByText(fill(prepare.ticked, { n: 0, all: 1 }), { exact: true })).toBeVisible();
+  await scanIn(box, code);
+  await expect(page.getByText(fill(prepare.ticked, { n: 1, all: 1 }), { exact: true })).toBeVisible();
+  await expect(page.getByText(fill(scan.right, { name, n: 2 }))).toBeVisible();
+  expect(await tooWide(page)).toBe(0);
   expect(problems).toEqual([]);
 });

@@ -108,6 +108,7 @@ export function catalogRoutes(): Router {
     const result = await withTenant(res.locals.db, ctx.wholesalerId, (trx) =>
       listProducts(trx, ctx.wholesalerId, viewerOf(req), {
         search: str('q')?.slice(0, 100),
+        barcode: str('barcode')?.slice(0, 64),
         type: str('type'),
         categoryId: uuid('categoryId'),
         brandId: uuid('brandId'),

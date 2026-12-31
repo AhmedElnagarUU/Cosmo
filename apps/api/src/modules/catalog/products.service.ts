@@ -283,7 +283,7 @@ export async function listProducts(
   trx: Trx,
   wholesalerId: string,
   viewer: Viewer,
-  q: { search?: string; type?: string; categoryId?: string; brandId?: string; status?: string; outOfStock?: boolean; limit: number; offset: number },
+  q: { search?: string; barcode?: string; type?: string; categoryId?: string; brandId?: string; status?: string; outOfStock?: boolean; limit: number; offset: number },
 ) {
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', wholesalerId).executeTakeFirstOrThrow();
   const today = todayIn(w.time_zone);
@@ -297,6 +297,8 @@ export async function listProducts(
   if (viewer.kind === 'customer' || q.status !== 'all') base = base.where('p.is_active', '=', viewer.kind === 'customer' || q.status !== 'inactive');
   if (q.type === 'medicine' || q.type === 'cosmetic') base = base.where('p.product_type', '=', q.type);
   if (q.categoryId) base = base.where('p.category_id', '=', q.categoryId);
+  // A scan: exactly this barcode
+  if (q.barcode) base = base.where('p.barcode', '=', q.barcode);
   if (q.brandId) base = base.where('p.brand_id', '=', q.brandId);
   if (q.outOfStock) base = base.whereRef('s.on_hand_sellable', '<=', 's.reserved');
   if (q.search) {

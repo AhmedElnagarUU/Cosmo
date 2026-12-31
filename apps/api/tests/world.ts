@@ -34,12 +34,12 @@ export async function newWorld(ownerDb: Db, app: App) {
   const brandId = (await w.owner.post('/api/v1/brands', { nameAr: 'ب', nameEn: 'B' }).expect(201)).body.id as string;
   const categoryId = (await w.owner.post('/api/v1/categories', { nameAr: 'ف', nameEn: 'C' }).expect(201)).body.id as string;
   // A product with opening stock. With batches, the stock is split over two expiry dates.
-  const product = async (name: string, opts: { stock?: number; batches?: boolean; price?: string } = {}) => {
+  const product = async (name: string, opts: { stock?: number; batches?: boolean; price?: string; barcode?: string } = {}) => {
     const { stock = 100, batches = false, price = '10.00' } = opts;
     const id = (
       await w.owner
         .post('/api/v1/products', {
-          productType: 'cosmetic', brandId, categoryId, unit: 'box', packSize: '1', costPrice: '7.00', sellingPrice: price, cosmetic: {}, nameAr: name, nameEn: name, trackBatches: batches,
+          productType: 'cosmetic', brandId, categoryId, unit: 'box', packSize: '1', costPrice: '7.00', sellingPrice: price, cosmetic: {}, nameAr: name, nameEn: name, trackBatches: batches, barcode: opts.barcode,
         })
         .expect(201)
     ).body.id as string;

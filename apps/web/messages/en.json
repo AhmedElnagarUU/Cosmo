@@ -580,7 +580,7 @@
     "invoiceDate": "Invoice date",
     "dueDate": "Last day to pay (optional)",
     "lines": "Products",
-    "search": "Search product",
+    "search": "Search for a product or scan its barcode",
     "newProduct": "+ New product",
     "addProduct": "Add the product",
     "batch": "Batch",
@@ -633,7 +633,11 @@
     "savePayment": "Save payment",
     "cancelReason": "Cancelled because: {reason}",
     "cancelledPayment": "Cancelled: {reason}",
-    "discountMissing": "Write the public price and the supplier discount of each medicine. Write 0 when there is no discount."
+    "discountMissing": "Write the public price and the supplier discount of each medicine. Write 0 when there is no discount.",
+    "searchSupplier": "Search by supplier name",
+    "chooseExisting": "Choose a saved supplier",
+    "scanned": "{name} was added. Write the quantity.",
+    "scannedAgain": "{name} is already on the invoice. To add another batch, search for it by name."
   },
   "invoiceReading": {
     "title": "Fill from the invoice",
@@ -1418,5 +1422,13 @@
     "dueDate": "Last day to pay (optional)",
     "open": "Open",
     "cancel": "Cancel this debt"
+  },
+  "scan": {
+    "label": "Scan the barcode with the scanner",
+    "notFound": "No product has the barcode {code}. Search by name, or add it as a new product.",
+    "failed": "The barcode {code} did not arrive. Scan it again.",
+    "notInOrder": "Wrong: the barcode {code} is not in this order. Do not put it in the box.",
+    "already": "{name} was already ticked",
+    "right": "Right: {name}, quantity {n}"
   }
 }

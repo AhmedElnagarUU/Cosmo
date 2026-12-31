@@ -13,7 +13,7 @@ As a stock manager, I want to record the goods and the invoice a supplier brough
 - I can write the last day to pay, and what I paid now: nothing, all, or part (C-118, A-40).
 - If a product is new and I have the "Products and stock" box, I add it without leaving the invoice (C-66).
 - The same invoice number of the same supplier is refused (C-118).
-- I can scan a barcode to find the product.
+- I can search for the supplier by name, and scan a barcode to add a product. The same product scanned again is not added twice.
 - When I save the invoice, on-hand stock increases and the amount owed to the supplier increases.
 - A new cost price updates the product's cost price. The old price stays in the history (C-75).
 - A saved invoice cannot be edited (C-09).
@@ -103,7 +103,7 @@ As a stock manager, I want to accept the recommended batch or choose another, so
 - I can fill one product from two batches.
 
 ### STK-09 Scan while picking
-As a stock manager, I want to scan a product's barcode, so that I pick the right product.
+As a stock manager, I want to scan a product's barcode with a normal scanner, so that I pick the right product. The phone camera is not used.
 
 - A correct scan marks the product as picked.
 - A wrong scan shows a clear warning.

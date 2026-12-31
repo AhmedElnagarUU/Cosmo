@@ -175,7 +175,7 @@ Built in phase 2.
 | GET | /categories, /brands, /dosage-forms | Everyone | The lists used on the product form and in filters | CUS-03 |
 | POST | /categories, /brands, /dosage-forms | Products and stock | Adds an item to a list (C-74) | |
 | PATCH | /categories/{id}, /brands/{id}, /dosage-forms/{id} | Products and stock | Renames or switches off an item | |
-| GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
+| GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. `barcode` finds exactly one product, for a scanner. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
 | GET | /products/{id} | Everyone | One product with its type fields and active offer. What is shown depends on the boxes | CUS-04 |
 | POST | /products | Products and stock | Creates a product. Only the two names and the selling price are required (C-66) | OWN-06 |
 | POST | /products/import/preview | Products and stock | Checks every row of an import file and lists the problems. Saves nothing | |

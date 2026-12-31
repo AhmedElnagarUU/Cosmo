@@ -223,7 +223,7 @@ export function ProductForm({
         <div className="space-y-4 border-t border-[var(--line)] p-3">
           {photo}
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label={t('barcode')} dir="ltr" inputMode="numeric" value={value.barcode} onChange={(e) => set({ barcode: e.target.value })} error={err('barcode')} />
+            <Field label={t('barcode')} dir="ltr" inputMode="numeric" value={value.barcode} onChange={(e) => set({ barcode: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault() /* a scanner ends with Enter, and the form is not ready yet */} error={err('barcode')} />
             {mode === 'create' && (
               <Field label={t('costPriceEgp')} dir="ltr" inputMode="decimal" hint={t('costHint')} value={value.costPrice} onChange={(e) => set({ costPrice: e.target.value })} error={err('costPrice')} />
             )}

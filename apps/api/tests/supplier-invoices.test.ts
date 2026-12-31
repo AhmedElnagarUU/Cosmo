@@ -296,3 +296,13 @@ describe("the supplier's discount on a medicine (C-120)", () => {
     expect(byCost.lines[0]).toMatchObject({ costPrice: '20.00', publicPrice: null, discountPercent: null });
   });
 });
+
+it('a scan finds exactly one product, also when its barcode is a part of another (STK-09)', async () => {
+  const a = await w.product('Scan A', { stock: 0, barcode: '777001' });
+  await w.product('Scan B', { stock: 0, barcode: '7770012' });
+  const scan = async (code: string) => (await keeper.get(`/api/v1/products?barcode=${code}`).expect(200)).body.items.map((x: { id: string }) => x.id);
+  expect(await scan('777001')).toEqual([a]);
+  expect(await scan('77700')).toEqual([]);
+  // Another wholesaler does not see it
+  expect((await other.owner.get('/api/v1/products?barcode=777001').expect(200)).body.items).toEqual([]);
+});
