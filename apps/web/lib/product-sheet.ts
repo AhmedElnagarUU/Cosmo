@@ -1,4 +1,4 @@
-import { IMPORT_FIELDS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, numberCellText, safeSheetText, sheetHeader, type ProductExport } from '@cosmo/shared';
+import { NOT_NEEDED, OPENING_FIELDS, IMPORT_FIELDS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, numberCellText, safeSheetText, sheetHeader, type OpeningProducts, type ProductExport } from '@cosmo/shared';
 
 // Reads and writes product sheets in the browser (docs/workflows/12-product-import-and-export.md).
 // The spreadsheet libraries load only when one of these functions runs.
@@ -104,10 +104,11 @@ function saveBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function saveXlsx(table: string[][], fileName: string, rtl: boolean) {
+// asText: columns where Excel must keep what is typed. It turns "05/27" into a day of this year.
+export async function saveXlsx(table: string[][], fileName: string, rtl: boolean, asText: number[] = []) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = table[0] ?? [];
-  const data = table.map((r, i) => r.map((v) => (i === 0 ? { value: v, fontWeight: 'bold' as const } : v)));
+  const data = table.map((r, i) => r.map((v, c) => (i === 0 ? { value: v, fontWeight: 'bold' as const } : asText.includes(c) ? { value: v, type: String, format: '@' } : v)));
   const blob = await writeXlsxFile(data as never, {
     columns: header.map((h) => ({ width: Math.min(40, Math.max(14, h.length + 2)) })),
     rightToLeft: rtl,
@@ -172,4 +173,17 @@ export async function downloadExport(data: ProductExport, format: 'xlsx' | 'csv'
   const Papa = (await import('papaparse')).default;
   const csv = Papa.unparse(table, { newline: '\r\n' });
   saveBlob(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }), `cosmo-products-${day}.csv`);
+}
+
+// C-116: the person's own products, with the quantity, batch, and expiry left to fill
+export async function downloadOpeningSheet({ items }: OpeningProducts, locale: string) {
+  const table = [
+    OPENING_FIELDS.map((f) => sheetHeader(f.label)),
+    ...items.map((p) => {
+      const cells: Record<string, string> = { nameAr: p.nameAr, nameEn: p.nameEn, barcode: p.barcode ?? '', packSize: p.packSize ?? '', ...(!p.trackBatches && { batchNumber: NOT_NEEDED, expiryDate: NOT_NEEDED }) };
+      return OPENING_FIELDS.map((f) => safeSheetText(cells[f.key] ?? ''));
+    }),
+  ];
+  const text = OPENING_FIELDS.flatMap((f, i) => (['barcode', 'batchNumber', 'expiryDate'].includes(f.key) ? [i] : []));
+  await saveXlsx(table, 'cosmo-opening-stock.xlsx', locale === 'ar', text);
 }

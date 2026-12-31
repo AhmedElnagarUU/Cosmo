@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { post } from '@/lib/api';
 import { may, useMe } from '@/lib/me-context';
 import { SheetError, downloadTemplate, readSheet, type OpenedSheet, type SheetRows } from '@/lib/product-sheet';
+import { ColumnMatch, SheetProblems } from '@/components/sheet-import';
 import { Badge, Card, ErrorBox, PageTitle } from '@/components/ui';
 
 const storageKey = (headers: string[]) => `cosmo.importMapping.${headers.map(normalizeHeader).join('|')}`;
@@ -103,10 +104,6 @@ export default function ImportProductsPage() {
     }
   }
 
-  function setColumn(i: number, key: string) {
-    setMapping((m) => m.map((v, j) => (j === i ? key : v)));
-  }
-
   const mappedKeys = new Set(mapping.filter(Boolean));
   // A simple sheet has no type column, so the person says once what is in it
   const needsType = !mappedKeys.has('productType');
@@ -171,7 +168,6 @@ export default function ImportProductsPage() {
 
   const problems = report?.problems ?? [];
   const msg = (m: { en: string; ar: string }) => (locale === 'ar' ? m.ar : m.en);
-  const sample = (i: number) => sheet?.rows[0]?.cells[i] ?? '';
   const newLists = report ? [...report.newLists.brands, ...report.newLists.categories, ...report.newLists.dosageForms] : [];
 
   const stepNames = ['stepFile', 'stepMatch', 'stepPreview'] as const;
@@ -264,36 +260,7 @@ export default function ImportProductsPage() {
                     {t('missingRequired')} {missingRequired.map((f) => (locale === 'ar' ? f.label.ar : f.label.en)).join('، ')}
                   </div>
                 )}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-start">
-                        <th className="p-2 text-start">{t('colSheet')}</th>
-                        <th className="p-2 text-start">{t('colSample')}</th>
-                        <th className="p-2 text-start">{t('colField')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sheet.headers.map((h, i) => (
-                        <tr key={i} className="border-t border-gray-200">
-                          <td className="p-2 font-medium">{h || <span className="muted">—</span>}</td>
-                          <td className="muted max-w-[14rem] truncate p-2" dir="auto">{sample(i)}</td>
-                          <td className="p-2">
-                            <select className="field" value={mapping[i] ?? ''} onChange={(e) => setColumn(i, e.target.value)} aria-label={h}>
-                              <option value="">{t('ignore')}</option>
-                              {fieldOptions.map((o) => (
-                                <option key={o.key} value={o.key} disabled={mapping.some((m, j) => j !== i && m === o.key)}>
-                                  {o.label}
-                                  {o.required && ' *'}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ColumnMatch headers={sheet.headers} sample={sheet.rows[0]?.cells ?? []} mapping={mapping} options={fieldOptions} onChange={setMapping} />
               </Card>
 
               {needsType && (
@@ -410,28 +377,7 @@ export default function ImportProductsPage() {
           {problems.length > 0 && (
             <Card className="space-y-2">
               <h2 className="font-semibold">{t('problemsTitle', { count: problems.length })}</h2>
-              <div className="max-h-96 overflow-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr>
-                      <th className="p-2 text-start">{t('row')}</th>
-                      <th className="p-2 text-start">{t('column')}</th>
-                      <th className="p-2 text-start">{t('problem')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {problems.map((p, i) => (
-                      <tr key={i} className="border-t border-gray-200">
-                        <td className="p-2" dir="ltr">
-                          {p.row}
-                        </td>
-                        <td className="p-2">{labelOf(p.field)}</td>
-                        <td className="p-2">{msg(p.message)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <SheetProblems problems={problems} labelOf={labelOf} />
               <p className="muted text-sm">{t('fixHelp')}</p>
             </Card>
           )}
@@ -468,8 +414,13 @@ export default function ImportProductsPage() {
               {t('doneSkipped')}: <strong dir="ltr">{report.counts.problems + report.counts.exists}</strong>
             </li>
           </ul>
-          <div className="flex gap-2">
-            <Link href="/app/products" className="btn btn-primary">
+          <div className="flex flex-wrap gap-2">
+            {report.counts.added > 0 && (
+              <Link href="/app/stock/opening" className="btn btn-primary">
+                {t('nextStock')}
+              </Link>
+            )}
+            <Link href="/app/products" className="btn btn-secondary">
               {t('backToProducts')}
             </Link>
             <button type="button" className="btn btn-secondary" onClick={restart}>

@@ -11,8 +11,12 @@ export type Db = Kysely<Database>;
 export type Trx = Transaction<Database>;
 
 export function createDb(connectionString: string): Db {
+  const pool = new pg.Pool({ connectionString, max: 10 });
+  // PostgreSQL closed a waiting connection, for example when it restarts. The pool opens a new one:
+  // without this line the whole API stops.
+  pool.on('error', (e) => console.error('database connection lost:', e.message));
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 10 }) }),
+    dialect: new PostgresDialect({ pool }),
   });
 }
 

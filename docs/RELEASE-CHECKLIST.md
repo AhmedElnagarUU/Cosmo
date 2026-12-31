@@ -60,7 +60,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 - [ ] A lawyer has checked the duties under Law 151 of 2020, including where the server may be
 - [ ] A lawyer has checked the rules for expired medicine (A-39)
 - [ ] The platform admin exists and can log in ([how](workflows/13-platform-admin-panel.md#setting-it-up-on-the-server))
-- [ ] The pilot wholesaler has: working hours, employees, products, opening stock, and customers with their old debts (C-112)
+- [ ] The pilot wholesaler has: working hours, employees, products, opening stock ([from a sheet](workflows/15-opening-stock.md)), and customers with their old debts (C-112)
 - [ ] The wholesaler knows whom to call when something goes wrong
 
 ## Part 2 — Every release

@@ -147,9 +147,15 @@ export async function recordOfficePayment(
   trx: Trx,
   actor: Actor,
   input: { invoiceId: string; amount: string; method: 'cash' | 'instapay' | 'vodafone_cash' | 'bank_transfer' | 'other'; paidOn: string; reference?: string | null },
+  idempotencyKey: string | null = null,
 ) {
   const inv = await trx.selectFrom('invoices').selectAll().where('id', '=', input.invoiceId).forUpdate().executeTakeFirst();
   if (!inv) throw errors.notFound();
+  // The same tap again, after a lost answer. The invoice is locked, so two taps at once also stop here.
+  if (idempotencyKey) {
+    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).where('invoice_id', '=', inv.id).executeTakeFirst();
+    if (existing) return existing.id;
+  }
   if (inv.status === 'cancelled' || inv.status === 'paid') throw changed('This invoice has nothing left to pay', 'لا يوجد مبلغ متبقٍ على هذه الفاتورة');
   // C-80: with invoices made earlier (C-58) there is an invoice before the goods arrive
   // An old debt has no order (C-112)
@@ -170,6 +176,7 @@ export async function recordOfficePayment(
       method: input.method,
       reference: input.reference ?? null,
       paid_on: input.paidOn,
+      idempotency_key: idempotencyKey,
       status: 'confirmed',
       recorded_by: actor.userId,
       decided_by: actor.userId,

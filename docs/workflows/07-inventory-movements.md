@@ -19,6 +19,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph Increases on hand
+        I0[Opening stock]
         I1[Receiving from supplier]
         I2[Customer return, sellable]
         I3[Failed delivery, goods back]
@@ -41,6 +42,7 @@ flowchart TD
 
     STOCK[(Stock per product and batch)]
 
+    I0 --> STOCK
     I1 --> STOCK
     I2 --> STOCK
     I3 --> STOCK
@@ -57,6 +59,7 @@ flowchart TD
 
 | Movement | On hand | Reserved | Started by |
 |---|---|---|---|
+| Opening stock (C-116) | Up | | Stock manager, once for each product, from [a sheet](15-opening-stock.md) |
 | Receiving from supplier | Up | | Stock manager confirms a receipt |
 | Order placed | | Up | System |
 | Order rejected or cancelled | | Down | System |

@@ -5,7 +5,7 @@ import { allow, customerOr, requireCustomer } from '../../core/permissions';
 import { auth, actorOf } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { errors } from '../../core/errors';
-import { pageOf, param } from '../../core/http';
+import { pageOf, param, idempotencyKeyOf } from '../../core/http';
 import type { AuthContext } from '../../core/context';
 import { todayIn } from '../stock/stock.service';
 import { htmlToPdf } from '../../core/pdf';
@@ -45,7 +45,7 @@ export async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
     .execute();
   const returns = await trx.selectFrom('customer_returns').select(['id', 'return_number', 'applied_to_invoice', 'source', 'status']).where('invoice_id', '=', id).execute();
   const t = await today(trx, ctx.wholesalerId);
-  const left = (Number(inv.total) * 100 - Number(inv.confirmed_paid) * 100 - Number(inv.return_credit) * 100) / 100;
+  const left = toPiasters(inv.total) - toPiasters(inv.confirmed_paid) - toPiasters(inv.return_credit);
   return {
     id: inv.id,
     invoiceNumber: inv.invoice_number,
@@ -64,7 +64,7 @@ export async function loadInvoice(trx: Trx, ctx: AuthContext, id: string) {
     total: inv.total,
     confirmedPaid: inv.confirmed_paid,
     returnCredit: inv.return_credit,
-    remaining: left.toFixed(2),
+    remaining: fromPiasters(left),
     lines: lines.map((l) => ({ id: l.id, product: { nameAr: l.product_name_ar, nameEn: l.product_name_en }, quantity: l.quantity, isBonus: l.is_bonus, unitPrice: l.unit_price, discountPercent: l.discount_percent, lineTotal: l.line_total })),
     payments: payments.map((p) => ({ id: p.id, amount: p.amount, method: p.method, reference: p.reference, paidOn: p.paid_on, status: p.status, rejectionReason: p.rejection_reason, cancelReason: p.cancel_reason })),
     returns: returns.map((r) => ({ id: r.id, number: r.return_number, credit: r.applied_to_invoice, source: r.source, status: r.status })),
@@ -168,7 +168,7 @@ export function billingRoutes(): Router {
   r.post('/payments', money, async (req, res) => {
     const ctx = auth(req);
     const input = validate(officePaymentSchema, req.body);
-    const id = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => recordOfficePayment(trx, actorOf(ctx), input));
+    const id = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => recordOfficePayment(trx, actorOf(ctx), input, idempotencyKeyOf(req)));
     res.status(201).json({ id });
   });
 

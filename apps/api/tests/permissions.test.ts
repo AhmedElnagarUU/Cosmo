@@ -81,6 +81,9 @@ const ACCESS: Record<string, string> = {
   'POST /offers/:id/stop': 'owner',
 
   'POST /stock/adjustments': 'stock',
+  'GET /stock/opening/products': 'stock',
+  'POST /stock/opening/preview': 'stock',
+  'POST /stock/opening': 'stock',
   'POST /stock/damaged': 'stock',
   'GET /stock/near-expiry': 'stock reports',
 

@@ -51,6 +51,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Login, employees, customers, settings | `foundation`, `permissions` | `e2e/login`, `e2e/boxes`, `e2e/simple`, `web/working-hours` |
 | Products, offers, stock | `catalog`, `simple-product` | `e2e/simple` |
 | Import and export | `import` | `shared/product-import`, `web/product-sheet` |
+| Opening stock | `opening-stock` | `shared/opening-stock`, `e2e/opening-stock` |
 | Photos and storage | `images`, `storage` | `e2e/platform` |
 | Receiving, supplier payments and returns | `suppliers` | |
 | Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |
@@ -68,7 +69,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Not covered | Story or rule |
 |---|---|
 | The nightly totals check. The job itself is not built. `books.test.ts` checks the same idea, but only on test data | C-88 |
-| What is on a printed invoice: no test found | ACC-07, C-79 |
+| What is on a printed page: only the PDF is tested | ACC-07, C-79 |
 | Deleting a planned trip: no test found | DM-03 |
 | Scanning with a real camera or scanner: only by hand | STK-09 |
 | Accuracy of the real LLM: tests use a stand-in | O-12 |

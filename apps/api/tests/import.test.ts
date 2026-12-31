@@ -177,6 +177,9 @@ describe('product import', () => {
     // The exported file still has the old selling price: it does not end the discount
     expect((await send(w.owner, { publicPrice: '150', sellingPrice: '80' })).notices).toHaveLength(0);
     expect(await get()).toMatchObject({ sellingPrice: '120.00', medicine: { publicPrice: '150.00', discountPercent: '20.00' } });
+    // The right selling price for the new public price does not end it either
+    await send(w.owner, { publicPrice: '200', sellingPrice: '160' });
+    expect(await get()).toMatchObject({ sellingPrice: '160.00', medicine: { publicPrice: '200.00', discountPercent: '20.00' } });
     await send(w.owner, { sellingPrice: '110' });
     expect(await get()).toMatchObject({ sellingPrice: '110.00', medicine: { discountPercent: null } });
   });

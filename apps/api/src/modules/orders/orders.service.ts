@@ -1,4 +1,4 @@
-import { applyDiscount, bonusUnits, fromPiasters, toPiasters, type CartInput, type OrderStatus } from '@cosmo/shared';
+import { applyDiscount, bonusUnits, can, fromPiasters, toPiasters, type CartInput, type OrderStatus } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { AppError, errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
@@ -255,8 +255,11 @@ export async function loadOrder(trx: Trx, id: string, viewer: AuthContext) {
     .orderBy('h.changed_at')
     .execute();
   const isEmployee = viewer.userType === 'employee';
+  const invoice = await trx.selectFrom('invoices').select('id').where('order_id', '=', id).where('status', '<>', 'cancelled').executeTakeFirst();
   return {
     id: o.id,
+    // Only for people who may open it
+    invoiceId: invoice && (!isEmployee || can(viewer, 'invoices.view')) ? invoice.id : null,
     orderNumber: o.order_number,
     status: o.status as OrderStatus,
     paymentChoice: o.payment_choice,

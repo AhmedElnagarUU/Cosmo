@@ -31,6 +31,7 @@ interface Line {
 interface Order {
   id: string;
   orderNumber: string;
+  invoiceId: string | null;
   status: string;
   paymentChoice: 'on_arrival' | 'credit';
   customer: { id: string; businessName: string; phone?: string; address?: string };
@@ -168,6 +169,11 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           {staff && o.placedWhileClosed && <Badge>{t('closed')}</Badge>}
           {o.reportedToOwner && <Badge tone="red">{t('waitingLong')}</Badge>}
         </div>
+        {o.invoiceId && (
+          <Link href={`/app/invoices/${o.invoiceId}`} className="btn btn-secondary mt-2">
+            {t('seeInvoice')}
+          </Link>
+        )}
       </Card>
 
       <Card className="space-y-3">

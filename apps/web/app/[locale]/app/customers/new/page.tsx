@@ -38,9 +38,19 @@ export default function NewCustomerPage() {
       <div className="space-y-4">
         <PageTitle>{t('add')}</PageTitle>
         <FirstLoginCard details={created.firstLogin} wholesalerName={me.wholesaler.name} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setCreated(null);
+              setValue(emptyCustomer);
+            }}
+          >
+            {t('addAnother')}
+          </button>
           <Link href={`/app/customers/${created.id}`} className="btn btn-secondary">
-            {t('edit')}
+            {t('creditAndDebt')}
           </Link>
           <Link href="/app/customers" className="btn btn-secondary">
             {tApp('back')}

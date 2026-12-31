@@ -116,17 +116,19 @@ export const deliverSchema = z.object({
 
 // ---------- Invoices and payments (phase 7) ----------
 const money = z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'invalid_money');
+// 31 February is not a date
+const realDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date').refine((v) => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v), 'invalid_date');
 export const officePaymentSchema = z.object({
   invoiceId: z.string().uuid(),
   amount: money.refine((v) => Number(v) > 0, 'invalid_money'),
   method: z.enum(CUSTOMER_PAYMENT_METHODS),
-  paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date'),
+  paidOn: realDate,
   reference: z.string().trim().max(100).optional().nullable(),
 });
 // C-112: what the customer owed before Cosmo
 export const oldDebtSchema = z.object({
   amount: money.refine((v) => Number(v) > 0, 'invalid_money'),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'invalid_date'),
+  dueDate: realDate,
 });
 export const cashHandoverSchema = z.object({ cashReceived: money, note: z.string().trim().max(500).optional().nullable() });
 

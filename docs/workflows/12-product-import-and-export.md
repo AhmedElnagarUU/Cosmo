@@ -4,7 +4,7 @@
 
 A wholesaler who already keeps their products in Excel or Google Sheets can bring them into Cosmo in minutes, without typing each product by hand. They can also download their products as a spreadsheet.
 
-**CONFIRMED (project owner, 2026-12-07): in the MVP, import and export are for product data only.** Every other kind of import or export is for the future (see the end of this page).
+**This page is about product data.** Stock has its own sheet: [Opening stock](15-opening-stock.md) (C-116). Every other kind of import or export is for the future (see the end of this page).
 
 **Status: BUILT and tested. Waiting for the project owner to try it.**
 
@@ -76,7 +76,7 @@ A sheet with only the two names and the price works. An empty cell means "not kn
 
 Every row is checked with **the same rules as the product form** (`createProductSchema` in `packages/shared`). An imported product can never be something the form would refuse.
 
-Stock is **not** part of the import. Imported products start with zero stock, the same as products made on the form. Stock comes in through receiving or a stock count, as it does today.
+Stock is **not** part of the import. Imported products start with zero stock, the same as products made on the form. Their stock comes from the [opening stock sheet](15-opening-stock.md), from receiving, or from a stock count.
 
 ### Step 4 — Brands, categories, and dosage forms that do not exist yet
 
@@ -152,7 +152,6 @@ Rules when updating:
 
 ## Not in the MVP (future)
 
-- Opening stock (quantity, batch, expiry) in the same sheet
 - Importing or exporting customers, suppliers, balances, orders, or any other data
 - Product images from a link column
 - Importing straight from a Google Sheets link (downloading it as Excel works today)

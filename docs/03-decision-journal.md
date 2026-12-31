@@ -357,6 +357,14 @@ timeline
 - **Alternatives:** A PDF library, which often breaks Arabic. A picture made on the phone, which is heavy and not clear on paper.
 - **Trade-off:** The server needs Chromium and more memory. Two files are made at a time, and the browser closes after one minute without work. Without Chromium, only the PDF is missing: "Print" still works.
 
+### J-39 · Opening stock is added once for each product
+*2026-12-31 · adds C-116*
+
+- **Context:** A new wholesaler has hundreds of products on the shelves. Typing the stock of each one is a reason to stop on the first day.
+- **Decision:** A sheet that already has the person's products, with the quantity, batch, and expiry left to fill. It works only for products whose stock never moved.
+- **Alternatives:** Add the quantity to what is there: the same sheet twice would double the stock. Set the quantity to what the sheet says: an old sheet, sent by mistake after a week of work, would erase that week.
+- **Trade-off:** A product cannot get a second batch from a later sheet. That is a receipt, or a correction on the product's page.
+
 ## How to add an entry
 
 When an important decision is made:

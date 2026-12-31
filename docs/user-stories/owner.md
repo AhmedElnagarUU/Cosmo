@@ -130,6 +130,12 @@ As an employee, I want one short list of waiting work, so that I can start witho
 - Nothing with zero is shown. With no work, I see "All done".
 - The list updates by itself every 30 seconds.
 
+### OWN-19 Know how to start
+As a new owner, I want to see the first steps on the home page, so that I know what to do before the first order.
+
+- The steps: working hours, products, opening stock, customers, employees. Each opens its own page.
+- A finished step has a green mark. The list goes away with the first order.
+
 ### OWN-10 Activity log
 As an owner, or a person with the "Activity log" box, I want to see who did what and when, so that I know who is working and can investigate mistakes.
 

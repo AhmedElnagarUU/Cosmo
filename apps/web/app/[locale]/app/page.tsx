@@ -7,7 +7,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { get } from '@/lib/api';
 import { useDateFormat } from '@/lib/catalog';
 import { useMe } from '@/lib/me-context';
-import { TODO, TODO_SHORT, type TodoKey } from '@/lib/todo';
+import { START, TODO, TODO_SHORT, type StartKey, type TodoKey } from '@/lib/todo';
 import { useFresh } from '@/lib/use-fresh';
 import { useLoad } from '@/lib/use-load';
 import { Card, ErrorBox, Loading, Money } from '@/components/ui';
@@ -34,6 +34,7 @@ function Hello() {
 
 interface Home {
   todo: Array<{ key: TodoKey; count: number }>;
+  start?: Record<StartKey, boolean> | null;
   today?: { date: string; sales: string; unpaid: string };
 }
 
@@ -50,9 +51,10 @@ function StaffHome() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Hello />
       <ErrorBox error={error} />
+      {data?.start && <Start done={data.start} />}
       {!data ? (
         !error && <Loading />
-      ) : lines.length === 0 ? (
+      ) : lines.length === 0 ? data.start ? null : (
         <div className="card space-y-2 p-8 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-100 text-green-800">
             <Icon name="check" size={28} />
@@ -96,6 +98,33 @@ function StaffHome() {
         </section>
       )}
     </div>
+  );
+}
+
+// OWN-19: stays until the first order
+function Start({ done }: { done: Record<StartKey, boolean> }) {
+  const t = useTranslations('start');
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-bold">{t('title')}</h2>
+      <p className="muted text-sm">{t('help')}</p>
+      <ol className="card divide-y divide-[var(--line)] overflow-hidden">
+        {(Object.keys(START) as StartKey[]).map((key) => (
+          <li key={key}>
+            <Link href={START[key].href} className="flex min-h-16 items-center gap-3 p-3 hover:bg-[var(--hover)]">
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${done[key] ? 'bg-green-100 text-green-800' : 'bg-[var(--soft-peach)]'}`}>
+                <Icon name={done[key] ? 'check' : START[key].icon} size={22} />
+              </span>
+              <span className={`min-w-0 flex-1 font-semibold ${done[key] ? 'muted' : ''}`}>
+                {t(key)}
+                {done[key] && <span className="sr-only"> ({t('done')})</span>}
+              </span>
+              <Icon name="chevron" size={18} className="muted shrink-0 ltr:rotate-180" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

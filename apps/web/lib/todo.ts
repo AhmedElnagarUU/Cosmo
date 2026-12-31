@@ -23,5 +23,15 @@ export const TODO = {
 } as const satisfies Record<string, { href: string; icon: IconName; problem?: true }>;
 export type TodoKey = keyof typeof TODO;
 
+// The first steps of a new owner (OWN-19)
+export const START = {
+  hours: { href: '/app/settings', icon: 'clock' },
+  products: { href: '/app/products/import', icon: 'box' },
+  stock: { href: '/app/stock/opening', icon: 'box' },
+  customers: { href: '/app/customers/new', icon: 'shop' },
+  employees: { href: '/app/employees/new', icon: 'users' },
+} as const satisfies Record<string, { href: string; icon: IconName }>;
+export type StartKey = keyof typeof START;
+
 // More lines than this stay behind "Show all"
 export const TODO_SHORT = 6;

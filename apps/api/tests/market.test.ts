@@ -18,7 +18,7 @@ describe('old debts (C-112, ACC-14)', () => {
 
   it('counts once, can be paid in parts, and is never a sale', async () => {
     await add({ amount: '0', dueDate: day(30) }).expect(400);
-    await add({ amount: '10', dueDate: '2026-13-45' }).expect(400);
+    for (const dueDate of ['2026-13-45', '2027-02-31']) await add({ amount: '10', dueDate }).expect(400);
     const body = { amount: '5000.50', dueDate: day(30) };
     // Two taps at the same moment
     const [a, b] = await Promise.all([add(body), add(body)]);
@@ -50,6 +50,24 @@ describe('old debts (C-112, ACC-14)', () => {
     const log = (await w.owner.get('/api/v1/activity?type=invoice').expect(200)).body.items as Array<{ action: string; by: string }>;
     expect(log.map((x) => x.action)).toEqual(expect.arrayContaining(['old_debt_added', 'old_debt_cancelled']));
     expect(log[0]!.by).toBe('accountant');
+  });
+
+  it('a payment sent twice counts once (ACC-04), and a paid invoice has exactly 0.00 left', async () => {
+    const c = await w.newCustomer('Two taps');
+    const invoiceId = (await add({ amount: '1000', dueDate: day(-3) }, c.id).expect(200)).body.oldDebt.invoiceId;
+    const pay = (key: string) => w.as.accountant.post('/api/v1/payments', { invoiceId, amount: '300', method: 'cash', paidOn: day(0) }).set('Idempotency-Key', key);
+    const [a, b] = await Promise.all([pay('tap-0001'), pay('tap-0001')]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(b.body.id).toBe(a.body.id);
+    const invoice = async () => (await w.as.accountant.get(`/api/v1/invoices/${invoiceId}`).expect(200)).body;
+    expect((await invoice()).remaining).toBe('700.00');
+    await pay('tap-0002').expect(201);
+    expect((await invoice()).remaining).toBe('400.00');
+    // Amounts that are not exact in floating point
+    for (const [total, confirmed_paid, return_credit] of [['4218.64', '2696.83', '1521.81'], ['2132.72', '151.71', '1981.01']]) {
+      await ownerDb.updateTable('invoices').set({ total, confirmed_paid, return_credit, status: 'paid' }).where('id', '=', invoiceId).execute();
+      expect(await invoice()).toMatchObject({ remaining: '0.00', overdue: false });
+    }
   });
 
   it('can be late from the first day', async () => {

@@ -35,6 +35,7 @@ As an accountant, I want to record a payment a customer made to the office, so t
 - I choose the invoice, then enter the amount, method, date, and reference number (C-15, C-59).
 - The amount cannot be more than the remaining amount of the invoice.
 - A payment I record myself is confirmed immediately.
+- If the connection is lost and I tap again, it is counted once.
 
 ### ACC-05 Record a partial payment
 As an accountant, I want to record a payment smaller than the invoice total, so that part-payments are tracked.

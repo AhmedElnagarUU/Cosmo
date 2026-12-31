@@ -39,6 +39,20 @@ async function namesOf(trx: Trx, rows: Array<{ entity_type: string; entity_id: s
   return names;
 }
 
+// OWN-19: what a new owner does before the first order. null after it.
+async function startSteps(trx: Trx) {
+  const has = async (table: 'orders' | 'working_hours' | 'products' | 'stock_movements' | 'customers') => (await trx.selectFrom(table).select(sql`1`.as('x')).limit(1).executeTakeFirst()) !== undefined;
+  if (await has('orders')) return null;
+  return {
+    hours: await has('working_hours'),
+    products: await has('products'),
+    stock: await has('stock_movements'),
+    customers: await has('customers'),
+    // The owner is one of them
+    employees: (await trx.selectFrom('employees').select('user_id').limit(2).execute()).length > 1,
+  };
+}
+
 export function reportRoutes(): Router {
   const r = Router();
 
@@ -109,7 +123,7 @@ export function reportRoutes(): Router {
       // Two amounts for the owner: the sales report of today, and what is left on the unpaid invoices
       const sales = await trx.selectFrom('invoices').select(sql<string>`coalesce(sum(total), 0)::text`.as('amount')).where('status', '<>', 'cancelled').where('order_id', 'is not', null).where('invoice_date', '=', today).executeTakeFirstOrThrow();
       const left = await unpaid().select(sql<string>`coalesce(sum(total - confirmed_paid - return_credit), 0)::text`.as('amount')).executeTakeFirstOrThrow();
-      return { todo, today: { date: today, sales: fromPiasters(toPiasters(sales.amount)), unpaid: fromPiasters(toPiasters(left.amount)) } };
+      return { todo, start: await startSteps(trx), today: { date: today, sales: fromPiasters(toPiasters(sales.amount)), unpaid: fromPiasters(toPiasters(left.amount)) } };
     });
     res.json(out);
   });

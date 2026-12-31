@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import {
   IMPORT_FIELDS,
+  applyDiscount,
   cellText,
   createProductSchema,
   normalizeSearch,
@@ -489,6 +490,8 @@ async function updateExisting(
   const prices = { sellingPrice: p.sellingPrice, costPrice: p.costPrice };
   // Only what is different: the same price again must not end a discount (C-113)
   if (prices.sellingPrice !== undefined && sameMoney(prices.sellingPrice, cur.sellingPrice)) prices.sellingPrice = undefined;
+  // The sheet's own price is right for the new public price: the discount stays
+  if (newPublic !== undefined && prices.sellingPrice !== undefined && sameMoney(prices.sellingPrice, applyDiscount(newPublic, discount!))) prices.sellingPrice = undefined;
   if (prices.costPrice !== undefined && sameMoney(prices.costPrice, cur.costPrice ?? null)) prices.costPrice = undefined;
   const differs = prices.sellingPrice !== undefined || prices.costPrice !== undefined;
   if (!differs && newPublic === undefined) return;

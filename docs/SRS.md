@@ -14,6 +14,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Products, prices, offers | [Product fields](workflows/10-product-fields.md) | OWN-06, OWN-07, OWN-13, OWN-18, CUS-03, CUS-04 | 4 | 2 | `catalog` |
 | Product import and export | [Product import and export](workflows/12-product-import-and-export.md) | none | 4 | none | `catalog` |
 | Product photos | [Product images](workflows/14-product-images.md) | none | 4 | 2 | `catalog` |
+| Opening stock from a sheet | [Opening stock](workflows/15-opening-stock.md) | STK-24 | 5 | none | `stock` |
 | Stock and batches | [Inventory movements](workflows/07-inventory-movements.md) | STK-14 to STK-16 | 5 | 3 | `stock` |
 | Receiving from a supplier | [Receiving](workflows/02-receiving-from-supplier.md) | STK-01, STK-02, ACC-09, ACC-10 | 6 | 4 | `suppliers` |
 | Supplier returns | [Supplier returns](workflows/09-supplier-returns.md) | STK-19 | 6 | 4 | `suppliers` |
@@ -22,7 +23,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 | Delivery | [Delivery](workflows/04-delivery.md) | DM-01 to DM-05, DEL-01 to DEL-08, STK-12 | 9 | 6 | `delivery`, `quick-steps` |
 | Invoices and payments | [Invoices and payments](workflows/05-invoices-and-payments.md) | ACC-01 to ACC-08, ACC-12, ACC-14, CUS-11, CUS-12 | 10 | 7 | `billing`, `quick-steps` |
 | Customer returns and refunds | [Returns](workflows/06-returns.md) | SAL-05, STK-13, STK-23, ACC-11, ACC-13, CUS-13 | 11 | 8 | `returns` |
-| Home pages, activity, alerts, reports | C-30, C-85, C-109 in Decisions | HOME-01, OWN-09 to OWN-12, CUS-18 | 12 | 9 | `reports`, `notifications` |
+| Home pages, activity, alerts, reports | C-30, C-85, C-109 in Decisions | HOME-01, OWN-09 to OWN-12, OWN-19, CUS-18 | 12 | 9 | `reports`, `notifications` |
 | Order from a shortage list | [AI assistance](workflows/11-ai-assistance.md) part 1 | CUS-17, SAL-06 | 14 | "AI assistance" | `shortage-lists`, `matching`, `ai` |
 | Receipt from a supplier invoice | [AI assistance](workflows/11-ai-assistance.md) part 2 | STK-20 | 6 | "AI assistance" | `suppliers`, `matching`, `ai` |
 | Platform admin panel | [Platform admin panel](workflows/13-platform-admin-panel.md) | none | 13 | 10 | `platform` |

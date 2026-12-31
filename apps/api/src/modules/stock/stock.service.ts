@@ -125,6 +125,25 @@ const notEnough = (available: number) =>
     { available },
   );
 
+// C-116: the first stock of a product, from a sheet. false when its stock already moved: then nothing is added,
+// so the same sheet twice, or two taps, never count twice.
+export async function openStock(trx: Trx, actor: Actor, productId: string, lines: Array<{ quantity: number; batchNumber: string | null; expiryDate: string | null }>, reason: string | null) {
+  const stock = await lockProductStock(trx, productId);
+  if (await trx.selectFrom('stock_movements').select('id').where('product_id', '=', productId).limit(1).executeTakeFirst()) return false;
+  let total = 0;
+  for (const l of lines) {
+    const batch =
+      l.batchNumber && l.expiryDate
+        ? await batchByNumber(trx, actor.wholesalerId, productId, l.batchNumber, l.expiryDate)
+        : await trx.selectFrom('batches').selectAll().where('product_id', '=', productId).where('batch_number', 'is', null).executeTakeFirstOrThrow();
+    await trx.updateTable('batches').set({ qty_sellable: batch.qty_sellable + l.quantity }).where('id', '=', batch.id).execute();
+    await movement(trx, actor, { productId, batchId: batch.id, type: 'opening', state: 'sellable', quantityChange: l.quantity, reason });
+    total += l.quantity;
+  }
+  await trx.updateTable('product_stock').set({ on_hand_sellable: stock.on_hand_sellable + total }).where('product_id', '=', productId).execute();
+  return true;
+}
+
 // STK-14: correct a batch to the counted quantity. The owner gets an alert (C-10, C-30).
 export async function adjustToCount(
   trx: Trx,

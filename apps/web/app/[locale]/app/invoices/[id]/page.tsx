@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CUSTOMER_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
@@ -49,7 +49,13 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const accountant = me.userType === 'employee' && may(me, 'money.manage');
   const { data, error, reload } = useLoad(() => get<Invoice>(`/invoices/${id}`), [id]);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-  const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
+  const [pay, setPayValue] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
+  // One key for one payment: the same tap after a lost answer never counts twice. Another amount is another payment.
+  const payKey = useRef<string | null>(null);
+  const setPay = (v: typeof pay) => {
+    payKey.current = null;
+    setPayValue(v);
+  };
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -201,12 +207,16 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               className="grid gap-3 md:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void run(() => post('/payments', { invoiceId: id, ...pay, reference: pay.reference || null }));
+                void run(async () => {
+                  payKey.current ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+                  await post('/payments', { invoiceId: id, ...pay, reference: pay.reference || null }, { 'Idempotency-Key': payKey.current });
+                  setPay({ ...pay, amount: '', reference: '' });
+                });
               }}
             >
-              <Field label={t('remaining')} dir="ltr" inputMode="decimal" required placeholder={i.remaining} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+              <Field label={t('payAmount')} dir="ltr" inputMode="decimal" required placeholder={i.remaining} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
               <label className="block space-y-1">
-                <span className="text-sm font-medium">{t('payments')}</span>
+                <span className="text-sm font-medium">{t('payMethod')}</span>
                 <select className="field" value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })}>
                   {CUSTOMER_PAYMENT_METHODS.map((m) => (
                     <option key={m} value={m}>
@@ -216,7 +226,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
                 </select>
               </label>
               <Field label={t('date')} type="date" required value={pay.paidOn} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} />
-              <Field label="#" dir="ltr" value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
+              <Field label={t('payReference')} dir="ltr" value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
               <div>
                 <button className="btn btn-primary" disabled={busy}>
                   {t('save')}

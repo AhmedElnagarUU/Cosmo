@@ -13,9 +13,11 @@ test('the accountant writes an old debt, and records a payment on it', async ({ 
   await page.getByRole('button', { name: app.save, exact: true }).last().click();
   await page.getByRole('link', { name: oldDebt.pay }).click();
   await expect(page.getByText(billing.oldDebt)).toBeVisible();
-  await page.getByLabel(billing.remaining).fill('2000');
+  await page.getByLabel(billing.payAmount).fill('2000');
   await page.getByRole('button', { name: billing.save, exact: true }).click();
   await expect(page.getByText('3000.00')).toBeVisible();
+  // Empty again, so the same amount is not sent by mistake
+  await expect(page.getByLabel(billing.payAmount)).toHaveValue('');
   await page.goto(`/ar/app/statement?customerId=${world.customerId}`);
   await expect(page.getByText(billing.oldDebt)).toBeVisible();
   expect(problems).toEqual([]);

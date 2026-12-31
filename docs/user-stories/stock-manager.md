@@ -160,6 +160,14 @@ As a person with "Returns", I want to see which expired goods must be collected 
 
 ## Stock care
 
+### STK-24 Add the opening stock from Excel
+As a stock manager, I want to add the stock of all my products from one sheet, so that I can start working on the first day.
+
+- I download a sheet that already has my products. I write only the quantity, the batch, and the expiry date.
+- Before anything is saved, I see what will be added, and which rows have a problem and why.
+- If I send the same sheet twice, nothing is counted twice (C-116).
+- I can fill the sheet part by part. Products without a quantity wait for the next time.
+
 ### STK-14 Correct stock after a count
 As a stock manager, I want to correct a stock quantity after a physical count, so that the system matches the shelf.
 
