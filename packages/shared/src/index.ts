@@ -1,6 +1,7 @@
 export * from './roles';
 export * from './errors';
 export * from './phone';
+export * from './password';
 export * from './schemas';
 export * from './platform';
 export * from './working-hours';

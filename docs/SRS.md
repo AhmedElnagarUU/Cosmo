@@ -10,7 +10,7 @@ This page is an index. Find your flow, then open only the files in its row. The 
 
 | Flow | Rules | Stories | API | Database | Code in `apps/api/src/modules` |
 |---|---|---|---|---|---|
-| Login, employees, customers, settings | [Security](technical/04-security.md) sections 1 to 3, C-22 to C-87 in Decisions, "People" | OWN-01 to 05, SAL-01, CUS-01, CUS-02 | 1, 2, 3 | 1 | `auth`, `people`, `settings` |
+| Login, employees, customers, settings | [Security](technical/04-security.md) sections 1 to 3, C-22 to C-87 and C-108 to C-110 in Decisions, "People" | OWN-01 to 05, SAL-01, CUS-01, CUS-02 | 1, 2, 3 | 1 | `auth`, `people`, `settings` |
 | Products, prices, offers | [Product fields](workflows/10-product-fields.md) | OWN-06, OWN-07, OWN-13, OWN-15, CUS-03, CUS-04 | 4 | 2 | `catalog` |
 | Product import and export | [Product import and export](workflows/12-product-import-and-export.md) | none | 4 | none | `catalog` |
 | Product photos | [Product images](workflows/14-product-images.md) | none | 4 | 2 | `catalog` |

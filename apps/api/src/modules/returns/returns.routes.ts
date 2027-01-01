@@ -5,7 +5,7 @@ import { requireLogin, requireRoles } from '../../core/permissions';
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
-import { param } from '../../core/http';
+import { idempotencyKeyOf, param } from '../../core/http';
 import { cancelReturn, checkReturn, chooseLeftOver, createReturn, loadReturn, recordRefund } from './returns.service';
 
 export function returnRoutes(): Router {
@@ -78,7 +78,7 @@ export function returnRoutes(): Router {
     const id = param(req, 'id');
     const input = validate(refundSchema, req.body);
     res.json(await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      await recordRefund(trx, ctx, id, input);
+      await recordRefund(trx, ctx, id, input, idempotencyKeyOf(req));
       return loadReturn(trx, ctx, id);
     }));
   });

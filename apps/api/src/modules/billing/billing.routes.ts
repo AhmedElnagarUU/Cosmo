@@ -5,7 +5,7 @@ import { requireCustomer, requireLogin, requireRoles } from '../../core/permissi
 import { auth, actorOf } from '../../core/context';
 import { withTenant, type Trx } from '../../core/db';
 import { errors } from '../../core/errors';
-import { pageOf, param } from '../../core/http';
+import { idempotencyKeyOf, pageOf, param } from '../../core/http';
 import type { AuthContext } from '../../core/context';
 import { todayIn } from '../stock/stock.service';
 import { balances, cancelPayment, cashHandover, decidePayment, recordOfficePayment, statement } from './billing.service';
@@ -150,7 +150,7 @@ export function billingRoutes(): Router {
   r.post('/payments', money, async (req, res) => {
     const ctx = auth(req);
     const input = validate(officePaymentSchema, req.body);
-    const id = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => recordOfficePayment(trx, actorOf(ctx), input));
+    const id = await withTenant(res.locals.db, ctx.wholesalerId, (trx) => recordOfficePayment(trx, actorOf(ctx), input, idempotencyKeyOf(req)));
     res.status(201).json({ id });
   });
 

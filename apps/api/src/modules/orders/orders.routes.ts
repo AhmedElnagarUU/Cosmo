@@ -5,7 +5,7 @@ import { requireCustomer, requireLogin, requireRoles } from '../../core/permissi
 import { auth } from '../../core/context';
 import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
-import { pageOf, param } from '../../core/http';
+import { idempotencyKeyOf, pageOf, param } from '../../core/http';
 import { acceptOrder, answerChange, cancelOrder, loadOrder, placeOrder, priceCart, rejectOrder } from './orders.service';
 
 export function orderRoutes(): Router {
@@ -42,8 +42,7 @@ export function orderRoutes(): Router {
   r.post('/orders', requirePlacer, async (req, res) => {
     const ctx = auth(req);
     const input = validate(cartSchema, req.body);
-    const key = req.header('Idempotency-Key');
-    const idempotencyKey = key && /^[A-Za-z0-9_-]{8,100}$/.test(key) ? key : null;
+    const idempotencyKey = idempotencyKeyOf(req);
     try {
       const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => loadOrder(trx, await placeOrder(trx, ctx, input, idempotencyKey), ctx));
       res.status(201).json(out);

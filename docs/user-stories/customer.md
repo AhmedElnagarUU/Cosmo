@@ -10,7 +10,7 @@ As a customer, I want to set my own password the first time I log in, so that on
 - The wholesaler has already created my account (C-48).
 - I receive my first-login details by WhatsApp from the wholesaler (C-73).
 - I log in with my phone number and password (C-72).
-- I must choose a new password before I can do anything else.
+- I must choose a new, strong password before I can do anything else (C-108). My temporary password ends if I wait too long (C-109).
 
 ### CUS-02 Reset password
 As a customer, I want to reset my password if I forget it, so that I am not locked out.

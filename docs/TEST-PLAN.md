@@ -49,7 +49,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 
 | Flow | Server tests (`apps/api/tests`) | Other tests |
 |---|---|---|
-| Login, employees, customers, settings | `foundation` | `e2e/login` |
+| Login, employees, customers, settings | `foundation`, `security` | `shared/password`, `e2e/login` |
 | Products, offers, stock | `catalog` | |
 | Import and export | `import` | `shared/product-import`, `web/product-sheet` |
 | Photos and storage | `images`, `storage` | `e2e/platform` |
@@ -57,7 +57,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |
 | Preparation | `preparation` | `e2e/order-day` |
 | Delivery | `delivery`, `billing` | `e2e/order-day` |
-| Invoices and payments | `billing` | `e2e/order-day` |
+| Invoices and payments | `billing`, `security` (a payment sent twice) | `web/save-once`, `e2e/order-day` |
 | Customer returns | `returns` | |
 | Dashboard, activity, reports | `reports` | `e2e/pages` |
 | Shortage list | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day` |

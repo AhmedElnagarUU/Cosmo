@@ -8,7 +8,7 @@ The owner of the wholesale business can do everything in the app, including the 
 As an owner, I want to create an account for each employee and give them a role, so that everyone sees only what their job needs.
 
 - I enter the employee's name and a password, and choose one or more roles (C-29, C-31).
-- The employee must change the password at their first login, so I do not know their real password (C-29).
+- The employee must change the password at their first login, so I do not know their real password (C-29). Their temporary password ends if they wait too long (C-109).
 - I can change an employee's roles later.
 - I can deactivate an employee. A deactivated employee cannot log in.
 - An employee's past actions stay in the history after deactivation.

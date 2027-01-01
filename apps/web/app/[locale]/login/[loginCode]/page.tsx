@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { post } from '@/lib/api';
 import { ErrorBox, Field, fieldError } from '@/components/ui';
-import { Icon } from '@/components/icon';
 import { AUTH_CORNER, AuthShell } from '@/components/auth-shell';
 import { LanguageSwitch } from '@/components/language-switch';
 
@@ -70,12 +69,6 @@ export default function LoginPage({ params }: { params: Promise<{ loginCode: str
           <div className="text-center">
             <Link href={`/login/${loginCode}/forgot`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--brand-text)] underline-offset-4 hover:underline">
               {t('forgot')}
-            </Link>
-          </div>
-          <div className="border-t border-[var(--line)] pt-5">
-            <Link href="/?change" className="btn btn-secondary w-full text-sm">
-              <Icon name="shop" size={18} />
-              {t('changeWholesaler')}
             </Link>
           </div>
       </form>

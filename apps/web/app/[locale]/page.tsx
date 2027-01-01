@@ -16,7 +16,6 @@ function readLoginCode(text: string): string {
 
 // The start page. A logged-in person goes to the app. Others are sent to their wholesaler's login link.
 // The installed app has no address bar, so a new person types the wholesaler code here.
-// "?change" shows the form even when this phone remembers a wholesaler.
 export default function StartPage() {
   const t = useTranslations();
   const router = useRouter();
@@ -24,10 +23,6 @@ export default function StartPage() {
   const [code, setCode] = useState('');
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has('change')) {
-      setChecked(true);
-      return;
-    }
     get('/me')
       .then(() => router.replace('/app'))
       .catch(() => {

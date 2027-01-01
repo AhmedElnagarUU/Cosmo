@@ -149,14 +149,27 @@ export async function remainingOn(trx: Trx, invoiceId: string) {
   return toPiasters(inv.total) - toPiasters(inv.confirmed_paid) - toPiasters(inv.return_credit) - toPiasters(String(waiting?.n ?? '0'));
 }
 
+// The same press arrived again: nothing new is saved. If the person changed the amount in between, they must know
+// that the first try was saved.
+export function savedBefore(existing: { id: string; amount: string }, amount: string): string {
+  if (toPiasters(existing.amount) !== toPiasters(amount)) throw errors.alreadySaved(existing.amount);
+  return existing.id;
+}
+
 // ACC-04, ACC-05: a payment made to the office is confirmed at once
 export async function recordOfficePayment(
   trx: Trx,
   actor: Actor,
   input: { invoiceId: string; amount: string; method: 'cash' | 'instapay' | 'vodafone_cash' | 'bank_transfer' | 'other'; paidOn: string; reference?: string | null },
+  idempotencyKey: string | null,
 ) {
+  // The lock makes two requests at the same moment wait for each other
   const inv = await trx.selectFrom('invoices').selectAll().where('id', '=', input.invoiceId).forUpdate().executeTakeFirst();
   if (!inv) throw errors.notFound();
+  if (idempotencyKey) {
+    const existing = await trx.selectFrom('payments').select(['id', 'amount']).where('idempotency_key', '=', idempotencyKey).where('invoice_id', '=', inv.id).executeTakeFirst();
+    if (existing) return savedBefore(existing, input.amount);
+  }
   if (inv.status === 'cancelled' || inv.status === 'paid') throw changed('This invoice has nothing left to pay', 'لا يوجد مبلغ متبقٍ على هذه الفاتورة');
   // C-80: with invoices made earlier (C-58) there is an invoice before the goods arrive
   const o = await trx.selectFrom('orders').select('status').where('id', '=', inv.order_id).executeTakeFirstOrThrow();
@@ -180,6 +193,7 @@ export async function recordOfficePayment(
       recorded_by: actor.userId,
       decided_by: actor.userId,
       decided_at: new Date(),
+      idempotency_key: idempotencyKey,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

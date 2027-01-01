@@ -4,8 +4,9 @@ import { use, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CUSTOMER_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { useSaveOnce } from '@/lib/save-once';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, Money } from '@/components/ui';
@@ -49,6 +50,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const saveOnce = useSaveOnce();
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -58,6 +60,8 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       await reload();
     } catch (e) {
       setActionError(e);
+      // Something changed in the meantime, such as a payment that was saved after all
+      if (e instanceof ApiError && e.status === 409) await reload();
     } finally {
       setBusy(false);
     }
@@ -205,7 +209,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               className="grid gap-3 md:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void run(() => post('/payments', { invoiceId: id, ...pay, reference: pay.reference || null }));
+                void run(() => saveOnce('/payments', { invoiceId: id, ...pay, reference: pay.reference || null }));
               }}
             >
               <Field label={t('remaining')} dir="ltr" inputMode="decimal" required placeholder={i.remaining} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />

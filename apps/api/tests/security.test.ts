@@ -1,7 +1,8 @@
-import request from 'supertest';
+import request, { type Test } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { config, parseProxyCount } from '../src/core/config';
+import { withTenant } from '../src/core/db';
 import { logError } from '../src/core/log';
 import { deleteEndedSessions } from '../src/jobs/expiry';
 import { client, setup, uniquePhone, NEW_PASSWORD, ORIGIN } from './helpers';
@@ -107,6 +108,111 @@ describe('sessions and passwords', () => {
   it('answers with private data are not kept by a shared cache', async () => {
     const r = await w.owner.get('/api/v1/customers').expect(200);
     expect(r.headers['cache-control']).toBe('private, no-cache');
+  });
+});
+
+describe('login rules (C-108 to C-110)', () => {
+  const change = (c: ReturnType<typeof client>, currentPassword: string, newPassword: string) => c.post('/api/v1/auth/change-password', { currentPassword, newPassword });
+  const employee = async () => {
+    const phone = uniquePhone();
+    const e = (await w.owner.post('/api/v1/employees', { name: 'New', phone, roles: ['sales'] }).expect(201)).body;
+    const c = client(app);
+    const login = (password: string) => c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone, password });
+    return { phone, temporary: e.temporaryPassword as string, userId: e.employee.userId as string, c, login };
+  };
+  const setUser = (userId: string, values: { temporary_password_expires_at: Date }) =>
+    withTenant(db, w.wholesalerId, (trx) => trx.updateTable('users').set(values).where('id', '=', userId).execute());
+
+  it('a weak password is refused by the server too, with the phone number and the wholesaler code', async () => {
+    const e = await employee();
+    await e.login(e.temporary).expect(200);
+    const refused = async (password: string) => (await change(e.c, e.temporary, password).expect(400)).body.error.details.fields.newPassword;
+    expect(await refused('a1b2c3')).toBe('password_too_short');
+    expect(await refused('12345678')).toBe('password_needs_mix');
+    expect(await refused('Password123')).toBe('password_too_easy');
+    expect(await refused(`my${e.phone}`)).toBe('password_too_easy');
+    expect(await refused(`${w.loginCode}!`)).toBe('password_too_easy');
+    await change(e.c, e.temporary, NEW_PASSWORD).expect(200);
+  });
+
+  it('a temporary password ends after 7 days, also for someone who is already logged in with it', async () => {
+    const e = await employee();
+    const row = await withTenant(db, w.wholesalerId, (trx) => trx.selectFrom('users').select('temporary_password_expires_at as at').where('id', '=', e.userId).executeTakeFirstOrThrow());
+    expect(Math.round((new Date(row.at!).getTime() - Date.now()) / 3_600_000)).toBe(7 * 24);
+    await e.login(e.temporary).expect(200);
+
+    await setUser(e.userId, { temporary_password_expires_at: new Date(Date.now() - 1000) });
+    await e.c.get('/api/v1/me').expect(401);
+    // Only someone who knows the password learns that it has ended
+    expect((await e.login('wrong-one-1').expect(401)).body.error.message).toContain('wrong');
+    expect((await e.login(e.temporary).expect(401)).body.error.message).toContain('has ended');
+    // A new one works, and the person's own password never ends
+    const id = (await w.owner.get('/api/v1/employees').expect(200)).body.items.find((x: { phone: string }) => x.phone === e.phone).id;
+    const fresh = (await w.owner.post(`/api/v1/employees/${id}/reset-password`).expect(200)).body.temporaryPassword;
+    await e.login(fresh).expect(200);
+    await change(e.c, fresh, NEW_PASSWORD).expect(200);
+    await setUser(e.userId, { temporary_password_expires_at: new Date(Date.now() - 1000) });
+    await e.login(NEW_PASSWORD).expect(200);
+  });
+
+  it('an employee who works every day logs in again after 7 days, a customer does not', async () => {
+    const day = 86_400_000;
+    const after = async (role: 'sales' | 'customer', days: number) => {
+      const c = client(app);
+      await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: w.phones[role], password: NEW_PASSWORD }).expect(200);
+      const last = await db.selectFrom('sessions').select('id').where('wholesaler_id', '=', w.wholesalerId).orderBy('created_at', 'desc').executeTakeFirstOrThrow();
+      // Logged in some days ago, and used two minutes ago
+      await db.updateTable('sessions').set({ created_at: new Date(Date.now() - days * day), last_used_at: new Date(Date.now() - 120_000) }).where('id', '=', last.id).execute();
+      const first = await c.get('/api/v1/me');
+      const s = await db.selectFrom('sessions').select('expires_at').where('id', '=', last.id).executeTakeFirstOrThrow();
+      return { status: first.status, cookie: String(first.headers['set-cookie']), hours: (new Date(s.expires_at).getTime() - Date.now()) / 3_600_000, next: (await c.get('/api/v1/me')).status };
+    };
+    const second = await after('sales', 2);
+    expect(Math.round(second.hours)).toBe(12);
+    // The cookie in the browser is extended too. Before, it ended 12 hours after login, in the middle of the work
+    expect(second.cookie).toMatch(/cosmo_session=.+Max-Age=43200/);
+    expect(Math.round((await after('sales', 6.75)).hours)).toBe(6);
+    expect((await after('sales', 7.01)).next).toBe(401);
+    expect(Math.round((await after('customer', 60)).hours)).toBe(30 * 24);
+  });
+});
+
+describe('a payment sent twice is saved once', () => {
+  const today = '2026-12-01';
+  // The same press twice at the same moment, once more later, and then with another amount
+  const sendTwice = async (press: (amount: string) => Test, amount: string, other: string, ok: number) => {
+    const key = `key-${Math.random().toString(36).slice(2)}`;
+    const go = (a: string) => press(a).set('Idempotency-Key', key);
+    const both = await Promise.all([go(amount), go(amount)]);
+    expect(both.map((r) => r.status)).toEqual([ok, ok]);
+    expect((await go(amount).expect(ok)).body).toEqual(both[0].body);
+    const changed = await go(other).expect(409);
+    expect(changed.body.error.details).toEqual({ saved: amount });
+  };
+
+  it('to a supplier', async () => {
+    const supplierId = (await w.as.stock_manager.post('/api/v1/suppliers', { name: 'Twice' }).expect(201)).body.id;
+    await sendTwice((amount) => w.as.accountant.post('/api/v1/supplier-payments', { supplierId, amount, method: 'cash', paidOn: today }), '5.00', '6.00', 201);
+    expect((await w.owner.get(`/api/v1/suppliers/${supplierId}`).expect(200)).body.paid).toBe('5.00');
+  });
+
+  it('in the office, and as money back', async () => {
+    const d = await s.delivered(product, 5);
+    const invoiceId = (await w.owner.get('/api/v1/invoices?limit=100').expect(200)).body.items.find((i: { total: string; remaining: string }) => i.remaining === '50.00').id;
+    await sendTwice((amount) => w.as.accountant.post('/api/v1/payments', { invoiceId, amount, method: 'cash', paidOn: today }), '20.00', '21.00', 201);
+    expect((await w.owner.get(`/api/v1/invoices/${invoiceId}`).expect(200)).body).toMatchObject({ orderId: d.orderId, confirmedPaid: '20.00' });
+
+    await w.as.accountant.post('/api/v1/payments', { invoiceId, amount: '30.00', method: 'cash', paidOn: today }).expect(201);
+    const r = (await w.as.sales.post('/api/v1/returns', { orderId: d.orderId, reason: 'damaged', lines: [{ orderLineId: d.lineId, quantity: 2 }] }).expect(201)).body;
+    await w.as.stock_manager.post(`/api/v1/returns/${r.id}/check`, { lines: [{ lineId: r.lines[0].id, condition: 'damaged' }] }).expect(200);
+    await w.as.accountant.post(`/api/v1/returns/${r.id}/left-over`, { choice: 'refund' }).expect(200);
+    await sendTwice((amount) => w.as.accountant.post(`/api/v1/returns/${r.id}/refund`, { amount, method: 'cash', refundedOn: today }), '7.00', '8.00', 200);
+    expect((await w.owner.get(`/api/v1/returns/${r.id}`).expect(200)).body.refunded).toBe('7.00');
+  });
+
+  it('at the door', async () => {
+    const d = await s.delivered(product, 5);
+    await sendTwice((amount) => w.as.delivery.post(`/api/v1/trip-stops/${d.stopId}/payments`, { method: 'cash', amount }), '20.00', '25.00', 201);
   });
 });
 

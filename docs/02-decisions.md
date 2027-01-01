@@ -128,6 +128,9 @@ This is the single list of business decisions. Every other document refers to th
 | C-89 | pnpm monorepo, Next.js with Tailwind and next-intl, Express, Kysely, SQL migrations, Zod, Vitest, Playwright, Docker Compose, GitHub Actions. See [Project structure](technical/03-project-structure.md) |
 | C-90 | Sessions are stored in the database and sent in an HttpOnly cookie. No JWT tokens |
 | C-91 | Customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
+| C-108 | A password has at least 8 characters, with letters and numbers together. It is refused when it is easy to guess: a common word or name, a simple row such as 12345, the person's own phone number, or the wholesaler code. The same for platform administrators, with the first part of their email. Passwords chosen before this rule keep working |
+| C-109 | A temporary password works for 7 days. After that the person asks for a new one. This is not for platform administrators, who also need a second factor |
+| C-110 | An employee logs in again 7 days after the last login, even when the app is used every day. Customers have no such limit |
 | C-92 | Password reset by SMS code is planned for a future version, not the first one. The design keeps room for it: a new notification channel (C-46), a `login_codes` table, and two requests. Until then, C-87 applies |
 
 ### Platform admin panel
@@ -220,6 +223,7 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Shortage list built | Both steps were built together (A-33). Pasted text is read by code, so it works without AI |
 | Product images | Storage confirmed: Cloudflare R2 (C-104). Details assumed (A-34 to A-38) |
 | Platform panel | Counts only (C-99) became names without prices (C-105), at the project owner's request. Suggestions added (C-106) |
+| Login rules | After the [OWASP review](technical/05-owasp-review.md), the project owner asked for strong passwords (C-108) and for the other suggested corrections (C-109, C-110) |
 | Technical assumptions | A-26 to A-31 confirmed as C-86 to C-91. SMS reset planned for later (C-92) |
 | All assumptions | The project owner confirmed every assumed default. A-01 to A-25 became C-48 to C-64 |
 

@@ -192,6 +192,7 @@ erDiagram
         text password_hash
         enum user_type "employee or customer"
         bool must_change_password
+        timestamptz temporary_password_expires_at
         bool is_active
         int failed_logins
         timestamptz locked_until
@@ -260,7 +261,7 @@ erDiagram
 
 **working_hours** — One row per open day, with the opening and closing time (C-37). A day with no row is a closed day. **closed_days** holds the "closed today" switch and holidays.
 
-**users** — Everyone who logs in, employee or customer. Login is by phone number and password (C-72). The password is never stored. Only a `password_hash` is stored, which is a one-way scrambled version that cannot be turned back into the password. `must_change_password` forces a new password at first login (C-29, C-48).
+**users** — Everyone who logs in, employee or customer. Login is by phone number and password (C-72). The password is never stored. Only a `password_hash` is stored, which is a one-way scrambled version that cannot be turned back into the password. `must_change_password` forces a new password at first login (C-29, C-48). `temporary_password_expires_at` is when a temporary password stops working (C-109). It is empty when the person chose their own.
 
 **sessions** — One row per logged-in device. Deleting the rows logs the person out at once. Only a hash of the cookie code is stored, so a copy of the database cannot be used to log in. See [Security](04-security.md) (C-90).
 
@@ -588,6 +589,7 @@ erDiagram
         uuid recorded_by FK
         timestamptz cancelled_at
         text cancel_reason
+        text idempotency_key UK
     }
 
     SUPPLIERS ||--o{ RECEIPTS : delivers
@@ -832,6 +834,7 @@ erDiagram
         text reference
         date refunded_on
         uuid recorded_by FK
+        text idempotency_key UK
     }
 
     INVOICES ||--|{ INVOICE_LINES : contains

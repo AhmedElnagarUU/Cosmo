@@ -15,7 +15,7 @@ How it was checked: by reading the code of the API, the database rules, and the 
 | A03 Software supply chain | Packages with known problems (7), and nobody was told (8) | Good. One package is left, with protection |
 | A04 Cryptographic failures | Good: argon2id, AES-256-GCM, random session codes kept only as a hash | Good |
 | A05 Injection | Good: no SQL made from input, no raw HTML, and formulas in exported sheets are made harmless | Good |
-| A06 Insecure design | Credit could be given twice (1) | Good. See the questions below |
+| A06 Insecure design | Credit could be given twice (1) | Good |
 | A07 Authentication failures | Limits could be passed (2, 6) | Good, when the proxy is right |
 | A08 Data integrity failures | Good: history cannot be changed, totals come from the backend | Good |
 | A09 Logging and alerting | Attacks left no trace (10), and personal data could reach the log (11) | Good. Someone must still watch the log |
@@ -55,17 +55,19 @@ Packages that are left: **zod 3** (high) is protected by the correction of numbe
 - [ ] Someone gets a message when the log shows many lines with `"security"`
 - [ ] The rest of the [release checklist](../RELEASE-CHECKLIST.md): keys, strong database passwords, and a tested restore
 
-### Questions for the project owner (OPEN)
+### Questions that were answered
 
-These change a rule or the way people work, so they were not changed.
+The project owner asked to correct what can be corrected. All of this is done and tested.
 
-| # | Question | Suggestion |
+| # | Question | Answer |
 |---|---|---|
-| 1 | A password such as `12345678` is accepted. Should the most common passwords be refused? | Yes, before the pilot |
-| 2 | A temporary password works until it is used, even after months. Should it end? | Yes, after 7 days |
-| 3 | An employee who uses the app every day is never asked to log in again (C-91). Should there be a maximum? | Yes, 7 days |
-| 4 | After 5 wrong passwords a real phone number answers "too many attempts", and an unknown number does not. So a person can find out who has an account, and can lock an account whose number they know | Accept for the pilot |
-| 5 | Supplier payments, office payments, and refunds have no protection on the server against the same request sent twice. The buttons are blocked while they work, but a lost answer and a second try can record a part payment twice. The [API design](02-api-design.md) says they should have it. This is about right numbers, not about attackers | Correct before the pilot. It needs a migration |
+| 1 | Should easy passwords be refused? | Yes (C-108) |
+| 2 | Should a temporary password end? | Yes (C-109) |
+| 3 | Should an employee log in again after some time? | Yes (C-110). While doing this, one more problem was found: the browser forgot the login of an employee 12 hours after login, even in the middle of work, and not after 12 hours without use (C-91). Corrected |
+| 4 | After 5 wrong passwords, a real phone number answered "too many attempts", and an unknown number did not. So a person could find out who has an account | Both now get the same message |
+| 5 | Should supplier payments, office payments, and refunds be protected against being saved twice? | Yes, with the key of the [API design](02-api-design.md). If the amount was changed before the second try, the person is told what was saved |
+
+**Accepted, and still OPEN:** someone who knows a phone number can lock its login for 15 minutes with 5 wrong tries. The owner gets an alert. Stopping this needs a second way to log in, such as SMS (C-92).
 
 ### Later
 

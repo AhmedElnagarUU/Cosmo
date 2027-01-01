@@ -17,7 +17,7 @@ import { withTenant } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { aiFileBody, aiFileSchema, aiRateLimit, checkAiFile } from '../../core/ai-file';
 import { errors } from '../../core/errors';
-import { pageOf, param } from '../../core/http';
+import { idempotencyKeyOf, pageOf, param } from '../../core/http';
 import {
   confirmReceipt,
   createReceipt,
@@ -28,6 +28,7 @@ import {
   supplierBalances,
   updateReceipt,
 } from './suppliers.service';
+import { savedBefore } from '../billing/billing.service';
 import { readInvoice } from './invoice-reading.service';
 
 export function supplierRoutes(): Router {
@@ -257,9 +258,14 @@ export function supplierRoutes(): Router {
   r.post('/supplier-payments', money, async (req, res) => {
     const ctx = auth(req);
     const input = validate(supplierPaymentSchema, req.body);
+    const idempotencyKey = idempotencyKeyOf(req);
     const row = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
-      const s = await trx.selectFrom('suppliers').select('id').where('id', '=', input.supplierId).executeTakeFirst();
+      const s = await trx.selectFrom('suppliers').select('id').where('id', '=', input.supplierId).forUpdate().executeTakeFirst();
       if (!s) throw errors.notFound();
+      if (idempotencyKey) {
+        const existing = await trx.selectFrom('supplier_payments').select(['id', 'amount']).where('idempotency_key', '=', idempotencyKey).where('supplier_id', '=', s.id).executeTakeFirst();
+        if (existing) return { id: savedBefore(existing, input.amount) };
+      }
       const created = await trx
         .insertInto('supplier_payments')
         .values({
@@ -270,6 +276,7 @@ export function supplierRoutes(): Router {
           paid_on: input.paidOn,
           reference: input.reference,
           recorded_by: ctx.userId,
+          idempotency_key: idempotencyKey,
         })
         .returning('id')
         .executeTakeFirstOrThrow();

@@ -1,21 +1,27 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import type { Role } from '@cosmo/shared';
-import { SESSION_COOKIE, SESSION_IDLE_MS, config } from './config';
+import { EMPLOYEE_SESSION_MAX_MS, SESSION_COOKIE, SESSION_IDLE_MS, config } from './config';
 import { withTenant, type Db } from './db';
-import { hashToken } from './passwords';
+import { hashToken, temporaryPasswordEnded } from './passwords';
 import type { AuthContext } from './context';
+
+// When a session ends: after some time without use (C-91), and for employees never later than 7 days after login (C-110)
+export function sessionEnd(userType: 'employee' | 'customer', loginAt: Date): Date {
+  const idle = Date.now() + SESSION_IDLE_MS[userType];
+  return new Date(userType === 'employee' ? Math.min(idle, loginAt.getTime() + EMPLOYEE_SESSION_MAX_MS) : idle);
+}
 
 // Reads the session cookie and loads the user, their roles, and their wholesaler.
 // It does not refuse anything. Routes decide with requireLogin and requireRoles.
 export function loadSession(db: Db) {
-  return async (req: Request, _res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token !== 'string' || token.length < 20) return next();
 
     const session = await db
       .selectFrom('sessions')
       .innerJoin('wholesalers as w', 'w.id', 'sessions.wholesaler_id')
-      .select(['sessions.id', 'sessions.user_id', 'sessions.wholesaler_id', 'sessions.expires_at', 'sessions.last_used_at', 'w.is_active as wholesaler_active'])
+      .select(['sessions.id', 'sessions.user_id', 'sessions.wholesaler_id', 'sessions.expires_at', 'sessions.last_used_at', 'sessions.created_at', 'w.is_active as wholesaler_active'])
       .where('token_hash', '=', hashToken(token))
       .executeTakeFirst();
     if (!session || !session.wholesaler_active || new Date(session.expires_at) <= new Date()) return next();
@@ -26,27 +32,28 @@ export function loadSession(db: Db) {
         .leftJoin('employees as e', 'e.user_id', 'users.id')
         .leftJoin('customers as c', 'c.user_id', 'users.id')
         .select([
-          'users.id', 'users.user_type', 'users.is_active', 'users.must_change_password',
+          'users.id', 'users.user_type', 'users.is_active', 'users.must_change_password', 'users.temporary_password_expires_at',
           'e.id as employee_id', 'e.name as employee_name',
           'c.id as customer_id', 'c.business_name', 'c.is_active as customer_active',
         ])
         .where('users.id', '=', session.user_id)
         .executeTakeFirst();
-      if (!user || !user.is_active) return null;
+      if (!user || !user.is_active || temporaryPasswordEnded(user)) return null;
       if (user.user_type === 'customer' && !user.customer_active) return null;
 
       const roles = user.employee_id
         ? (await trx.selectFrom('employee_roles').select('role').where('employee_id', '=', user.employee_id).execute()).map((r) => r.role)
         : [];
 
-      // Sliding expiry: each use extends the session. Written at most once a minute.
+      // Sliding expiry: each use extends the session, here and in the browser. Written at most once a minute.
       const lastUsed = new Date(session.last_used_at).getTime();
       if (Date.now() - lastUsed > 60_000) {
         await trx
           .updateTable('sessions')
-          .set({ last_used_at: new Date(), expires_at: new Date(Date.now() + SESSION_IDLE_MS[user.user_type]) })
+          .set({ last_used_at: new Date(), expires_at: sessionEnd(user.user_type, new Date(session.created_at)) })
           .where('id', '=', session.id)
           .execute();
+        res.cookie(SESSION_COOKIE, token, sessionCookieOptions(user.user_type));
       }
 
       const result: AuthContext = {
@@ -73,7 +80,7 @@ export async function deleteSessionsOf(db: Db | import('./db').Trx, userId: stri
   await q.execute();
 }
 
-export function sessionCookieOptions(userType: 'employee' | 'customer') {
+export function sessionCookieOptions(userType: 'employee' | 'customer'): CookieOptions {
   return {
     httpOnly: true,
     secure: config.cookieSecure,

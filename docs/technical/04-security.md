@@ -22,9 +22,9 @@ Labels such as (C-52) point to [Decisions](../02-decisions.md).
 
 ### Passwords
 
-- A password has **at least 8 characters**.
+- A password must be strong (C-108). The page shows the rules and marks each one while the person types. The backend checks them again, because only it knows the phone number. The rules and the list of common words are in `packages/shared/src/password.ts`.
 - It is stored only as a **hash** made with **argon2id**. A hash is a one-way scramble: the app can check a password against it, but nobody can turn it back into the password. argon2id is deliberately slow, so guessing many passwords takes too long.
-- First passwords and reset passwords are random and temporary. The person must change them at the next login (C-29, C-48, C-87).
+- First passwords and reset passwords are random and temporary. The person must change them at the next login (C-29, C-48, C-87), and they end by themselves (C-109).
 - Changing a password ends all other sessions of that person.
 
 ### Too many wrong passwords
@@ -36,10 +36,10 @@ flowchart TD
     B -- No --> D[Failed count plus one]
     D --> E{5 failures in<br/>15 minutes?}
     E -- No --> F[Show: phone or password is wrong]
-    E -- Yes --> G[Block this phone for 15 minutes<br/>and alert the owner]
+    E -- Yes --> G[Block this phone for 15 minutes<br/>and alert the owner.<br/>Show the same message]
 ```
 
-- The message never says whether the phone number or the password was wrong. This stops people from finding out which phone numbers have accounts.
+- The message never says whether the phone number or the password was wrong, or that the account is locked. It always adds that login stops for 15 minutes after 5 wrong tries. This stops people from finding out which phone numbers have accounts.
 - There is also a limit per internet address, so one computer cannot try many phone numbers.
 
 ### Sessions
@@ -59,10 +59,10 @@ How long a session lasts without use:
 | Who | Ends after | Why |
 |---|---|---|
 | Customer | 30 days | A pharmacy uses its own phone, and logging in often is annoying |
-| Employee | 12 hours | Covers one working day. Shared warehouse devices are common |
+| Employee | 12 hours, and never more than 7 days after login (C-110) | Covers one working day. Shared warehouse devices are common. A stolen session ends by itself |
 | Platform administrator | 1 hour, and never more than 12 hours after login. A second factor is needed | This account can create and stop wholesalers. See section 9 |
 
-This is assumption C-91.
+This is assumption C-91. Each use extends the session in the database and the cookie in the browser.
 
 ### Forgotten passwords
 
@@ -189,10 +189,11 @@ This account can stop every business on the platform, so it is kept apart from e
 | C-89 | The tools in the [Project structure](03-project-structure.md) |
 | C-90 | Sessions stored in the database, in an HttpOnly cookie, not JWT tokens |
 | C-91 | Session lengths: customers 30 days, employees 12 hours, platform administrators 1 hour with a second factor |
+| C-108 to C-110 | Strong passwords, the end of temporary passwords, and the longest session of an employee |
 | C-92 | SMS reset codes are planned for later |
 | C-98 | The platform panel has its own login with a second factor |
 | C-99, C-105 | The platform panel shows counts, and names of pharmacies and products. Never prices, money, stock, orders, or invoices |
 
 ## Database change
 
-Security adds one table to area 1 of the [Database design](01-database-design.md), **sessions**, and two columns to **users**: `failed_logins` and `locked_until`. Both are already shown there.
+Security adds one table to area 1 of the [Database design](01-database-design.md), **sessions**, and three columns to **users**: `failed_logins`, `locked_until`, and `temporary_password_expires_at`. All are already shown there.

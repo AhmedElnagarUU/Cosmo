@@ -4,8 +4,9 @@ import { use, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { DOOR_PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { useSaveOnce } from '@/lib/save-once';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat, useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
@@ -42,12 +43,13 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
   const { me } = useMe();
   const keeper = me.userType === 'employee' && hasAnyRole(me, 'stock_manager');
   const accountant = me.userType === 'employee' && hasAnyRole(me, 'accountant');
-  const { data, error, setData } = useLoad(() => get<Ret>(`/returns/${id}`), [id]);
+  const { data, error, setData, reload } = useLoad(() => get<Ret>(`/returns/${id}`), [id]);
   const [conditions, setConditions] = useState<Record<string, 'sellable' | 'damaged'>>({});
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const [refund, setRefund] = useState({ amount: '', method: 'cash', reference: '' });
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const saveOnce = useSaveOnce();
 
   useEffect(() => {
     if (data) setConditions(Object.fromEntries(data.lines.map((l) => [l.id, l.condition ?? 'sellable'])));
@@ -60,6 +62,8 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
       setData(await fn());
     } catch (e) {
       setActionError(e);
+      // Something changed in the meantime, such as a payment that was saved after all
+      if (e instanceof ApiError && e.status === 409) await reload();
     } finally {
       setBusy(false);
     }
@@ -200,7 +204,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
                   type="button"
                   className="btn btn-primary"
                   disabled={busy || !refund.amount}
-                  onClick={() => run(() => post<Ret>(`/returns/${id}/refund`, { amount: refund.amount, method: refund.method, reference: refund.reference || null, refundedOn: today }))}
+                  onClick={() => run(() => saveOnce<Ret>(`/returns/${id}/refund`, { amount: refund.amount, method: refund.method, reference: refund.reference || null, refundedOn: today }))}
                 >
                   {t('payBack')}
                 </button>

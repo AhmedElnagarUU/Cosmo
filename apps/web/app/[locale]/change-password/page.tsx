@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { get, post, type Me } from '@/lib/api';
-import { ErrorBox, Field } from '@/components/ui';
+import { passwordProblem } from '@cosmo/shared';
+import { ErrorBox, Field, fieldError } from '@/components/ui';
+import { NewPasswordField } from '@/components/new-password';
 import { AuthShell } from '@/components/auth-shell';
 
 // Required at first login and after a reset (C-29, C-48). Also used to change a password later.
 export default function ChangePasswordPage() {
   const t = useTranslations('changePassword');
+  const tErr = useTranslations('errors');
   const tApp = useTranslations('app');
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
@@ -24,10 +27,13 @@ export default function ChangePasswordPage() {
     get<Me>('/me').then(setMe).catch(() => router.replace('/'));
   }, [router]);
 
+  const own = me ? [me.wholesaler.loginCode] : [];
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (next.length < 8) return setLocal(t('tooShort'));
+    const problem = passwordProblem(next, own);
+    if (problem) return setLocal(tErr(problem));
     if (next !== repeat) return setLocal(t('mismatch'));
     setLocal(null);
     setBusy(true);
@@ -52,7 +58,7 @@ export default function ChangePasswordPage() {
             </p>
           )}
           <Field icon="key" label={t('current')} type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
-          <Field icon="lock" label={t('new')} type="password" autoComplete="new-password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} hint={t('tooShort')} />
+          <NewPasswordField value={next} onChange={setNext} own={own} error={fieldError(error, 'newPassword', tErr)} />
           <Field icon="lock" label={t('repeat')} type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
           <button className="btn btn-primary min-h-13 w-full" disabled={busy || !me}>
             {t('submit')}

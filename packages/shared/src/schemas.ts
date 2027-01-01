@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES } from './roles';
 import { normalizePhone } from './phone';
+import { passwordProblem } from './password';
 
 // Shared input rules. The frontend uses them for quick messages.
 // The backend always checks again, because it never trusts the client.
@@ -17,8 +18,14 @@ export const phoneSchema = z
     return p;
   });
 
-// C-security: at least 8 characters
-export const passwordSchema = z.string().min(8, 'password_too_short').max(200);
+// C-108
+export const passwordSchema = z
+  .string()
+  .max(200)
+  .superRefine((v, ctx) => {
+    const problem = passwordProblem(v);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+  });
 
 const name = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(500).optional().nullable();

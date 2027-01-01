@@ -17,13 +17,24 @@ test('the first login asks for an own password, and a wrong password is refused'
   await expect(page).not.toHaveURL(/\/app/);
 
   await page.goto(`/ar/login/${world.loginCode}`);
+  // One wholesaler, one login page: nothing here leads to another one
+  await expect(page.locator('form a')).toHaveCount(1);
   await login('wrong-password');
   await expect(page.getByRole('alert').filter({ hasText: /./ })).toBeVisible();
   await login(temporaryPassword);
 
   await expect(page).toHaveURL(/change-password/);
   await page.getByLabel(t.changePassword.current).fill(temporaryPassword);
-  await page.getByLabel(t.changePassword.new, { exact: false }).first().fill(PASSWORD);
+  // The rules get their mark while the person types, and an easy password is not sent
+  const own = page.getByLabel(t.changePassword.new, { exact: false }).first();
+  const marks = page.locator('#password-rules svg');
+  await own.fill('Ahmed2026');
+  await expect(marks).toHaveCount(2);
+  await page.getByLabel(t.changePassword.repeat).fill('Ahmed2026');
+  await page.getByRole('button', { name: t.changePassword.submit }).click();
+  await expect(page.getByText(t.errors.password_too_easy)).toBeVisible();
+  await own.fill(PASSWORD);
+  await expect(marks).toHaveCount(3);
   await page.getByLabel(t.changePassword.repeat).fill('something-else');
   await page.getByRole('button', { name: t.changePassword.submit }).click();
   await expect(page.getByText(t.changePassword.mismatch)).toBeVisible();

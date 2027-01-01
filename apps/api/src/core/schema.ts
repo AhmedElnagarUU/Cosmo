@@ -83,6 +83,7 @@ export interface UsersTable {
   password_hash: string;
   user_type: 'employee' | 'customer';
   must_change_password: Generated<boolean>;
+  temporary_password_expires_at: Timestamp | null;
   is_active: Generated<boolean>;
   failed_logins: Generated<number>;
   locked_until: Timestamp | null;
@@ -415,6 +416,7 @@ export interface SupplierPaymentsTable {
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   cancel_reason: string | null;
+  idempotency_key: string | null;
 }
 
 export type OrderStatusDb =
@@ -619,6 +621,7 @@ export interface RefundsTable {
   reference: string | null;
   refunded_on: string;
   recorded_by: string | null;
+  idempotency_key: string | null;
   created_at: Generated<Date>;
 }
 export interface ProductAliasesTable {

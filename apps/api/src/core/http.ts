@@ -86,6 +86,12 @@ export function param(req: Request, name: string): string {
   return v;
 }
 
+// The code a page sends with a button press. The same press again carries the same code (docs/technical/02-api-design.md).
+export function idempotencyKeyOf(req: Request): string | null {
+  const key = req.header('Idempotency-Key');
+  return key && /^[A-Za-z0-9_-]{8,100}$/.test(key) ? key : null;
+}
+
 export function pageOf(req: Request): { page: number; limit: number; offset: number } {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));

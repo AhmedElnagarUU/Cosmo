@@ -3,7 +3,7 @@ import { loginCodeProblem, normalizePhone, normalizeSearch, type Role, type Upda
 import { setTenant, withPlatform, type Db, type Trx } from '../../core/db';
 import { logActivity } from '../../core/activity';
 import { AppError, errors, type Text } from '../../core/errors';
-import { hashPassword, temporaryPassword } from '../../core/passwords';
+import { temporaryLogin, temporaryPassword } from '../../core/passwords';
 import { deleteSessionsOf } from '../../core/auth';
 import { imageUrls } from '../catalog/images.service';
 import { likeTerm } from '../catalog/suggestions.service';
@@ -43,7 +43,7 @@ export async function createWholesaler(
   const name = input.name.trim();
   const ownerName = input.ownerName.trim();
   const password = temporaryPassword();
-  const passwordHash = await hashPassword(password);
+  const login = await temporaryLogin(password);
 
   return withPlatform(db, async (trx) => {
     const wholesaler = await trx
@@ -62,7 +62,7 @@ export async function createWholesaler(
     await trx.insertInto('settings').values({ wholesaler_id: wholesaler.id }).execute();
     const user = await trx
       .insertInto('users')
-      .values({ wholesaler_id: wholesaler.id, phone, password_hash: passwordHash, user_type: 'employee' })
+      .values({ wholesaler_id: wholesaler.id, phone, user_type: 'employee', ...login })
       .returning('id')
       .executeTakeFirstOrThrow();
     const employee = await trx
@@ -206,7 +206,7 @@ async function resetOwner(trx: Trx, adminId: string | null, wholesalerId: string
   const password = temporaryPassword();
   await trx
     .updateTable('users')
-    .set({ password_hash: await hashPassword(password), must_change_password: true, failed_logins: 0, locked_until: null, is_active: true })
+    .set({ ...(await temporaryLogin(password)), failed_logins: 0, locked_until: null, is_active: true })
     .where('id', '=', owner.id)
     .execute();
   await deleteSessionsOf(trx, owner.id);

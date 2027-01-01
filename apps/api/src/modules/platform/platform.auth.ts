@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { platformEmailSchema, type PlatformLoginInput } from '@cosmo/shared';
+import { passwordProblem, platformEmailSchema, type PlatformLoginInput } from '@cosmo/shared';
 import {
   LOGIN_LOCK_MS, LOGIN_MAX_FAILURES, PLATFORM_COOKIE, PLATFORM_SESSION_MAX_MS, SESSION_IDLE_MS, config,
 } from '../../core/config';
@@ -162,6 +162,7 @@ export async function changePassword(db: Db, ctx: PlatformContext, currentPasswo
     if (currentPassword === newPassword) {
       throw errors.rule({ en: 'Choose a password different from the current one', ar: 'اختر كلمة مرور مختلفة عن الحالية' }, { field: 'newPassword' });
     }
+    if (passwordProblem(newPassword, [ctx.email.split('@')[0]!])) throw errors.passwordTooEasy();
     await trx
       .updateTable('platform_admins')
       .set({ password_hash: await hashPassword(newPassword), must_change_password: false })

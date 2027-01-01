@@ -99,5 +99,5 @@ export function fieldError(err: unknown, name: string, translate: (key: string) 
   if (!(err instanceof ApiError)) return undefined;
   const code = err.fields[name];
   if (!code) return undefined;
-  return ['invalid_phone', 'password_too_short'].includes(code) ? translate(code) : translate('generic');
+  return ['invalid_phone', 'password_too_short', 'password_needs_mix', 'password_too_easy'].includes(code) ? translate(code) : translate('generic');
 }

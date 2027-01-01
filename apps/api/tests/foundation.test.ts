@@ -16,7 +16,7 @@ describe('login and first password (C-29, C-48)', () => {
     const c = client(app);
     const res = await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: w.ownerPhone, password: 'wrong-password' });
     expect(res.status).toBe(401);
-    expect(res.body.error.message).toBe('The phone number or password is wrong');
+    expect(res.body.error.message).toBe('The phone number or password is wrong. After 5 wrong tries, login stops for 15 minutes');
     const unknown = await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: uniquePhone(), password: 'x' });
     expect(unknown.status).toBe(401);
     expect(unknown.body.error.message).toBe(res.body.error.message);
@@ -52,10 +52,12 @@ describe('login and first password (C-29, C-48)', () => {
       await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: emp.body.employee.phone, password: 'nope-nope' }).expect(401);
     }
     const fifth = await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: emp.body.employee.phone, password: 'nope-nope' });
-    expect(fifth.status).toBe(429);
+    // A locked account answers like an unknown number, so nobody learns who has an account
+    const unknown = await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: uniquePhone(), password: 'nope-nope' });
+    expect([fifth.status, fifth.body]).toEqual([401, unknown.body]);
     // Even the right password is refused while locked
     const right = await c.post('/api/v1/auth/login', { loginCode: w.loginCode, phone: emp.body.employee.phone, password: emp.body.temporaryPassword });
-    expect(right.status).toBe(429);
+    expect([right.status, right.body]).toEqual([401, unknown.body]);
     const notes = await w.owner.get('/api/v1/notifications').expect(200);
     expect(notes.body.items.some((n: { type: string }) => n.type === 'login_locked')).toBe(true);
   });

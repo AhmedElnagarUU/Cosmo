@@ -4,8 +4,9 @@ import { use, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PAYMENT_METHODS } from '@cosmo/shared';
 import { Link } from '@/i18n/navigation';
-import { get, patch, post } from '@/lib/api';
+import { ApiError, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { useSaveOnce } from '@/lib/save-once';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useDateFormat } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Field, Loading, PageTitle, Money } from '@/components/ui';
@@ -42,6 +43,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
   const [pay, setPay] = useState({ amount: '', method: 'cash', paidOn: today, reference: '' });
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const saveOnce = useSaveOnce();
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -52,6 +54,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
       return true;
     } catch (e) {
       setActionError(e);
+      // Something changed in the meantime, such as a payment that was saved after all
+      if (e instanceof ApiError && e.status === 409) await reload();
       return false;
     } finally {
       setBusy(false);
@@ -93,7 +97,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
             className="grid gap-3 md:grid-cols-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              const ok = await run(() => post('/supplier-payments', { supplierId: id, ...pay, reference: pay.reference || null }));
+              const ok = await run(() => saveOnce('/supplier-payments', { supplierId: id, ...pay, reference: pay.reference || null }));
               if (ok) setPay({ amount: '', method: 'cash', paidOn: today, reference: '' });
             }}
           >

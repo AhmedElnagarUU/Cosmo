@@ -81,6 +81,8 @@ Every list request accepts `page` and `limit` (at most 100), plus the filters na
 
 Every POST that creates or changes something important carries an `Idempotency-Key` header. It is a random code made by the app when the button is pressed. If the same request arrives twice, because of a double tap or a weak connection, the backend does the work once and returns the same answer both times (CUS-07, DEL-04). This matters most for the delivery person's phone.
 
+It is used for orders, payments at the door, payments in the office, payments to suppliers, and refunds. The page keeps the same key until it gets a clear answer. If the person changed the amount in between, the backend answers 409 and says which amount was already saved.
+
 ```mermaid
 sequenceDiagram
     participant P as Phone

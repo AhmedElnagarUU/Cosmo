@@ -6,7 +6,7 @@ import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { returnShippedOrder, shipOrder, todayIn } from '../stock/stock.service';
-import { createInvoiceIfMoment, invoiceOf, tryCloseTrip } from '../billing/billing.service';
+import { createInvoiceIfMoment, invoiceOf, savedBefore, tryCloseTrip } from '../billing/billing.service';
 
 // Delivery (docs/workflows/04-delivery.md): C-20, C-21, C-25, C-27, C-28, C-44, C-47, C-61, C-81
 
@@ -304,8 +304,8 @@ export async function recordDoorPayment(
   const { s, t } = await lockStop(trx, ctx, stopId);
   ownTrip(ctx, t);
   if (idempotencyKey) {
-    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).where('trip_stop_id', '=', s.id).executeTakeFirst();
-    if (existing) return existing.id;
+    const existing = await trx.selectFrom('payments').select(['id', 'amount']).where('idempotency_key', '=', idempotencyKey).where('trip_stop_id', '=', s.id).executeTakeFirst();
+    if (existing) return savedBefore(existing, input.amount);
   }
   if (s.result !== 'delivered') throw changed('Mark the stop as delivered first', 'سجّل التسليم أولاً');
   const o = await trx.selectFrom('orders').select(['id', 'customer_id', 'payment_choice']).where('id', '=', s.order_id).forUpdate().executeTakeFirstOrThrow();

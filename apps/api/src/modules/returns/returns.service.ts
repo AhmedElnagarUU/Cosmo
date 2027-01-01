@@ -6,7 +6,7 @@ import { notify, usersWithRoles } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
 import { receiveCustomerReturn } from '../stock/stock.service';
-import { invoiceOf, recalcInvoice, remainingOn } from '../billing/billing.service';
+import { invoiceOf, recalcInvoice, remainingOn, savedBefore } from '../billing/billing.service';
 import { unitCredit } from '../delivery/delivery.service';
 
 // Customer returns and refunds (docs/workflows/06-returns.md)
@@ -163,15 +163,20 @@ export async function recordRefund(
   ctx: AuthContext,
   id: string,
   input: { amount: string; method: 'cash' | 'instapay' | 'vodafone_cash'; reference?: string | null; refundedOn: string },
+  idempotencyKey: string | null,
 ) {
   const r = await trx.selectFrom('customer_returns').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
   if (!r) throw errors.notFound();
+  if (idempotencyKey) {
+    const existing = await trx.selectFrom('refunds').select(['id', 'amount']).where('idempotency_key', '=', idempotencyKey).where('customer_return_id', '=', id).executeTakeFirst();
+    if (existing) return void savedBefore(existing, input.amount);
+  }
   if (r.left_over_choice !== 'refund') throw errors.rule({ en: 'Choose "money back" first', ar: 'اختر "رد المبلغ" أولاً' });
   const left = toPiasters(r.left_over) - (await refunded(trx, id));
   if (toPiasters(input.amount) > left) throw errors.rule({ en: `At most ${fromPiasters(left)} can be paid back`, ar: `يمكن رد ${fromPiasters(left)} كحد أقصى` }, { left: fromPiasters(left) });
   await trx
     .insertInto('refunds')
-    .values({ wholesaler_id: ctx.wholesalerId, customer_return_id: id, customer_id: r.customer_id, amount: input.amount, method: input.method, reference: input.reference ?? null, refunded_on: input.refundedOn, recorded_by: ctx.userId })
+    .values({ wholesaler_id: ctx.wholesalerId, customer_return_id: id, customer_id: r.customer_id, amount: input.amount, method: input.method, reference: input.reference ?? null, refunded_on: input.refundedOn, recorded_by: ctx.userId, idempotency_key: idempotencyKey })
     .execute();
   await logActivity(trx, ctx, { action: 'refund_paid', entityType: 'customer_return', entityId: id, details: { amount: input.amount, method: input.method }, important: true });
   await notify(trx, ctx.wholesalerId, (await usersWithRoles(trx, ['owner'])).filter((u) => u !== ctx.userId), {

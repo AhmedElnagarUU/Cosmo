@@ -1,11 +1,12 @@
 'use client';
 
-import { use, useRef, useState } from 'react';
+import { use, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { DOOR_PAYMENT_METHODS, FAILURE_REASONS } from '@cosmo/shared';
 import { useRouter } from '@/i18n/navigation';
-import { del, get, patch, post } from '@/lib/api';
+import { ApiError, del, get, patch, post } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { useSaveOnce } from '@/lib/save-once';
 import { hasAnyRole, useMe } from '@/lib/me-context';
 import { useName, type Named } from '@/lib/catalog';
 import { Badge, Card, ErrorBox, Loading, PageTitle, Money } from '@/components/ui';
@@ -38,8 +39,6 @@ interface Trip {
   stops: Stop[];
 }
 
-const key = () => 'k' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-
 // DEL-01 to DEL-08 on the phone, and the delivery manager's view of one trip (DM-04)
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -49,13 +48,13 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   const name = useName();
   const router = useRouter();
   const { me } = useMe();
-  const { data, error, setData } = useLoad(() => get<Trip>(`/trips/${id}`), [id]);
+  const { data, error, setData, reload } = useLoad(() => get<Trip>(`/trips/${id}`), [id]);
   const [open, setOpen] = useState<{ stopId: string; mode: 'deliver' | 'fail' | 'pay' } | null>(null);
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [refusedReason, setRefusedReason] = useState('');
   const [fail, setFail] = useState({ reason: 'not_available', note: '' });
   const [pay, setPay] = useState({ method: 'cash', amount: '', reference: '' });
-  const payKey = useRef(key());
+  const saveOnce = useSaveOnce();
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [cash, setCash] = useState({ amount: '', note: '' });
@@ -69,6 +68,8 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       setOpen(null);
     } catch (e) {
       setActionError(e);
+      // Something changed in the meantime, such as a payment that was saved after all
+      if (e instanceof ApiError && e.status === 409) await reload();
     } finally {
       setBusy(false);
     }
@@ -283,11 +284,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
                     className="btn btn-primary w-full"
                     disabled={busy}
                     onClick={() =>
-                      run(async () => {
-                        const r = await post<Trip>(`/trip-stops/${s.id}/payments`, { method: pay.method, amount: pay.amount, reference: pay.reference || null }, { 'Idempotency-Key': payKey.current });
-                        payKey.current = key();
-                        return r;
-                      })
+                      run(() => saveOnce<Trip>(`/trip-stops/${s.id}/payments`, { method: pay.method, amount: pay.amount, reference: pay.reference || null }))
                     }
                   >
                     {t('pay')}

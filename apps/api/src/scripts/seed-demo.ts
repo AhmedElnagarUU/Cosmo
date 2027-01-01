@@ -11,7 +11,7 @@ import { createDb, withTenant } from '../core/db';
 import { createWholesaler } from '../modules/platform/platform.service';
 
 const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
-const PASSWORD = 'Demo12345';
+const PASSWORD = 'Demo-Nour-77';
 const LOGIN_CODE = process.argv.includes('--login-code') ? process.argv[process.argv.indexOf('--login-code') + 1]! : 'nour-pharma';
 
 // Everyone can read the demo password in the code, so a real website must never have these accounts

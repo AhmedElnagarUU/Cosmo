@@ -44,8 +44,13 @@ export const SESSION_IDLE_MS = {
   employee: 12 * 60 * 60 * 1000,
   platform: 60 * 60 * 1000,
 } as const;
+// An employee logs in again this long after login, even when the app is used every day (C-110)
+export const EMPLOYEE_SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 // A platform session also ends this long after login, even when it is used all the time
 export const PLATFORM_SESSION_MAX_MS = 12 * 60 * 60 * 1000;
+
+// A temporary password that nobody used stops working (C-109)
+export const TEMPORARY_PASSWORD_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Login limits (docs/technical/04-security.md)
 export const LOGIN_MAX_FAILURES = 5;

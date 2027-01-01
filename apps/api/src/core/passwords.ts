@@ -1,5 +1,6 @@
 import { hash, verify } from '@node-rs/argon2';
 import { randomBytes, createHash } from 'node:crypto';
+import { TEMPORARY_PASSWORD_MS } from './config';
 
 // argon2id hashes (docs/technical/04-security.md)
 export function hashPassword(password: string): Promise<string> {
@@ -29,6 +30,18 @@ export function temporaryPassword(length = 10): string {
   for (const b of bytes) out += ALPHABET[b % ALPHABET.length];
   return out;
 }
+
+// The columns of a login that got a temporary password: it must be changed, and it ends by itself (C-109)
+export async function temporaryLogin(password: string) {
+  return {
+    password_hash: await hashPassword(password),
+    must_change_password: true,
+    temporary_password_expires_at: new Date(Date.now() + TEMPORARY_PASSWORD_MS),
+  };
+}
+
+export const temporaryPasswordEnded = (u: { must_change_password: boolean; temporary_password_expires_at: Date | string | null }) =>
+  u.must_change_password && u.temporary_password_expires_at !== null && new Date(u.temporary_password_expires_at) <= new Date();
 
 export function newSessionToken(): string {
   return randomBytes(32).toString('base64url');

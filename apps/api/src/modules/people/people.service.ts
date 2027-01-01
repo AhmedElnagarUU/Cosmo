@@ -1,7 +1,7 @@
 import type { Role } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
-import { hashPassword, temporaryPassword } from '../../core/passwords';
+import { temporaryLogin, temporaryPassword } from '../../core/passwords';
 import { deleteSessionsOf } from '../../core/auth';
 
 export async function phoneIsFree(trx: Trx, phone: string, exceptUserId?: string) {
@@ -21,7 +21,7 @@ export async function createUser(trx: Trx, wholesalerId: string, phone: string, 
   const password = temporaryPassword();
   const user = await trx
     .insertInto('users')
-    .values({ wholesaler_id: wholesalerId, phone, password_hash: await hashPassword(password), user_type: userType, must_change_password: true })
+    .values({ wholesaler_id: wholesalerId, phone, user_type: userType, ...(await temporaryLogin(password)) })
     .returning('id')
     .executeTakeFirstOrThrow();
   return { userId: user.id, temporaryPassword: password };
@@ -32,7 +32,7 @@ export async function resetToTemporaryPassword(trx: Trx, userId: string, handled
   const password = temporaryPassword();
   await trx
     .updateTable('users')
-    .set({ password_hash: await hashPassword(password), must_change_password: true, failed_logins: 0, locked_until: null })
+    .set({ ...(await temporaryLogin(password)), failed_logins: 0, locked_until: null })
     .where('id', '=', userId)
     .execute();
   await deleteSessionsOf(trx, userId);

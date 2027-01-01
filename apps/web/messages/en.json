@@ -52,7 +52,7 @@
     "ownerOff": "Account off",
     "reset": "New password",
     "resetTitle": "New password for {name}?",
-    "resetText": "The current password stops working and the owner is logged out everywhere. You will see a temporary password once.",
+    "resetText": "The current password stops working and the owner is logged out everywhere. You will see a temporary password once. It works for 7 days.",
     "resetConfirm": "Yes, new password",
     "stop": "Stop this wholesaler",
     "stopHelp": "Nobody can log in while it is stopped. All data is kept.",
@@ -176,8 +176,7 @@
     "forgot": "Forgot password?",
     "noCode": "Open the login link your wholesaler sent you, or type the wholesaler code. It is the last part of the link.",
     "code": "Wholesaler code or login link",
-    "continue": "Continue",
-    "changeWholesaler": "Log in to another wholesaler"
+    "continue": "Continue"
   },
   "forgot": {
     "title": "Forgot password",
@@ -193,7 +192,10 @@
     "new": "New password",
     "repeat": "Repeat new password",
     "mismatch": "The two passwords are different",
-    "tooShort": "At least 8 characters",
+    "ruleLength": "At least {min} characters",
+    "ruleMix": "Letters and numbers together",
+    "ruleNotEasy": "Not easy to guess: no common word, name, phone number, or 12345",
+    "ruleDone": "done",
     "submit": "Save password"
   },
   "nav": {
@@ -300,12 +302,12 @@
   },
   "firstLogin": {
     "title": "Login details",
-    "help": "Send these details by WhatsApp. The password is shown only once and must be changed at first login.",
+    "help": "Send these details by WhatsApp. The password is shown only once and must be changed at first login. It works for 7 days.",
     "link": "Login link",
     "phone": "Phone",
     "password": "Temporary password",
     "whatsapp": "Send by WhatsApp",
-    "message": "Your account at {wholesaler} is ready.\nLogin link: {link}\nPhone: {phone}\nTemporary password: {password}\nYou will choose your own password at first login."
+    "message": "Your account at {wholesaler} is ready.\nLogin link: {link}\nPhone: {phone}\nTemporary password: {password}\nIt works for 7 days. You will choose your own password at first login."
   },
   "settings": {
     "title": "Settings",
@@ -351,6 +353,8 @@
   "errors": {
     "invalid_phone": "Enter an Egyptian mobile number, for example 01012345678",
     "password_too_short": "At least 8 characters",
+    "password_needs_mix": "Use letters and numbers together",
+    "password_too_easy": "This password is easy to guess. Do not use a common word, a name, your phone number, or 12345",
     "generic": "Please check this field"
   },
   "products": {

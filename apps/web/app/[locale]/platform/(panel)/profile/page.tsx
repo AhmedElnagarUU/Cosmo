@@ -4,13 +4,16 @@ import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { platformPost, usePlatform } from '@/lib/platform';
 import { Link, useRouter } from '@/i18n/navigation';
-import { Card, ErrorBox, Field, PageTitle } from '@/components/ui';
+import { passwordProblem } from '@cosmo/shared';
+import { Card, ErrorBox, Field, PageTitle, fieldError } from '@/components/ui';
+import { NewPasswordField } from '@/components/new-password';
 import { Icon } from '@/components/icon';
 import { LanguageSwitch } from '@/components/language-switch';
 
 export default function PlatformProfilePage() {
   const t = useTranslations('platform');
   const tPass = useTranslations('changePassword');
+  const tErr = useTranslations('errors');
   const { me, reload } = usePlatform();
   const router = useRouter();
   const [current, setCurrent] = useState('');
@@ -21,11 +24,14 @@ export default function PlatformProfilePage() {
   const [local, setLocal] = useState('');
   const [saved, setSaved] = useState(false);
 
+  const own = [me.email.split('@')[0]!];
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSaved(false);
-    if (next.length < 8) return setLocal(tPass('tooShort'));
+    const problem = passwordProblem(next, own);
+    if (problem) return setLocal(tErr(problem));
     if (next !== repeat) return setLocal(tPass('mismatch'));
     setLocal('');
     setBusy(true);
@@ -83,7 +89,7 @@ export default function PlatformProfilePage() {
           )}
           <input type="text" autoComplete="username" value={me.email} readOnly hidden />
           <Field label={tPass('current')} type="password" autoComplete="current-password" dir="ltr" required value={current} onChange={(e) => setCurrent(e.target.value)} />
-          <Field label={tPass('new')} type="password" autoComplete="new-password" dir="ltr" required minLength={8} hint={tPass('tooShort')} value={next} onChange={(e) => setNext(e.target.value)} />
+          <NewPasswordField value={next} onChange={setNext} own={own} dir="ltr" error={fieldError(error, 'newPassword', tErr)} />
           <Field label={tPass('repeat')} type="password" autoComplete="new-password" dir="ltr" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
           <button className="btn btn-primary w-full sm:w-auto" disabled={busy}>
             {tPass('submit')}

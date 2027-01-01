@@ -1,11 +1,11 @@
-import type { LoginInput } from '@cosmo/shared';
-import { LOGIN_LOCK_MS, LOGIN_MAX_FAILURES, SESSION_IDLE_MS } from '../../core/config';
+import { passwordProblem, type LoginInput } from '@cosmo/shared';
+import { LOGIN_LOCK_MS, LOGIN_MAX_FAILURES } from '../../core/config';
 import { withTenant, type Db } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity } from '../../core/activity';
 import { notify, usersWithRoles } from '../../core/notifications';
-import { deleteSessionsOf } from '../../core/auth';
-import { hashPassword, hashToken, newSessionToken, verifyAgainstDummy, verifyPassword } from '../../core/passwords';
+import { deleteSessionsOf, sessionEnd } from '../../core/auth';
+import { hashPassword, hashToken, newSessionToken, temporaryPasswordEnded, verifyAgainstDummy, verifyPassword } from '../../core/passwords';
 import type { AuthContext } from '../../core/context';
 import { currentOpenStatus } from '../settings/open-status';
 
@@ -32,7 +32,7 @@ export async function login(db: Db, input: LoginInput) {
     const user = await trx
       .selectFrom('users')
       .leftJoin('customers as c', 'c.user_id', 'users.id')
-      .select(['users.id', 'users.password_hash', 'users.is_active', 'users.user_type', 'users.locked_until', 'users.failed_logins', 'c.is_active as customer_active'])
+      .select(['users.id', 'users.password_hash', 'users.is_active', 'users.user_type', 'users.locked_until', 'users.failed_logins', 'users.must_change_password', 'users.temporary_password_expires_at', 'c.is_active as customer_active'])
       .where('users.phone', '=', input.phone)
       .forUpdate('users')
       .executeTakeFirst();
@@ -41,11 +41,9 @@ export async function login(db: Db, input: LoginInput) {
       await verifyAgainstDummy(input.password);
       return { kind: 'wrong' as const };
     }
-    if (user.locked_until && new Date(user.locked_until) > new Date()) {
-      return { kind: 'locked' as const };
-    }
-
+    // The password is checked also when the account is locked, so the time does not tell that it is
     const ok = await verifyPassword(user.password_hash, input.password);
+    if (user.locked_until && new Date(user.locked_until) > new Date()) return { kind: 'wrong' as const };
     const active = user.is_active && (user.user_type === 'employee' || user.customer_active === true);
 
     if (!ok) {
@@ -69,13 +67,14 @@ export async function login(db: Db, input: LoginInput) {
           entityType: 'user',
           entityId: user.id,
         });
-        return { kind: 'locked' as const };
+        return { kind: 'wrong' as const };
       }
       await trx.updateTable('users').set({ failed_logins: failures }).where('id', '=', user.id).execute();
       return { kind: 'wrong' as const };
     }
     // A deactivated account gets the same answer as a wrong password
     if (!active) return { kind: 'wrong' as const };
+    if (temporaryPasswordEnded(user)) return { kind: 'ended' as const };
 
     const token = newSessionToken();
     await trx
@@ -90,13 +89,13 @@ export async function login(db: Db, input: LoginInput) {
         wholesaler_id: wholesaler.id,
         token_hash: hashToken(token),
         last_used_at: new Date(),
-        expires_at: new Date(Date.now() + SESSION_IDLE_MS[user.user_type]),
+        expires_at: sessionEnd(user.user_type, new Date()),
       })
       .execute();
     return { kind: 'ok' as const, token, userType: user.user_type };
   });
 
-  if (outcome.kind === 'locked') throw errors.tooManyAttempts();
+  if (outcome.kind === 'ended') throw errors.temporaryPasswordEnded();
   if (outcome.kind === 'wrong') throw errors.wrongLogin();
   return outcome;
 }
@@ -107,16 +106,18 @@ export async function logout(db: Db, sessionId: string) {
 
 export async function changePassword(db: Db, ctx: AuthContext, currentPassword: string, newPassword: string) {
   await withTenant(db, ctx.wholesalerId, async (trx) => {
-    const user = await trx.selectFrom('users').select('password_hash').where('id', '=', ctx.userId).executeTakeFirstOrThrow();
+    const user = await trx.selectFrom('users').select(['password_hash', 'phone']).where('id', '=', ctx.userId).executeTakeFirstOrThrow();
     if (!(await verifyPassword(user.password_hash, currentPassword))) {
       throw errors.rule({ en: 'The current password is wrong', ar: 'كلمة المرور الحالية غير صحيحة' }, { field: 'currentPassword' });
     }
     if (currentPassword === newPassword) {
       throw errors.rule({ en: 'Choose a password different from the current one', ar: 'اختر كلمة مرور مختلفة عن الحالية' }, { field: 'newPassword' });
     }
+    const w = await trx.selectFrom('wholesalers').select('login_code').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
+    if (passwordProblem(newPassword, [user.phone, w.login_code])) throw errors.passwordTooEasy();
     await trx
       .updateTable('users')
-      .set({ password_hash: await hashPassword(newPassword), must_change_password: false })
+      .set({ password_hash: await hashPassword(newPassword), must_change_password: false, temporary_password_expires_at: null })
       .where('id', '=', ctx.userId)
       .execute();
     // Changing a password ends all other sessions (docs/technical/04-security.md)
