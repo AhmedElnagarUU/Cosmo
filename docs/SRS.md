@@ -60,7 +60,7 @@ A change that breaks one of these is wrong, whatever else it does.
 
 | Need | Where |
 |---|---|
-| Security, privacy, backups | [Security](technical/04-security.md) |
+| Security, privacy, backups | [Security](technical/04-security.md), and what is still open in the [OWASP review](technical/05-owasp-review.md) |
 | Languages and phones | Arabic right to left, and English. Every page fits a small phone (C-51) |
 | Weak connections | Retrying a tap never counts twice. See "Pressing twice" in the [API design](technical/02-api-design.md) |
 | Code organization and tools | [Project structure](technical/03-project-structure.md) |

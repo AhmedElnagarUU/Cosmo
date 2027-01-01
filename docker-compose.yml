@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: cosmo_owner
       POSTGRES_DB: cosmo
     ports:
-      - "5432:5432"
+      # Only this computer can reach it: the passwords are in Git
+      - "127.0.0.1:5432:5432"
     volumes:
       - cosmo-db:/var/lib/postgresql/data
       - ./apps/api/db-init:/docker-entrypoint-initdb.d:ro

@@ -300,12 +300,13 @@ export async function recordDoorPayment(
   input: { method: 'cash' | 'instapay' | 'vodafone_cash'; amount: string; reference?: string | null },
   idempotencyKey: string | null,
 ) {
-  if (idempotencyKey) {
-    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst();
-    if (existing) return existing.id;
-  }
+  // Whose trip it is comes first: an old key must never open the trip of someone else
   const { s, t } = await lockStop(trx, ctx, stopId);
   ownTrip(ctx, t);
+  if (idempotencyKey) {
+    const existing = await trx.selectFrom('payments').select('id').where('idempotency_key', '=', idempotencyKey).where('trip_stop_id', '=', s.id).executeTakeFirst();
+    if (existing) return existing.id;
+  }
   if (s.result !== 'delivered') throw changed('Mark the stop as delivered first', 'سجّل التسليم أولاً');
   const o = await trx.selectFrom('orders').select(['id', 'customer_id', 'payment_choice']).where('id', '=', s.order_id).forUpdate().executeTakeFirstOrThrow();
   if (o.payment_choice === 'credit') throw errors.rule({ en: 'Credit orders have nothing to collect', ar: 'طلبات الآجل ليس بها مبلغ للتحصيل' });

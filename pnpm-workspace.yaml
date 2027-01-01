@@ -5,3 +5,10 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - '@tailwindcss/oxide'
+# Next.js 15 asks for an old postcss with known security problems. The newer one of the same major version is used instead.
+overrides:
+  next>postcss: ^8.5.23
+auditConfig:
+  ignoreGhsas:
+    # Zod 3 and very long lists. Stopped before Zod in apps/api/src/core/validation.ts. Remove after the move to Zod 4.
+    - GHSA-mrhx-c7xc-m3w5

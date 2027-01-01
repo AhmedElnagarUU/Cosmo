@@ -14,11 +14,23 @@ export function parsePlatformKey(value: string | undefined): Buffer | null {
   return key;
 }
 
+// How many proxies stand before the API. The address of the visitor is read from the one this far back,
+// so a wrong number lets people choose their own address and pass the login limit.
+export function parseProxyCount(value: string | undefined): number {
+  if (!value) return 1;
+  if (!/^[0-5]$/.test(value)) throw new Error('TRUST_PROXY must be the number of proxies before the API, from 0 to 5');
+  return Number(value);
+}
+
+const webOrigin = required('WEB_ORIGIN');
+
 export const config = {
   databaseUrl: required('DATABASE_URL'),
-  webOrigin: required('WEB_ORIGIN'),
+  webOrigin,
+  trustProxy: parseProxyCount(process.env.TRUST_PROXY),
   port: Number(process.env.PORT ?? 4000),
-  cookieSecure: process.env.COOKIE_SECURE === 'true',
+  // An HTTPS website always gets Secure cookies, also when someone forgets the setting
+  cookieSecure: process.env.COOKIE_SECURE === 'true' || webOrigin.startsWith('https://'),
   // AI assistance (C-95). Without a key every feature still works, only without the LLM.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || null,
   aiModel: process.env.AI_MODEL || 'claude-opus-5-5',

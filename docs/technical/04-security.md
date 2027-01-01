@@ -1,6 +1,6 @@
 # Security
 
-This document explains how the app protects its data: who can log in, what each person can see and do, and how one wholesaler is kept apart from another. It is the last part of the technical design.
+This document explains how the app protects its data: who can log in, what each person can see and do, and how one wholesaler is kept apart from another. What was found when the code was checked against the OWASP Top 10 is in the [OWASP review](05-owasp-review.md).
 
 Labels such as (C-52) point to [Decisions](../02-decisions.md).
 
@@ -123,9 +123,9 @@ Two checks run on every request:
 |---|---|
 | Wrong or harmful input | Every request body is checked against its Zod rule. Unknown fields are removed |
 | SQL injection: input that is run as part of a database command | All queries use parameters through Kysely. Input is never glued into SQL text |
-| Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header blocks scripts from other sites |
+| Script injection (XSS): input shown on a page runs as code | React escapes all text by default. Raw HTML is never inserted. A Content Security Policy header (`apps/web/next.config.ts`) blocks scripts from other sites, and no other website can show our pages inside its own |
 | Forged requests from another website (CSRF) | SameSite cookies, and every request that changes something must come from our own website address |
-| Too many requests | Limits per user and per internet address, stricter on login |
+| Too many requests | 600 a minute for each person. Login: 30 in 15 minutes for each internet address. Changing a password: 10 in 15 minutes for each person. Very long lists are refused before they are checked |
 | Large uploads | Only product images are uploaded. Maximum 10 MB, only JPEG, PNG, or WebP. The image is re-saved by the backend, which removes anything hidden in the file. Files are stored in Cloudflare R2 under random names; the R2 key can write to one bucket only and lives in the server settings, never in Git ([Product images](../workflows/14-product-images.md)) |
 
 ## 5. Protecting stored data
@@ -138,7 +138,7 @@ Two checks run on every request:
 | Authenticator keys of platform admins | AES-256-GCM, with `PLATFORM_KEY`. A copy of the database alone cannot make codes |
 | Activity log | The app's database user can add and read rows, but cannot change or delete them (C-30) |
 | Money and stock | Database checks refuse negative stock, over-payment, and quantity increases (C-38) |
-| Logs for the developer | Never contain passwords, session codes, or full phone numbers. Phone numbers are shown as `010****5678` |
+| Logs for the developer | Never contain passwords, session codes, or full phone numbers. Phone numbers are shown as `010****5678`. Wrong logins, refused requests, and reached limits are one line of JSON each, with `"security"` |
 
 ## 6. Backups
 
@@ -158,7 +158,7 @@ The app stores personal data of customers and employees: names, phone numbers, a
 ## 8. Keeping the code safe
 
 - Every pull request runs the automatic checks, including the tests that try to read another wholesaler's data.
-- Dependencies are checked for known security problems every week, and updated.
+- Dependencies are checked for known security problems every week (`.github/workflows/audit.yml`), and GitHub suggests updates (`.github/dependabot.yml`).
 - No one pushes directly to the main branch. Every change is reviewed.
 
 ## 9. The platform admin panel (C-98, C-99)

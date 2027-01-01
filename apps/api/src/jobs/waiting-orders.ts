@@ -1,5 +1,6 @@
 import { localMoment, workingMinutesBetween } from '@cosmo/shared';
 import { withTenant, type Db } from '../core/db';
+import { logError } from '../core/log';
 import { logActivity } from '../core/activity';
 import { notify, usersWithRoles } from '../core/notifications';
 
@@ -59,8 +60,6 @@ export async function reportWaitingOrders(db: Db, now = new Date()): Promise<num
 
 export function scheduleWaitingOrdersJob(db: Db): NodeJS.Timeout {
   const run = () =>
-    reportWaitingOrders(db).catch((e) => {
-      console.error('Waiting orders job failed', e);
-    });
+    reportWaitingOrders(db).catch((e) => logError('Waiting orders job failed', e));
   return setInterval(run, 5 * 60 * 1000);
 }

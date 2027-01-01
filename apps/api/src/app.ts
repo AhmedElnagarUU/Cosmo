@@ -1,11 +1,13 @@
 import express from 'express';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import type { AiClient } from './core/ai';
 import type { Db } from './core/db';
 import { AI_FILE_PATH } from './core/ai-file';
 import { config } from './core/config';
 import { loadSession } from './core/auth';
+import { AppError } from './core/errors';
 import { errorHandler, language, notFoundHandler, sameOrigin } from './core/http';
 import { authRoutes } from './modules/auth/auth.routes';
 import { settingsRoutes } from './modules/settings/settings.routes';
@@ -33,7 +35,7 @@ import { localMediaRoutes, productImageRoutes } from './modules/catalog/images.r
 export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffer | null = config.platformKey) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxy);
   app.use(helmet());
   // Small bodies everywhere, except a product import, which carries up to 2,000 rows
   const smallJson = express.json({ limit: '100kb' });
@@ -62,9 +64,28 @@ export function createApp(db: Db, ai: AiClient | null = null, platformKey: Buffe
   // Does nothing when photos are in R2.
   api.use('/media', localMediaRoutes());
   api.use(sameOrigin);
+  // Answers hold private data: only the person's own browser may keep them, and it asks again each time
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-cache');
+    next();
+  });
   // Before loadSession: a wholesaler's session means nothing here. Without a key the panel does not exist.
   api.use('/platform', platformKey ? platformRoutes(platformKey) : notFoundHandler);
   api.use(loadSession(db));
+  // Far above what a person can tap. Counted for each person, because a whole warehouse can share one address.
+  api.use(
+    rateLimit({
+      windowMs: 60 * 1000,
+      limit: 600,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      skip: (req) => config.isTest || !req.auth,
+      keyGenerator: (req) => req.auth!.userId,
+      handler: () => {
+        throw new AppError(429, 'TOO_MANY_ATTEMPTS', { en: 'Too many requests. Please try again in a minute', ar: 'طلبات كثيرة. حاول مرة أخرى بعد دقيقة' });
+      },
+    }),
+  );
   api.use(authRoutes());
   api.use(settingsRoutes());
   api.use(employeeRoutes());

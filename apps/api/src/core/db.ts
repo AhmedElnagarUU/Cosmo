@@ -1,5 +1,6 @@
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import pg from 'pg';
+import { logError } from './log';
 import type { Database } from './schema';
 
 // numeric comes back as text, so money is never turned into an inexact number
@@ -11,9 +12,11 @@ export type Db = Kysely<Database>;
 export type Trx = Transaction<Database>;
 
 export function createDb(connectionString: string): Db {
-  return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 10 }) }),
-  });
+  // When all connections are busy, a request fails after 10 seconds instead of waiting for ever
+  const pool = new pg.Pool({ connectionString, max: 10, connectionTimeoutMillis: 10_000 });
+  // Without this, a database restart stops the whole server. The pool opens a new connection by itself.
+  pool.on('error', (e) => logError('Database connection lost', e));
+  return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
 }
 
 // Runs fn in one transaction, with row level security set to this wholesaler

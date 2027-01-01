@@ -14,6 +14,12 @@ const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 const PASSWORD = 'Demo12345';
 const LOGIN_CODE = process.argv.includes('--login-code') ? process.argv[process.argv.indexOf('--login-code') + 1]! : 'nour-pharma';
 
+// Everyone can read the demo password in the code, so a real website must never have these accounts
+if (process.env.NODE_ENV === 'production' || ORIGIN.startsWith('https://')) {
+  console.error('This looks like a real server. Demo data is only for your own computer.');
+  process.exit(1);
+}
+
 const db = createDb(process.env.DATABASE_URL!);
 const ownerDb = createDb(process.env.MIGRATION_DATABASE_URL!);
 const app = createApp(db);

@@ -25,6 +25,7 @@ import {
   importRequestSchema,
 } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
+import { logError } from '../../core/log';
 import type { Actor } from '../../core/activity';
 import { AppError } from '../../core/errors';
 import { changePrices, createProduct, getProduct, updateProduct } from './products.service';
@@ -119,7 +120,7 @@ function errorProblems(e: unknown) {
     const field = typeof e.details?.field === 'string' ? columnOf(e.details.field) : null;
     return [problem(field, e.text)];
   }
-  console.error('import row failed', e);
+  logError('import row failed', e);
   return [problem(null, 'failed')];
 }
 

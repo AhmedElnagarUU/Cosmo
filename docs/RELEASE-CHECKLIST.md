@@ -24,7 +24,8 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 
 - [ ] Staging and production are separate: database, photo bucket, and keys
 - [ ] HTTPS works on the website
-- [ ] The API is behind exactly one proxy. The code trusts one (`trust proxy` in `apps/api/src/app.ts`), and login limits depend on it
+- [ ] The list "On the servers" in the [OWASP review](technical/05-owasp-review.md#on-the-servers-before-going-live) is done. Login limits depend on it
+- [ ] The five open questions in the [OWASP review](technical/05-owasp-review.md#questions-for-the-project-owner-open) have an answer
 - [ ] Only one copy of the API runs, or the background jobs are checked to be safe with more. Each copy starts its own timers
 - [ ] `GET /health` on the API is watched. It says only that the API runs, not that the database answers
 - [ ] Someone is told when the API stops or logs an error
@@ -46,6 +47,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 | `MIGRATION_DATABASE_URL` | Migrations only | As `cosmo_owner` |
 | `WEB_ORIGIN` | API | The website's address. Changes from any other address are refused |
 | `COOKIE_SECURE` | API | `true` |
+| `TRUST_PROXY` | API | The number of proxies that add an address to `X-Forwarded-For`. 1 if empty |
 | `PORT` | API | 4000 if empty |
 | `PLATFORM_KEY` | API | From `openssl rand -base64 32`. Keep a safe copy |
 | `STORAGE_DRIVER` | API | `r2` or `s3`, never `local`. Its keys: [Product images](workflows/14-product-images.md) |

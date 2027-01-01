@@ -23,6 +23,18 @@ export function authRoutes(): Router {
     },
   });
 
+  // Someone with a stolen session must not guess the password with it
+  const changeLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: config.isTest ? 1000 : 10,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => auth(req).userId,
+    handler: () => {
+      throw errors.tooManyAttempts();
+    },
+  });
+
   r.post('/auth/login', loginLimit, async (req, res) => {
     const input = validate(loginSchema, req.body);
     const result = await service.login(res.locals.db, input);
@@ -36,7 +48,7 @@ export function authRoutes(): Router {
     res.json({ ok: true });
   });
 
-  r.post('/auth/change-password', requireLogin, async (req, res) => {
+  r.post('/auth/change-password', requireLogin, changeLimit, async (req, res) => {
     const input = validate(changePasswordSchema, req.body);
     await service.changePassword(res.locals.db, auth(req), input.currentPassword, input.newPassword);
     res.json({ ok: true });

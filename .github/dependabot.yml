@@ -1,0 +1,14 @@
+# Every week, GitHub suggests updates of packages (docs/technical/04-security.md, section 8)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

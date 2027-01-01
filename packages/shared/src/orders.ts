@@ -87,6 +87,7 @@ export const deliverSchema = z.object({
       }),
     )
     .max(200)
+    .refine((l) => new Set(l.map((x) => x.orderLineId)).size === l.length, 'line_repeated')
     .optional()
     .default([]),
   refusedReason: z.string().trim().max(500).optional().nullable(),
@@ -118,7 +119,12 @@ export const createReturnSchema = z
     orderId: z.string().uuid(),
     reason: z.enum(RETURN_REASONS),
     note: z.string().trim().max(500).optional().nullable(),
-    lines: z.array(z.object({ orderLineId: z.string().uuid(), quantity: z.number().int().min(1).max(100_000) })).min(1).max(200),
+    // The same line twice would be checked twice against the same limit, and give its credit twice
+    lines: z
+      .array(z.object({ orderLineId: z.string().uuid(), quantity: z.number().int().min(1).max(100_000) }))
+      .min(1)
+      .max(200)
+      .refine((l) => new Set(l.map((x) => x.orderLineId)).size === l.length, 'line_repeated'),
   })
   .refine((v) => v.reason !== 'other' || !!v.note, { message: 'note_required', path: ['note'] });
 export const checkReturnSchema = z.object({

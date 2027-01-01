@@ -34,6 +34,7 @@ These do not check one feature. They look at everything, and they find new reque
 |---|---|
 | `apps/api/tests/permissions.test.ts` | A role can send a request it should not, or a new request is not in the table of permissions (C-64) |
 | `apps/api/tests/isolation.test.ts` | One wholesaler can open or change another one's data (C-52), or strange input breaks the server |
+| `apps/api/tests/security.test.ts`, `apps/e2e/tests/security.spec.ts` | A hole from the [OWASP review](technical/05-owasp-review.md) is open again |
 | `apps/api/tests/database-rules.test.ts` | A new table forgets the protection between wholesalers, or history can be changed (C-09) |
 | `apps/api/tests/books.test.ts` | Stock, orders, invoices, and payments stop adding up after a long day of random work |
 | `apps/web/tests/messages.test.ts` | A text is missing in Arabic or English |
