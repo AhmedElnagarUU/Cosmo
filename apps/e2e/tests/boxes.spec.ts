@@ -14,10 +14,7 @@ test('the owner gives boxes, and the person sees only their work (BOX-01, BOX-02
   await expect(owner.getByText(boxes.chooseOne)).toBeVisible();
   await expect(owner.getByRole('textbox', { name: employees.name })).toHaveValue('Hana');
 
-  // A quick start ticks boxes, and they can still be changed
-  await owner.getByRole('button', { name: boxes.quick_warehouse, exact: true }).click();
-  await expect(owner.getByRole('checkbox', { checked: true })).toHaveCount(5);
-  for (const b of [boxes.preparation, boxes.stock, boxes.suppliers, boxes.returns]) await owner.getByRole('checkbox', { name: named(b) }).uncheck();
+  await owner.getByRole('checkbox', { name: named(boxes.orders) }).check();
   await expect(owner.getByText(`${fill(boxes.willSee, { name: 'Hana' })} ${nav.orders}`, { exact: true })).toBeVisible();
   // Collecting cash and confirming it: a warning, not a block
   await owner.getByRole('checkbox', { name: named(boxes.my_deliveries) }).check();

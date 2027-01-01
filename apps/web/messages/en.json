@@ -155,11 +155,6 @@
   },
   "boxes": {
     "title": "What can they do?",
-    "quickStart": "Quick start. You can change it after.",
-    "quick_sales": "Sales",
-    "quick_warehouse": "Warehouse",
-    "quick_delivery": "Delivery",
-    "quick_accountant": "Accountant",
     "selling": "Selling",
     "selling_help": "Adds customers and orders for them",
     "orders": "Orders",

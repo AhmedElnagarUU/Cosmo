@@ -55,7 +55,7 @@ A **box** is one part of the work, with its own screens, its own stories, and it
 
 The employee page has a name, a phone number, and eleven cards. Each card has a picture, the box name, and one sentence, for example "Accepts and rejects orders". Tap to switch on.
 
-- **Quick start buttons** fill the cards: Sales, Warehouse, Delivery, Accountant. They only tick the cards. Nothing named "role" is saved.
+- **Quick start buttons** (Sales, Warehouse, Delivery, Accountant) were built, then removed at the project owner's request: the person ticks the cards.
 - **At the bottom:** "Ahmed will see: Orders, Preparation, Returns", in the same words as Ahmed's menu.
 - **A warning, not a block:** if one person has both "My deliveries" and "Money", they can confirm cash that they collected. In a small business this is normal, so it is allowed.
 
@@ -101,7 +101,7 @@ As an owner, I want to add a product with only its names and price, so that I ca
 **BOX-01 Give boxes to an employee.** As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
 
 - [x] I can switch each of the boxes on or off for a person
-- [x] A quick start button fills the boxes, and I can still change them
+- [x] I tick the boxes one by one (the quick start buttons were removed later)
 - [x] I see what the person will see before I save
 - [x] An employee with no box cannot be saved
 - [x] The change works on the person's next tap, without a new login

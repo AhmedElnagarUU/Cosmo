@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { BOXES, sortBoxes, type Box } from '@cosmo/shared';
-import { BOX_ICONS, QUICK_STARTS, staffMenu } from '@/lib/menu';
+import { BOX_ICONS, staffMenu } from '@/lib/menu';
 import { Icon } from '@/components/icon';
 import { Star } from '@/components/ui';
 
@@ -19,16 +19,6 @@ export function BoxPicker({ value, onChange, name, missing }: { value: readonly 
         {t('title')}
         <Star />
       </legend>
-      <div className="space-y-1">
-        <span className="muted text-sm">{t('quickStart')}</span>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_STARTS.map(([key, boxes]) => (
-            <button key={key} type="button" className="chip" onClick={() => onChange(sortBoxes([...value, ...boxes]))}>
-              {t(`quick_${key}`)}
-            </button>
-          ))}
-        </div>
-      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {BOXES.map((b) => (
           <label

@@ -154,11 +154,3 @@ const MAIN_SCREEN: Record<Box, string> = {
   activity: '/app/activity',
 };
 export const firstScreen = (who: Access) => (!who.isOwner && who.boxes.length === 1 ? MAIN_SCREEN[who.boxes[0]!] : '/app');
-
-// These only tick boxes on the employee form. No job name is saved (C-31).
-export const QUICK_STARTS: Array<[key: 'sales' | 'warehouse' | 'delivery' | 'accountant', boxes: Box[]]> = [
-  ['sales', ['selling']],
-  ['warehouse', ['orders', 'preparation', 'stock', 'suppliers', 'returns']],
-  ['delivery', ['my_deliveries']],
-  ['accountant', ['money']],
-];

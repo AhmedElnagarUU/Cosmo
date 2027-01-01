@@ -17,7 +17,6 @@ As an owner, I want to create an account for each employee and choose their work
 As an owner, I want to choose the parts of the work for each employee, so that each person sees only their work.
 
 - I can switch each of the eleven boxes on or off for a person (C-22).
-- A quick start button ticks boxes for me: Sales, Warehouse, Delivery, or Accountant. I can still change them.
 - I see what the person will see before I save, in the words of the menu.
 - An employee with no box cannot be saved.
 - I get a warning when one person can both collect cash and confirm it (C-31).

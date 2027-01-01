@@ -155,11 +155,6 @@
   },
   "boxes": {
     "title": "ماذا يعمل؟",
-    "quickStart": "بداية سريعة، ويمكنك التغيير بعدها.",
-    "quick_sales": "مبيعات",
-    "quick_warehouse": "مخزن",
-    "quick_delivery": "توصيل",
-    "quick_accountant": "محاسب",
     "selling": "البيع",
     "selling_help": "يضيف العملاء ويطلب لهم",
     "orders": "الطلبات",
