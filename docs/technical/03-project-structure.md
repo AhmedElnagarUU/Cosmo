@@ -208,7 +208,7 @@ After login, each person sees the menu items of all their boxes (C-31). `lib/men
 | Staging | The project owner, to try a phase before approving it | Test data that looks real |
 | Production | Real wholesalers | Real data, backed up every day |
 
-Hosting is decided before the pilot. See the [Release checklist](../RELEASE-CHECKLIST.md).
+The Docker files for a server are in [deploy](../../deploy/README.md). The company is decided before the pilot. See the [Release checklist](../RELEASE-CHECKLIST.md).
 
 ## How code gets in
 

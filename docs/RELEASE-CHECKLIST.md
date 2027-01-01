@@ -6,7 +6,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 
 | Question | Status |
 |---|---|
-| Where are the website, the API, and the database hosted? | **OPEN** |
+| Where are the website, the API, and the database hosted? | **OPEN:** which company. The Docker files for one server are ready: [deploy](../deploy/README.md) |
 | Which storage for photos: Cloudflare R2 (C-104), or another S3 service? The code supports both | R2 is confirmed. Another service needs a new decision |
 | Who approves a release? | **ASSUMED:** the project owner, after trying it on staging |
 | What makes the pilot a success? | **ASSUMED:** see [PRD](PRD.md#goals-of-the-pilot) |
@@ -16,7 +16,8 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 ### Product
 
 - [ ] The project owner has tried every flow on a phone and approved it
-- [ ] The nightly totals check is built (C-88). **It is confirmed, but it is not in the code**
+- [x] The nightly totals check is built (C-88)
+- [ ] `ALERT_URL` is set, so somebody hears about a mistake it finds
 - [ ] The server has no AI key, or AI is tested on real lists and on invoices from at least three suppliers (O-12), with the model (A-32) chosen
 - [ ] The server has no speech key, or ordering by voice is tried with real recordings of pharmacists on an iPhone and an Android phone (A-42, O-12), and the price is checked on the official page
 
@@ -26,7 +27,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 - [ ] HTTPS works on the website
 - [ ] The API is behind exactly one proxy. The code trusts one (`trust proxy` in `apps/api/src/app.ts`), and login limits depend on it
 - [ ] Only one copy of the API runs, or the background jobs are checked to be safe with more. Each copy starts its own timers
-- [ ] `GET /health` on the API is watched. It says only that the API runs, not that the database answers
+- [ ] `GET /health` on the API is watched. It answers only when the database answers too
 - [ ] Someone is told when the API stops or logs an error
 
 ### Database
@@ -36,7 +37,7 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 - [ ] The app connects as `cosmo_app`, which is not an administrator, so row level security applies
 - [ ] A daily full backup is kept for 30 days, and any minute of the last 7 days can be restored
 - [ ] Backups are kept in a different place from the database
-- [ ] A restore was tested on a separate server. Date: ____
+- [ ] A restore was tested on a separate server, with `deploy/test-restore.sh`. Date: ____
 
 ### Settings
 
@@ -51,7 +52,8 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 | `STORAGE_DRIVER` | API | `r2` or `s3`, never `local`. Its keys: [Product images](workflows/14-product-images.md) |
 | `ANTHROPIC_API_KEY`, `AI_MODEL` | API | Only when AI is used |
 | `ELEVENLABS_API_KEY` | API | Only for ordering by voice (C-121). It also needs `ANTHROPIC_API_KEY` |
-| `CHROMIUM_PATH` | API | Where Chromium is on the server. It makes the PDF of an invoice (C-115). Try one after the release |
+| `ALERT_URL` | API | Optional. A short text goes here when the nightly totals check finds a mistake (C-88) |
+| `CHROMIUM_PATH` | API | Where Chromium is on the server. The Docker image has it. It makes the PDF of an invoice (C-115). Try one after the release |
 | `API_URL` | Website, **when building** and when running | The API's address |
 
 - [ ] No real key is in Git
@@ -76,6 +78,8 @@ Nothing has been released yet. Do part 1 once, before the pilot. Do part 2 for e
 - [ ] It is a quiet hour for the warehouse, not the middle of a delivery day
 
 ### Release
+
+With the Docker files, `deploy/release.sh` does these three steps.
 
 1. Make a backup, and write down its time.
 2. Run the migrations: `pnpm db:migrate`.

@@ -12,6 +12,7 @@ A platform for small and medium wholesalers in Egypt who sell pharmaceutical and
 | [SRS](docs/SRS.md) | What must the system do? An index to the rules, stories, and technical design of each flow |
 | [Test plan](docs/TEST-PLAN.md) | How do we know that it works? |
 | [Release checklist](docs/RELEASE-CHECKLIST.md) | Is it ready for real users? |
+| [Deploy](deploy/README.md) | How do we put it on a server? |
 | [Decisions](docs/02-decisions.md) | What is confirmed, what is assumed, what is still open? |
 | [Decision journal](docs/03-decision-journal.md) | Why does the product work this way? |
 

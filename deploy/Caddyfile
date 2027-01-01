@@ -1,0 +1,16 @@
+# HTTPS certificates are made and renewed by Caddy itself.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# Directly to the API, not through the website: the API trusts exactly one proxy,
+	# and the login limits need the real address of each person.
+	@api path /api/v1/* /health
+	reverse_proxy @api api:4000
+	reverse_proxy web:3000
+}

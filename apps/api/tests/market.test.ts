@@ -65,7 +65,7 @@ describe('old debts (C-112, ACC-14)', () => {
     expect((await invoice()).remaining).toBe('400.00');
     // Amounts that are not exact in floating point
     for (const [total, confirmed_paid, return_credit] of [['4218.64', '2696.83', '1521.81'], ['2132.72', '151.71', '1981.01']]) {
-      await ownerDb.updateTable('invoices').set({ total, confirmed_paid, return_credit, status: 'paid' }).where('id', '=', invoiceId).execute();
+      await w.inDb((trx) => trx.updateTable('invoices').set({ total, confirmed_paid, return_credit, status: 'paid' }).where('id', '=', invoiceId).execute());
       expect(await invoice()).toMatchObject({ remaining: '0.00', overdue: false });
     }
   });
@@ -135,7 +135,7 @@ describe('expired returns (C-114, STK-23)', () => {
     // The pharmacy does not see the date
     expect((await w.as.customer.get(`/api/v1/returns/${r.id}`).expect(200)).body).not.toHaveProperty('collectBy');
     expect(await soon()).toEqual([]);
-    const older = (days: number) => sql`update customer_returns set created_at = now() - ${days} * interval '1 day' where id = ${r.id}`.execute(ownerDb);
+    const older = (days: number) => w.inDb((trx) => sql`update customer_returns set created_at = now() - ${days} * interval '1 day' where id = ${r.id}`.execute(trx));
     await older(9);
     expect(await soon()).toEqual([]);
     await older(10);

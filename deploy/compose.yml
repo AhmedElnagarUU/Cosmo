@@ -1,0 +1,162 @@
+# Cosmo on one server. How to use it: deploy/README.md
+# Only Caddy can be reached from the internet. The values come from deploy/.env.
+name: cosmo
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 20m, max-file: '5' }
+
+# Where backups go. The same for the database, which sends every change, and for the daily backup.
+x-backup: &backup
+  PGBACKREST_STANZA: cosmo
+  PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+  PGBACKREST_LOG_LEVEL_CONSOLE: warn
+  PGBACKREST_LOG_LEVEL_FILE: 'off'
+  PGBACKREST_REPO1_TYPE: ${BACKUP_TYPE:-s3}
+  PGBACKREST_REPO1_PATH: /cosmo
+  PGBACKREST_REPO1_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
+  PGBACKREST_REPO1_S3_BUCKET: ${BACKUP_S3_BUCKET:?}
+  PGBACKREST_REPO1_S3_REGION: ${BACKUP_S3_REGION:-auto}
+  PGBACKREST_REPO1_S3_URI_STYLE: path
+  PGBACKREST_REPO1_S3_KEY: ${BACKUP_S3_KEY:?}
+  PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_S3_KEY_SECRET:?}
+  # Backups are encrypted. Without this password nobody can read them, and that includes you.
+  PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+  PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_PASSWORD:?}
+  # Every full backup for 30 days, with every change since then
+  PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+  PGBACKREST_REPO1_RETENTION_FULL: '30'
+  PGBACKREST_START_FAST: 'y'
+  PGBACKREST_COMPRESS_TYPE: zst
+  # When the backup storage cannot be reached for long, drop changes before the disk of the server is full.
+  # The next daily backup makes the chain whole again.
+  PGBACKREST_ARCHIVE_PUSH_QUEUE_MAX: 8GiB
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, web]
+    logging: *logs
+
+  web:
+    image: cosmo-web
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    depends_on: [api]
+    logging: *logs
+
+  # One copy only: each copy starts its own background jobs
+  api:
+    image: cosmo-api
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgres://cosmo_app:${DB_APP_PASSWORD:?}@db:5432/cosmo
+      WEB_ORIGIN: https://${DOMAIN}
+      COOKIE_SECURE: 'true'
+      PLATFORM_KEY: ${PLATFORM_KEY:?}
+      ALERT_URL: ${ALERT_URL:-}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-r2}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+    volumes:
+      - photos:/app/uploads
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    logging: *logs
+
+  # Runs the new migrations and stops. The API waits for it. Also used for the platform scripts.
+  migrate:
+    image: cosmo-api
+    command: ['node', 'dist/scripts/migrate.js']
+    environment:
+      MIGRATION_DATABASE_URL: postgres://cosmo_owner:${DB_OWNER_PASSWORD:?}@db:5432/cosmo
+      # The platform scripts read these too
+      DATABASE_URL: postgres://cosmo_app:${DB_APP_PASSWORD:?}@db:5432/cosmo
+      WEB_ORIGIN: https://${DOMAIN}
+      PLATFORM_KEY: ${PLATFORM_KEY:?}
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logs
+
+  db:
+    image: cosmo-db
+    build: db
+    restart: unless-stopped
+    # Each change is copied to the backup storage, at least once a minute
+    command: postgres -c archive_mode=on -c archive_timeout=60 -c "archive_command=pgbackrest archive-push %p" -c log_min_duration_statement=2000
+    shm_size: 256m
+    stop_grace_period: 1m
+    environment:
+      <<: *backup
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes: &db-volumes
+      - db-data:/var/lib/postgresql/data
+      - db-socket:/var/run/postgresql
+      # Only used with BACKUP_TYPE=posix, for a trial
+      - db-backups:/cosmo
+    healthcheck:
+      # Over the network: during the first start PostgreSQL answers only on its socket.
+      # While a backup is being restored it can only read, and is not ready yet.
+      test: ['CMD-SHELL', 'psql -h 127.0.0.1 -U postgres -Atc "select pg_is_in_recovery()" | grep -qx f']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10m
+      start_interval: 2s
+    logging: *logs
+
+  # A full backup every night
+  backup:
+    image: cosmo-db
+    restart: unless-stopped
+    init: true
+    user: postgres
+    entrypoint: ['backup-every-night']
+    environment:
+      <<: *backup
+      ALERT_URL: ${ALERT_URL:-}
+    volumes: *db-volumes
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      # The last good backup is less than 26 hours old
+      test: ['CMD-SHELL', 'test -n "$$(find /tmp/last-backup -mmin -1560 2>/dev/null)"']
+      interval: 5m
+      start_period: 15m
+      start_interval: 5s
+    logging: *logs
+
+volumes:
+  db-data:
+  db-socket:
+  db-backups:
+  photos:
+  caddy-data:
+  caddy-config:

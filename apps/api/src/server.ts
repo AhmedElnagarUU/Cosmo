@@ -4,6 +4,7 @@ import { createDb } from './core/db';
 import { createSpeechClient } from './core/speech';
 import { createApp } from './app';
 import { scheduleExpiryJob } from './jobs/expiry';
+import { scheduleTotalsCheck } from './jobs/totals-check';
 import { scheduleWaitingOrdersJob } from './jobs/waiting-orders';
 
 const db = createDb(config.databaseUrl);
@@ -20,10 +21,12 @@ const server = app.listen(config.port, () => {
 
 const expiryTimer = scheduleExpiryJob(db);
 const waitingTimer = scheduleWaitingOrdersJob(db);
+const stopTotalsCheck = scheduleTotalsCheck(db);
 
 async function shutdown() {
   clearInterval(expiryTimer);
   clearInterval(waitingTimer);
+  stopTotalsCheck();
   server.close();
   await db.destroy();
   process.exit(0);

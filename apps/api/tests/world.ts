@@ -1,6 +1,6 @@
 import type { Express } from 'express';
 import { BOXES, type Box } from '@cosmo/shared';
-import type { Db } from '../src/core/db';
+import { withTenant, type Db, type Trx } from '../src/core/db';
 import { JOBS, ORIGIN, firstLogin, newWholesaler, uniquePhone, type App, type Client, type Job } from './helpers';
 
 // Also for the browser tests
@@ -54,7 +54,11 @@ export async function newWorld(ownerDb: Db, app: App) {
     return id;
   };
 
-  return { ...w, as, userIds, phones, customerId: first.id, newCustomer: customer, product, brandId, categoryId };
+  // Changes rows directly, for a situation that takes days in real life. The owner of the tables is not an
+  // administrator, here as on a server, so it also needs to say which wholesaler.
+  const inDb = <T>(fn: (trx: Trx) => Promise<T>) => withTenant(ownerDb, w.wholesalerId, fn);
+
+  return { ...w, inDb, as, userIds, phones, customerId: first.id, newCustomer: customer, product, brandId, categoryId };
 }
 export type World = Awaited<ReturnType<typeof newWorld>>;
 

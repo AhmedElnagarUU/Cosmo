@@ -75,7 +75,7 @@ describe('everything is picked (STK-11)', () => {
     await send([lines[0]!, { ...lines[1]!, picks: [{ ...lines[1]!.picks[0]!, quantity: 3 }] }], 409);
     await send([lines[0]!, { ...lines[1]!, picks: lines[0]!.picks }], 409);
     // An expired batch is never picked (C-55)
-    await ownerDb.updateTable('batches').set({ expiry_date: '2020-01-31' }).where('id', '=', lines[1]!.picks[0]!.batchId).execute();
+    await w.inDb((trx) => trx.updateTable('batches').set({ expiry_date: '2020-01-31' }).where('id', '=', lines[1]!.picks[0]!.batchId).execute());
     const refused = await send(lines, 409);
     expect(refused.body.error.message).toContain('Gone');
     const v = await viewOf(id);

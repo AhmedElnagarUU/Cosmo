@@ -66,13 +66,13 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
     const [one, two] = [await s.delivered(p, 4), await s.delivered(p, 6)];
     await as.delivery.post(`/api/v1/trip-stops/${one.stopId}/payments`, { method: 'cash', amount: '20.00' }).expect(201);
     for (const d of [one, two]) await as.sales.post('/api/v1/returns', { orderId: d.orderId, reason: 'damaged', lines: [{ orderLineId: d.lineId, quantity: 1 }] }).expect(201);
-    await sql`update invoices set payment_choice = 'credit', invoice_date = invoice_date - 40, due_date = invoice_date - 10 where order_id = ${two.orderId}`.execute(ownerDb);
-    await sql`update customer_returns set status = 'completed', left_over = 5 where order_id = ${two.orderId}`.execute(ownerDb);
+    await w.inDb((trx) => sql`update invoices set payment_choice = 'credit', invoice_date = invoice_date - 40, due_date = invoice_date - 10 where order_id = ${two.orderId}`.execute(trx));
+    await w.inDb((trx) => sql`update customer_returns set status = 'completed', left_over = 5 where order_id = ${two.orderId}`.execute(trx));
     // Expired goods, asked for 10 days ago: 5 days left (C-114). One from today is not urgent yet
     const three = await s.delivered(p, 3);
     for (const days of [10, 0]) {
       const r = (await as.sales.post('/api/v1/returns', { orderId: three.orderId, reason: 'expired', lines: [{ orderLineId: three.lineId, quantity: 1 }] }).expect(201)).body;
-      await sql`update customer_returns set created_at = created_at - ${days} * interval '1 day' where id = ${r.id}`.execute(ownerDb);
+      await w.inDb((trx) => sql`update customer_returns set created_at = created_at - ${days} * interval '1 day' where id = ${r.id}`.execute(trx));
     }
     // One supplier invoice that is late (C-118)
     const supplier = (await as.stock_manager.post('/api/v1/suppliers', { name: 'Late supplier' }).expect(201)).body.id;
@@ -100,15 +100,15 @@ describe('the home page of employees (HOME-01, OWN-09)', () => {
     // Orders that wait: two to prepare, three new, and one of them late
     for (const n of [1, 2]) await s.accept((await s.order(p, n)).id);
     const placed = [await s.order(p, 1), await s.order(p, 2), await s.order(p, 3)];
-    await sql`update orders set reported_to_owner = true where id = ${placed[0].id}`.execute(ownerDb);
+    await w.inDb((trx) => sql`update orders set reported_to_owner = true where id = ${placed[0].id}`.execute(trx));
     // An accepted order stays marked as reported, but it is not late any more
-    await sql`update orders set reported_to_owner = true where wholesaler_id = ${w.wholesalerId} and status = 'accepted'`.execute(ownerDb);
+    await w.inDb((trx) => sql`update orders set reported_to_owner = true where wholesaler_id = ${w.wholesalerId} and status = 'accepted'`.execute(trx));
     // The night job has not moved this batch yet. The list shows it as expired already
-    await sql`update batches set expiry_date = '2020-01-31' where product_id = ${batches} and batch_number = 'B1'`.execute(ownerDb);
-    await sql`update batches set expiry_date = current_date + 30 where product_id = ${batches} and batch_number = 'B2'`.execute(ownerDb);
+    await w.inDb((trx) => sql`update batches set expiry_date = '2020-01-31' where product_id = ${batches} and batch_number = 'B1'`.execute(trx));
+    await w.inDb((trx) => sql`update batches set expiry_date = current_date + 30 where product_id = ${batches} and batch_number = 'B2'`.execute(trx));
     // Passwords: only the owner helps employees
     for (const user of [sql`select user_id from customers where id = ${w.customerId}`, sql`select ${w.userIds.sales}::uuid as user_id`]) {
-      await sql`insert into password_reset_requests (wholesaler_id, user_id) select ${w.wholesalerId}, x.user_id from (${user}) x`.execute(ownerDb);
+      await w.inDb((trx) => sql`insert into password_reset_requests (wholesaler_id, user_id) select ${w.wholesalerId}, x.user_id from (${user}) x`.execute(trx));
     }
 
     const owner = await home(w.owner);

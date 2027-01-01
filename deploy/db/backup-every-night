@@ -1,0 +1,31 @@
+#!/bin/bash
+# One full backup a day at 01:00 UTC, and one at once when there is none yet.
+# A failed backup is tried again every 10 minutes.
+set -uo pipefail
+
+full() {
+  echo "backup: starting"
+  if pgbackrest stanza-create && pgbackrest check && pgbackrest backup --type=full; then
+    touch /tmp/last-backup
+    echo "backup: done"
+  else
+    echo "backup: FAILED" >&2
+    [ -n "${ALERT_URL:-}" ] && curl -fsS -m 20 -d "Cosmo: the database backup failed" "$ALERT_URL" >/dev/null
+    return 1
+  fi
+}
+
+# After a restart, use the time of the last backup that is really in the storage
+last=$(pgbackrest info --output=json 2>/dev/null | grep -o '"stop":[0-9]*' | tail -1 | cut -d: -f2)
+if [ -n "$last" ]; then
+  touch -d "@$last" /tmp/last-backup
+else
+  until full; do sleep 600; done
+fi
+
+while true; do
+  next=$(date -u -d '01:00' +%s)
+  [ "$next" -le "$(date +%s)" ] && next=$((next + 86400))
+  sleep $((next - $(date +%s)))
+  until full; do sleep 600; done
+done

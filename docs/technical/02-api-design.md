@@ -451,7 +451,7 @@ Some work is not started by a person. These jobs run inside the backend on a tim
 |---|---|---|---|
 | Expiry check | Every night | Moves the sellable quantity of batches that expired into "expired" | C-55 |
 | Waiting orders check | Every 5 minutes | Counts working hours for orders waiting for acceptance or for the customer, and alerts the owner once after 5 hours | C-35, C-39 |
-| Totals check. **Not built yet** | Every night | Compares the stored totals (stock, invoice paid amounts) with the documents behind them, and warns the developer if they differ | C-88 |
+| Totals check | Every night, 01:30 UTC | Compares the stored totals (stock, invoice paid amounts) with the documents behind them, and warns the developer if they differ: a line in the log, and a text to `ALERT_URL` | C-88 |
 | Notification sender | All the time | Sends notifications that are waiting. Today this is only inside the app | C-46 |
 
 ## How the app learns about new things

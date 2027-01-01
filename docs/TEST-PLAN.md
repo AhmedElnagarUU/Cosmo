@@ -63,12 +63,13 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Shortage list, also by voice (C-121) | `shortage-lists`, `matching` | `shared/shortage-list`, `web/shortage-list`, `e2e/order-day`, `e2e/voice` |
 | Supplier invoice reading | `invoice-reading`, `matching` | `shared/invoice-reading` |
 | Platform panel and suggestions | `platform`, `platform-lists` | `e2e/platform` |
+| The nightly totals check (C-88) | `totals-check`, `books` | |
+| Docker files, backup and restore | `deploy/test/stack.sh`, on GitHub | |
 
 ### Gaps
 
 | Not covered | Story or rule |
 |---|---|
-| The nightly totals check. The job itself is not built. `books.test.ts` checks the same idea, but only on test data | C-88 |
 | What is on a printed page: only the PDF is tested | ACC-07, C-79 |
 | Deleting a planned trip: no test found | DM-03 |
 | A real scanner: the tests type the barcode and press Enter, as a scanner does | STK-09 |
