@@ -22,7 +22,13 @@ test('an order goes from the cart to a paid invoice', async ({ browser, world })
   await customer.goto('/ar/app/catalog');
   const add = customer.getByRole('button', { name: `${t.catalog.add}: ${name}` });
   await add.click();
-  await add.click();
+  // The quantity can be typed here, and an empty box does not become 1 (CUS-05)
+  const quantity = customer.getByRole('textbox', { name: `${t.catalog.quantity}: ${name}` });
+  await quantity.fill('');
+  await expect(quantity).toHaveValue('');
+  await quantity.fill('3');
+  await customer.getByRole('button', { name: `${t.catalog.less}: ${name}` }).click();
+  await expect(quantity).toHaveValue('2');
   await customer.goto('/ar/app/cart');
   await expect(customer.getByText('25.00').first()).toBeVisible();
   await customer.getByRole('button', { name: t.cart.place }).click();
@@ -49,6 +55,8 @@ test('an order goes from the cart to a paid invoice', async ({ browser, world })
   await driver.getByRole('button', { name: t.delivery.start, exact: true }).click();
   await driver.getByRole('button', { name: fill(t.delivery.deliverPaid, { amount: '25.00' }) }).click();
   await expect(driver.getByText(t.delivery.waitingConfirm)).toBeVisible();
+  // Nothing is left to collect, so nothing says so
+  await expect(driver.getByText(t.delivery.toCollect)).toHaveCount(0);
 
   // The accountant enters the cash once. It is right, so the payment is confirmed and the trip closes.
   await accountant.goto('/ar/app/delivery');
@@ -119,7 +127,7 @@ test('ticks help the person, and a problem reaches the manager', async ({ browse
   const order = (await world.as.customer.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: products.map((productId) => ({ productId, quantity: 1 })) }).expect(201)).body;
   await world.as.stock_manager.post(`/api/v1/orders/${order.id}/accept`).expect(200);
   // This person only prepares, so someone else solves the problem
-  const { page, problems } = await loggedIn(browser, world, await employee(world, 'Prepares', ['preparation']));
+  const { page, problems } = await loggedIn(browser, world, await employee(world, 'Nada Prepares', ['preparation']));
   const { prepare, orders, reasons } = texts.en;
   await page.goto(`/en/app/orders/${order.id}/prepare`);
   await page.getByRole('checkbox', { name: 'Tick one' }).check();
@@ -163,7 +171,7 @@ test('an order that someone else prepares says who, and the owner can take it ov
 
 test('someone who only accepts orders sees "Accept", and the order waits for the warehouse', async ({ browser, world }) => {
   const order = await steps(world).order(await world.product('Accept only'), 1);
-  const person = await employee(world, 'Accepts', ['orders']);
+  const person = await employee(world, 'Nada Accepts', ['orders']);
   const { page, problems } = await loggedIn(browser, world, person);
   await page.goto(`/ar/app/orders/${order.id}`);
   await page.getByRole('button', { name: t.orders.accept, exact: true }).click();
@@ -281,5 +289,20 @@ test('a pasted shortage list becomes a cart and an order', async ({ browser, wor
   await expect(page.getByText('60.00').first()).toBeVisible();
   await page.getByRole('button', { name: t.cart.place }).click();
   await expect(page).toHaveURL(/\/orders\//);
+  expect(problems).toEqual([]);
+});
+
+test('the pharmacy sees what expires soon before it orders (C-122)', async ({ browser, world }) => {
+  const name = 'كريم قريب';
+  const productId = await world.product(name, { batches: true });
+  const expiryDate = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+  await world.as.owner.post('/api/v1/stock/adjustments', { productId, reason: 'Opening', newBatch: { batchNumber: 'SOON', expiryDate }, countedQuantity: 5 }).expect(201);
+  const near = new RegExp(t.catalog.nearestExpiry.split('{')[0]!);
+  const { page, problems } = await loggedIn(browser, world, 'customer', { viewport: { width: 360, height: 740 } });
+  await page.goto(`/ar/app/catalog?q=${encodeURIComponent(name)}`);
+  await expect(page.getByText(near)).toBeVisible();
+  await page.getByRole('button', { name: `${t.catalog.add}: ${name}` }).click();
+  await page.goto('/ar/app/cart');
+  await expect(page.getByText(near)).toBeVisible();
   expect(problems).toEqual([]);
 });

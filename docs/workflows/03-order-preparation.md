@@ -57,6 +57,7 @@ The system only recommends. The employee always makes the final choice, because 
 | Bonus units are picked together with the paid units | C-41 |
 | If nothing at all can be prepared, the stock manager cancels the order with a reason | C-57 |
 | Batches that expire within the near-expiry period show a warning. The default is six months | C-55, C-45 |
+| The customer already saw the nearest expiry date before ordering | C-122 |
 | On-hand stock does not change at preparation. It changes when the trip starts | C-25 |
 
 ## Reasons for preparing less than ordered

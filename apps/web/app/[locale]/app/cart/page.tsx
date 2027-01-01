@@ -12,10 +12,12 @@ import { Badge, Card, ErrorBox, PageTitle, Money, Star } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ProductVisual } from '@/components/product-visual';
 import { ShortageLink } from '@/components/shortage-link';
+import { NearExpiry } from '@/components/near-expiry';
+import { QuantityStepper } from '@/components/quantity-stepper';
 import { ProductPicker } from '@/components/product-picker';
 
 interface Preview {
-  lines: Array<{ productId: string; quantity: number; unitPrice: string; discountPercent: string | null; bonusQty: number; lineTotal: string }>;
+  lines: Array<{ productId: string; quantity: number; unitPrice: string; discountPercent: string | null; bonusQty: number; lineTotal: string; thumbUrl: string | null; nearestExpiry: string | null }>;
   subtotal: string;
   discountTotal: string;
   total: string;
@@ -142,29 +144,18 @@ export default function CartPage() {
                 <Card key={l.productId} className={`space-y-2 ${short ? 'border-red-500' : ''}`}>
                   <div className="flex items-start justify-between gap-2">
                     <span className="flex items-center gap-3 font-semibold">
-                      <ProductVisual type={l.productType} size={26} className="h-12 w-12 rounded-2xl" />
-                      {name(l)}
+                      <ProductVisual type={l.productType} src={p?.thumbUrl} size={26} className="h-12 w-12 rounded-2xl" />
+                      <span className="space-y-1">
+                        <span className="block">{name(l)}</span>
+                        <NearExpiry date={p?.nearestExpiry} />
+                      </span>
                     </span>
                     <button type="button" className="text-sm text-red-700 underline" onClick={() => save({ ...cart, lines: cart.lines.filter((x) => x.productId !== l.productId) })}>
                       {t('remove')}
                     </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-1" dir="ltr">
-                      <button type="button" aria-label="−" className="btn-round bg-[var(--line)]" onClick={() => setLine(l.productId, { quantity: Math.max(1, l.quantity - 1) })}>
-                        <Icon name="minus" size={18} />
-                      </button>
-                      <input
-                        className="field w-16 !px-1 text-center"
-                        type="number"
-                        min={1}
-                        value={l.quantity}
-                        onChange={(e) => setLine(l.productId, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
-                      />
-                      <button type="button" aria-label="+" className="btn-round bg-[var(--line)]" onClick={() => setLine(l.productId, { quantity: l.quantity + 1 })}>
-                        <Icon name="plus" size={18} />
-                      </button>
-                    </div>
+                    <QuantityStepper value={l.quantity} label={name(l)} onChange={(quantity) => setLine(l.productId, { quantity })} />
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={l.mustHave} onChange={(e) => setLine(l.productId, { mustHave: e.target.checked })} />
                       {t('mustHave')}

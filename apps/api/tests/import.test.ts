@@ -16,7 +16,7 @@ let sales: Client;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
+  const r = await w.owner.post('/api/v1/employees', { name: `${role} ${phone}`, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 

@@ -145,7 +145,7 @@ Planned for later, not in the first version: `POST /auth/reset-code` and `POST /
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
 | GET | /employees | Owner | Lists employees with their boxes | OWN-01 |
-| POST | /employees | Owner | Creates an employee with name, phone, temporary password, and `boxes`, at least one (C-29, C-31) | OWN-01 |
+| POST | /employees | Owner | Creates an employee with a first and last name (C-123), phone, temporary password, and `boxes`, at least one (C-29, C-31) | OWN-01 |
 | PATCH | /employees/{id} | Owner | Changes name or boxes. The owner's boxes cannot change (C-108) | OWN-01 |
 | GET | /employees/{id} | Owner | One employee with boxes | OWN-01 |
 | POST | /employees/{id}/deactivate | Owner | Stops the employee from logging in, and logs them out at once | OWN-01 |
@@ -175,7 +175,7 @@ Built in phase 2.
 | GET | /categories, /brands, /dosage-forms | Everyone | The lists used on the product form and in filters | CUS-03 |
 | POST | /categories, /brands, /dosage-forms | Products and stock | Adds an item to a list (C-74) | |
 | PATCH | /categories/{id}, /brands/{id}, /dosage-forms/{id} | Products and stock | Renames or switches off an item | |
-| GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. `barcode` finds exactly one product, for a scanner. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56) | CUS-03 |
+| GET | /products | Everyone | Search and filter by name, barcode, active ingredient, category, brand, type. `barcode` finds exactly one product, for a scanner. Customers see only active products, "in stock" or "out of stock", and no cost price (C-56). `nearestExpiry` is a date only when it is near (C-122) | CUS-03 |
 | GET | /products/{id} | Everyone | One product with its type fields and active offer. What is shown depends on the boxes | CUS-04 |
 | POST | /products | Products and stock | Creates a product. Only the two names and the selling price are required (C-66) | OWN-06 |
 | POST | /products/import/preview | Products and stock | Checks every row of an import file and lists the problems. Saves nothing | |
@@ -233,7 +233,7 @@ Built in phase 4.
 
 | Method | Path | Who | What it does | Story |
 |---|---|---|---|---|
-| POST | /orders/preview | Selling, Customer | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything | CUS-05 |
+| POST | /orders/preview | Selling, Customer | Calculates prices, discounts, bonus units, total, and stock for a cart, without saving anything. Each line has its photo and `nearestExpiry` (C-122) | CUS-05 |
 | POST | /orders | Selling, Customer | Places the order: checks stock, reserves it, and saves the order in one transaction (C-25). Works while the warehouse is closed (C-37) | CUS-07, SAL-02 |
 | GET | /orders | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | Lists orders, filtered by status, customer, and date. A customer sees only their own | CUS-09, OWN-08 |
 | GET | /orders/{id} | Selling, Orders, Preparation, Delivery planning, Returns, Money, Customer | One order, with its lines, quantity changes, and status history | CUS-09 |

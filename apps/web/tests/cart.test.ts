@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CART_MAX_LINES, useCart, type CartLine } from '@/lib/cart';
+import { CART_MAX_LINES, quantityOf, useCart, type CartLine } from '@/lib/cart';
 
 const panadol = { id: 'p1', nameAr: 'بنادول', nameEn: 'Panadol' };
 const line = (productId: string, quantity = 1, mustHave = false): CartLine => ({ productId, nameAr: productId, nameEn: productId, quantity, mustHave });
@@ -13,6 +13,20 @@ describe('the cart (CUS-05)', () => {
     act(() => cart.current.add(panadol));
     act(() => cart.current.add(panadol, 4));
     expect(cart.current.cart.lines).toEqual([{ productId: 'p1', nameAr: 'بنادول', nameEn: 'Panadol', productType: undefined, quantity: 5, mustHave: false }]);
+  });
+
+  it('changes one quantity, and 0 takes the product out', () => {
+    const cart = open();
+    act(() => void cart.current.addMany([line('a', 1, true), line('b', 2)]));
+    act(() => cart.current.setQuantity('a', 10));
+    expect(cart.current.cart.lines).toEqual([line('a', 10, true), line('b', 2)]);
+    act(() => cart.current.setQuantity('a', 0));
+    expect(cart.current.cart.lines).toEqual([line('b', 2)]);
+  });
+
+  it('reads a typed quantity, and waits while it is not a number', () => {
+    expect(['10', ' 7 ', '١٢', '999999'].map(quantityOf)).toEqual([10, 7, 12, 100_000]);
+    expect(['', '0', '-2', '1.5', 'x'].map(quantityOf)).toEqual([null, null, null, null, null]);
   });
 
   it('survives closing the app, and belongs to one person', () => {

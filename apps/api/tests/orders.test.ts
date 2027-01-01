@@ -19,7 +19,7 @@ let base: Record<string, unknown>;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
+  const r = await w.owner.post('/api/v1/employees', { name: `${role} ${phone}`, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 async function customer(name: string) {
@@ -126,7 +126,7 @@ describe('placing an order (C-25, C-54, C-56)', () => {
     const p = await product(10);
     await sales.post('/api/v1/orders', { paymentChoice: 'on_arrival', lines: [{ productId: p, quantity: 1 }] }).expect(400);
     const o = (await sales.post('/api/v1/orders', { customerId: customerA, paymentChoice: 'on_arrival', lines: [{ productId: p, quantity: 1 }] }).expect(201)).body;
-    expect(o.placedBy).toBe('sales');
+    expect(o.placedBy).toMatch(/^sales /);
     // No working hours are set, so the warehouse is closed
     expect(o.placedWhileClosed).toBe(true);
     // A customer cannot order for another customer

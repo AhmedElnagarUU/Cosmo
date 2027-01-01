@@ -17,7 +17,7 @@ beforeAll(async () => {
   w = await newWholesaler(ownerDb, app);
   const mk = async (role: string) => {
     const phone = uniquePhone();
-    const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
+    const r = await w.owner.post('/api/v1/employees', { name: `${role} Tester`, phone, boxes: JOBS[role] });
     return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
   };
   keeper = await mk('stock_manager');
@@ -35,7 +35,7 @@ beforeAll(async () => {
   await keeper.put(`/api/v1/orders/${o.id}/lines/${v.lines[0].orderLineId}/picks`, { picks: v.lines[0].recommended }).expect(200);
   await keeper.post(`/api/v1/orders/${o.id}/confirm-preparation`).expect(200);
   const phone = uniquePhone();
-  const d = (await w.owner.post('/api/v1/employees', { name: 'Driver', phone, boxes: JOBS.delivery }).expect(201)).body;
+  const d = (await w.owner.post('/api/v1/employees', { name: 'Driver Samir', phone, boxes: JOBS.delivery }).expect(201)).body;
   const driver = await firstLogin(app, w.loginCode, phone, d.temporaryPassword);
   const trip = (await w.owner.post('/api/v1/trips', { deliveryPersonId: d.employee.userId, orderIds: [o.id] }).expect(201)).body;
   const stop = (await driver.post(`/api/v1/trips/${trip.id}/start`).expect(200)).body.stops[0];
@@ -50,18 +50,18 @@ describe('dashboard, activity, reports (OWN-09, OWN-10, OWN-12)', () => {
   it('the activity log names who did what, and only its box opens it (C-30)', async () => {
     await sales.get('/api/v1/activity').expect(403);
     const phone = uniquePhone();
-    const made = (await w.owner.post('/api/v1/employees', { name: 'Reader', phone, boxes: ['activity'] }).expect(201)).body;
+    const made = (await w.owner.post('/api/v1/employees', { name: 'Reader Samir', phone, boxes: ['activity'] }).expect(201)).body;
     const reader = await firstLogin(app, w.loginCode, phone, made.temporaryPassword);
     await reader.get('/api/v1/employees').expect(403);
     const log = (await reader.get('/api/v1/activity?limit=100').expect(200)).body;
-    expect(log.items.find((a: { action: string }) => a.action === 'order_accepted')).toMatchObject({ by: 'stock_manager', about: expect.stringMatching(/^ORD-/) });
+    expect(log.items.find((a: { action: string }) => a.action === 'order_accepted')).toMatchObject({ by: 'stock_manager Tester', about: expect.stringMatching(/^ORD-/) });
     expect(log.items.find((a: { action: string }) => a.action === 'order_placed')).toMatchObject({ by: 'Pharmacy' });
-    expect(log.items.find((a: { action: string }) => a.action === 'stock_adjusted')).toMatchObject({ by: 'stock_manager', about: 'Item' });
+    expect(log.items.find((a: { action: string }) => a.action === 'stock_adjusted')).toMatchObject({ by: 'stock_manager Tester', about: 'Item' });
 
-    const who = log.people.find((p: { name: string }) => p.name === 'stock_manager');
+    const who = log.people.find((p: { name: string }) => p.name === 'stock_manager Tester');
     const theirs = (await reader.get(`/api/v1/activity?userId=${who.userId}`).expect(200)).body.items;
     expect(theirs.length).toBeGreaterThan(0);
-    expect(theirs.every((a: { by: string }) => a.by === 'stock_manager')).toBe(true);
+    expect(theirs.every((a: { by: string }) => a.by === 'stock_manager Tester')).toBe(true);
     expect((await reader.get('/api/v1/activity?from=2020-01-01&to=2020-01-02').expect(200)).body.items).toEqual([]);
   });
 

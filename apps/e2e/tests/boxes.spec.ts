@@ -20,13 +20,17 @@ test('the owner gives boxes, and the person sees only their work (BOX-01, BOX-02
   await owner.getByRole('checkbox', { name: named(boxes.my_deliveries) }).check();
   await owner.getByRole('checkbox', { name: named(boxes.money) }).check();
   await expect(owner.getByText(boxes.cashWarning)).toBeVisible();
+  // One name is not enough, and everything typed stays (C-123)
+  await owner.getByRole('button', { name: app.save }).click();
+  await expect(owner.getByText(texts.en.errors.full_name_needed)).toBeVisible();
+  await owner.getByRole('textbox', { name: employees.name }).fill('Hana Adel');
   await owner.getByRole('button', { name: app.save }).click();
   await expect(owner.getByText(texts.en.firstLogin.title).first()).toBeVisible();
-  expect(problems).toEqual([]);
+  expect(problems.filter((p) => !p.includes('400 POST /api/v1/employees'))).toEqual([]);
 });
 
 test('a change of boxes shows at the next tap, and the activity screen says what changed (BOX-01)', async ({ browser, world }) => {
-  const nada = await employee(world, 'Nada', ['orders']);
+  const nada = await employee(world, 'Nada Samir', ['orders']);
   const { page, problems } = await loggedIn(browser, world, nada, { viewport: { width: 1280, height: 800 } });
   await page.goto('/en/app');
   await expect(page).toHaveURL(/\/app\/orders$/);

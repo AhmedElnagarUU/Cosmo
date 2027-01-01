@@ -291,7 +291,8 @@
   "employees": {
     "title": "Employees",
     "add": "Add employee",
-    "name": "Name",
+    "name": "First and last name",
+    "nameHelp": "For example: Samir Hassan. So nobody is mixed up with another person of the same name.",
     "phone": "Phone",
     "status": "Status",
     "active": "Active",
@@ -389,6 +390,7 @@
   },
   "errors": {
     "invalid_phone": "Enter an Egyptian mobile number, for example 01012345678",
+    "full_name_needed": "Write the first and the last name",
     "password_too_short": "At least 8 characters",
     "generic": "Please check this field",
     "required": "This field is required"
@@ -739,7 +741,9 @@
     "title": "Products",
     "search": "Search by name, barcode, or active ingredient",
     "add": "Add",
-    "inCart": "In cart",
+    "less": "Less",
+    "quantity": "Quantity",
+    "nearestExpiry": "Nearest expiry: {date}",
     "outOfStock": "Out of stock",
     "none": "No products found",
     "publicPrice": "Public price {price}",
@@ -1433,6 +1437,8 @@
   "scan": {
     "label": "Scan the barcode with the scanner",
     "notFound": "No product has the barcode {code}. Search by name, or add it as a new product.",
+    "none": "No product is called \"{text}\". Try another name, or a part of it.",
+    "noneAdd": "No product is called \"{text}\". Try a part of the name, or add it with the \"New product\" button.",
     "failed": "The barcode {code} did not arrive. Scan it again.",
     "notInOrder": "This product is not in the order. Do not put it in the box.",
     "unknown": "No product has this barcode. Do not put it in the box.",

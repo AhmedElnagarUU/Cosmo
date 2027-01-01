@@ -32,7 +32,7 @@ const ids: Record<string, string> = {};
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
+  const r = await w.owner.post('/api/v1/employees', { name: `${role} ${phone}`, phone, boxes: JOBS[role] });
   return firstLogin(app, w.loginCode, phone, r.body.temporaryPassword);
 }
 const newDraft = async () => (await keeper.post('/api/v1/receipts', { supplierId }).expect(201)).body.id as string;

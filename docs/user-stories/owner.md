@@ -7,7 +7,7 @@ The owner of the wholesale business can do everything in the app, including the 
 ### OWN-01 Create employee accounts
 As an owner, I want to create an account for each employee and choose their work, so that everyone sees only what they need.
 
-- I enter the employee's name and a password, and choose their boxes (C-29, BOX-01).
+- I enter the employee's first and last name (C-123) and a password, and choose their boxes (C-29, BOX-01).
 - The employee must change the password at their first login, so I do not know their real password (C-29).
 - I can deactivate an employee. A deactivated employee cannot log in.
 - An employee's past actions stay in the history after deactivation.

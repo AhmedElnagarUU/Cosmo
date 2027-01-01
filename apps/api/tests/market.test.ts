@@ -49,7 +49,7 @@ describe('old debts (C-112, ACC-14)', () => {
     expect((await statement()).balance).toBe('0.00');
     const log = (await w.owner.get('/api/v1/activity?type=invoice').expect(200)).body.items as Array<{ action: string; by: string }>;
     expect(log.map((x) => x.action)).toEqual(expect.arrayContaining(['old_debt_added', 'old_debt_cancelled']));
-    expect(log[0]!.by).toBe('accountant');
+    expect(log[0]!.by).toBe('accountant Tester');
   });
 
   it('a payment sent twice counts once (ACC-04), and a paid invoice has exactly 0.00 left', async () => {

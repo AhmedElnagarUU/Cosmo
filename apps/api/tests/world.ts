@@ -18,7 +18,7 @@ export async function newWorld(ownerDb: Db, app: App) {
   const phones = { owner: w.ownerPhone } as Record<Who, string>;
   for (const job of Object.keys(JOBS) as Job[]) {
     const phone = uniquePhone();
-    const r = (await w.owner.post('/api/v1/employees', { name: job, phone, boxes: JOBS[job] }).expect(201)).body;
+    const r = (await w.owner.post('/api/v1/employees', { name: `${job} Tester`, phone, boxes: JOBS[job] }).expect(201)).body;
     as[job] = await firstLogin(app, w.loginCode, phone, r.temporaryPassword);
     userIds[job] = r.employee.userId;
     phones[job] = phone;

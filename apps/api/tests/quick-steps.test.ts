@@ -11,7 +11,7 @@ beforeAll(async () => {
   w = await newWorld(ownerDb, app);
   s = steps(w);
   const phone = uniquePhone();
-  const made = (await w.owner.post('/api/v1/employees', { name: 'Accepts', phone, boxes: ['orders'] }).expect(201)).body;
+  const made = (await w.owner.post('/api/v1/employees', { name: 'Accepts Samir', phone, boxes: ['orders'] }).expect(201)).body;
   accepts = await firstLogin(app, w.loginCode, phone, made.temporaryPassword);
 });
 
@@ -205,7 +205,7 @@ describe('there is a problem (C-111)', () => {
     const log = (await w.owner.get('/api/v1/activity?type=order&limit=100').expect(200)).body.items as Array<{ action: string; entityId: string; by: string }>;
     const mine = log.filter((x) => x.entityId === o.id && x.action.startsWith('order_problem'));
     expect(mine.map((x) => x.action).sort()).toEqual(['order_problem_reported', 'order_problem_solved']);
-    expect(mine.find((x) => x.action === 'order_problem_solved')!.by).toBe('Accepts');
+    expect(mine.find((x) => x.action === 'order_problem_solved')!.by).toBe('Accepts Samir');
     // The same problem again is a new one
     expect((await report(o.id, 'Not found').expect(200)).body.problems).toHaveLength(2);
   });

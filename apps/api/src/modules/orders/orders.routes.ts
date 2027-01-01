@@ -7,6 +7,7 @@ import { withTenant } from '../../core/db';
 import { errors } from '../../core/errors';
 import { idempotencyKeyOf, pageOf, param } from '../../core/http';
 import { acceptOrder, answerChange, cancelOrder, loadOrder, placeOrder, priceCart, rejectOrder } from './orders.service';
+import { nearestExpiries } from '../stock/stock.service';
 import { startPreparing } from '../preparation/preparation.service';
 import { withOpenProblem } from '../preparation/problems.service';
 
@@ -21,8 +22,9 @@ export function orderRoutes(): Router {
     const input = validate(cartSchema, req.body);
     const out = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const p = await priceCart(trx, ctx, input);
+      const expiries = await nearestExpiries(trx, p.lines.map((l) => l.productId), p.today);
       return {
-        lines: p.lines,
+        lines: p.lines.map((l) => ({ ...l, nearestExpiry: expiries.get(l.productId) ?? null })),
         subtotal: p.subtotal,
         discountTotal: p.discountTotal,
         total: p.total,

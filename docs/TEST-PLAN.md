@@ -54,7 +54,7 @@ Made on 2026-12-30 from the names of the tests and a search in their code. It sh
 | Photos and storage | `images`, `storage` | `e2e/platform` |
 | Receiving, supplier payments and returns | `suppliers` | |
 | Supplier invoices: paid and left, late, old debt and the supplier's discount (C-117 to C-120, A-40) | `supplier-invoices` | `e2e/supplier-invoices` |
-| Ordering and acceptance | `orders` | `web/cart`, `e2e/order-day` |
+| Ordering and acceptance | `orders`, `near-expiry` | `web/cart`, `e2e/order-day` |
 | Preparation | `preparation`, `quick-steps` | `e2e/order-day` |
 | Delivery | `delivery`, `billing`, `quick-steps` | `e2e/order-day` |
 | Invoices and payments | `billing`, `quick-steps`, `market`, `invoice-pdf` | `e2e/order-day`, `e2e/market`, `e2e/invoice-file` |

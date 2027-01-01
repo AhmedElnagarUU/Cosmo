@@ -24,7 +24,7 @@ beforeAll(async () => {
   keeper = w.as.stock_manager;
   accountant = w.as.accountant;
   const phone = uniquePhone();
-  const made = (await w.owner.post('/api/v1/employees', { name: 'Gamal', phone, boxes: ['suppliers'] }).expect(201)).body;
+  const made = (await w.owner.post('/api/v1/employees', { name: 'Gamal Samir', phone, boxes: ['suppliers'] }).expect(201)).body;
   onlySuppliers = await firstLogin(app, w.loginCode, phone, made.temporaryPassword);
   product = await w.product('Cream', { stock: 0 });
 });
@@ -69,7 +69,7 @@ describe('paid while saving the invoice (A-40)', () => {
     const part = await invoice(s, 100, {}, '30.00');
     const nothing = await invoice(s, 100);
     expect(await paidAndLeft(all, part, nothing)).toEqual([['100.00', '0.00', 'paid'], ['30.00', '70.00', 'partly_paid'], ['0.00', '100.00', 'unpaid']]);
-    expect((await receipt(part)).payments).toMatchObject([{ amount: '30.00', method: 'cash', by: 'stock_manager' }]);
+    expect((await receipt(part)).payments).toMatchObject([{ amount: '30.00', method: 'cash', by: 'stock_manager Tester' }]);
 
     const more = await draft(s, 50);
     expect((await confirm(more, '50.01').expect(409)).body.error.details.field).toBe('paid.amount');
@@ -261,12 +261,12 @@ describe('another wholesaler and the log', () => {
 
     const items = (await w.owner.get('/api/v1/activity?limit=100').expect(200)).body.items as Array<{ action: string; by: string; details: Record<string, unknown>; reason: string | null; important: boolean }>;
     const last = (action: string) => items.find((x) => x.action === action)!;
-    expect(last('supplier_created').by).toBe('stock_manager');
-    expect(last('receipt_confirmed')).toMatchObject({ by: 'stock_manager', details: { invoiceNumber: 'LOG-1', total: '10.00', paid: '4.00' } });
-    expect(items.filter((x) => x.action === 'supplier_payment_recorded' && x.details.amount === '4.00').map((x) => x.by)).toContain('stock_manager');
-    expect(last('supplier_old_debt_added')).toMatchObject({ by: 'accountant', details: { amount: '9.00' } });
-    expect(last('supplier_old_debt_cancelled')).toMatchObject({ by: 'accountant', reason: 'Twice', important: true });
-    expect(last('supplier_payment_cancelled')).toMatchObject({ by: 'accountant', reason: 'Wrong', important: true });
+    expect(last('supplier_created').by).toBe('stock_manager Tester');
+    expect(last('receipt_confirmed')).toMatchObject({ by: 'stock_manager Tester', details: { invoiceNumber: 'LOG-1', total: '10.00', paid: '4.00' } });
+    expect(items.filter((x) => x.action === 'supplier_payment_recorded' && x.details.amount === '4.00').map((x) => x.by)).toContain('stock_manager Tester');
+    expect(last('supplier_old_debt_added')).toMatchObject({ by: 'accountant Tester', details: { amount: '9.00' } });
+    expect(last('supplier_old_debt_cancelled')).toMatchObject({ by: 'accountant Tester', reason: 'Twice', important: true });
+    expect(last('supplier_payment_cancelled')).toMatchObject({ by: 'accountant Tester', reason: 'Wrong', important: true });
   });
 });
 

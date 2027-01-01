@@ -282,7 +282,7 @@ beforeAll(async () => {
   as.customer = w.as.customer;
   for (const box of BOXES) {
     const phone = uniquePhone();
-    const r = (await w.owner.post('/api/v1/employees', { name: box, phone, boxes: [box] }).expect(201)).body;
+    const r = (await w.owner.post('/api/v1/employees', { name: `${box} ${phone}`, phone, boxes: [box] }).expect(201)).body;
     as[box] = await firstLogin(app, w.loginCode, phone, r.temporaryPassword);
   }
 });

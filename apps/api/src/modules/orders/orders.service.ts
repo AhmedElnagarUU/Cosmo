@@ -5,6 +5,7 @@ import { logActivity, type Actor } from '../../core/activity';
 import { notify, peopleWho, theOwner, signed } from '../../core/notifications';
 import { nextNumber } from '../../core/numbers';
 import type { AuthContext } from '../../core/context';
+import { imageUrls } from '../catalog/images.service';
 import { offerIsCurrent } from '../catalog/products.service';
 import { releaseForOrder, reserveForOrder, todayIn, type Shortage } from '../stock/stock.service';
 import { currentOpenStatus } from '../settings/open-status';
@@ -27,6 +28,7 @@ interface PricedLine {
   bonusQty: number;
   lineTotal: string;
   keepCold: boolean;
+  thumbUrl: string | null;
 }
 
 export function lineAmounts(qty: number, unitPrice: string, discountPercent: string | null, offerBuy: number | null, offerFree: number | null) {
@@ -57,7 +59,7 @@ export async function priceCart(trx: Trx, ctx: AuthContext, input: CartInput) {
     .selectFrom('products as p')
     .innerJoin('product_stock as s', 's.product_id', 'p.id')
     .leftJoin('medicine_details as m', 'm.product_id', 'p.id')
-    .select(['p.id', 'p.name_ar', 'p.name_en', 'p.selling_price', 'p.is_active', 's.on_hand_sellable', 's.reserved', 'm.storage'])
+    .select(['p.id', 'p.name_ar', 'p.name_en', 'p.selling_price', 'p.is_active', 's.on_hand_sellable', 's.reserved', 'm.storage', 'p.image_key'])
     .where('p.id', 'in', ids)
     .execute();
   const w = await trx.selectFrom('wholesalers').select('time_zone').where('id', '=', ctx.wholesalerId).executeTakeFirstOrThrow();
@@ -91,6 +93,7 @@ export async function priceCart(trx: Trx, ctx: AuthContext, input: CartInput) {
       bonusQty: a.bonusQty,
       lineTotal: a.lineTotal,
       keepCold: p.storage === 'fridge',
+      thumbUrl: imageUrls(p.image_key).thumbUrl,
     });
   }
   if (unavailable.length) {
@@ -111,6 +114,7 @@ export async function priceCart(trx: Trx, ctx: AuthContext, input: CartInput) {
   const minimum = settings.minimum_order_value;
   return {
     customer,
+    today,
     lines,
     subtotal: fromPiasters(gross),
     discountTotal: fromPiasters(gross - total),

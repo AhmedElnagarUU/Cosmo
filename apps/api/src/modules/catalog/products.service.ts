@@ -4,7 +4,7 @@ import type { Trx } from '../../core/db';
 import { errors } from '../../core/errors';
 import { logActivity, type Actor } from '../../core/activity';
 import { copyImage, imageUrls } from './images.service';
-import { createStockFor, todayIn } from '../stock/stock.service';
+import { createStockFor, nearestExpiries, todayIn } from '../stock/stock.service';
 
 export interface Viewer extends Access {
   kind: 'customer' | 'employee';
@@ -321,6 +321,7 @@ export async function listProducts(
   const total = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
 
   const ids = rows.map((r) => r.id);
+  const expiries = await nearestExpiries(trx, ids, today);
   const offers = ids.length ? await trx.selectFrom('offers').selectAll().where('product_id', 'in', ids).where('is_active', '=', true).execute() : [];
 
   const showCost = viewer.kind === 'employee' && can(viewer, 'products.cost');
@@ -351,6 +352,7 @@ export async function listProducts(
         ...(viewer.kind === 'employee' && { isActive: r.is_active, trackBatches: r.track_batches }),
         // Customers see only "in stock" or "out of stock" (C-56)
         inStock: available > 0,
+        nearestExpiry: available > 0 ? (expiries.get(r.id) ?? null) : null,
         ...(showNumbers && { stock: { onHand: r.on_hand_sellable, reserved: r.reserved, available } }),
         offer: offer ? offerOut(offer) : null,
       };
@@ -430,6 +432,7 @@ export async function getProduct(trx: Trx, wholesalerId: string, viewer: Viewer,
         }
       : null,
     inStock: available > 0,
+    nearestExpiry: available > 0 ? ((await nearestExpiries(trx, [id], today)).get(id) ?? null) : null,
     ...(showNumbers && { stock: { onHand: p.on_hand_sellable, reserved: p.reserved, held: p.held, available } }),
     offer: current ? offerOut(current) : null,
     ...(viewer.kind === 'employee' && {

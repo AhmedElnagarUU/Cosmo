@@ -42,15 +42,20 @@ export const forgotPasswordSchema = z.object({
 // The owner is not a box, so nobody can be made an owner here (C-22)
 const boxes = z.array(z.enum(BOXES)).min(1).max(BOXES.length);
 
+// C-123: a first and a last name. "عبد" and "أبو" begin a first name, so they do not count as one.
+const fullName = name
+  .transform((v) => v.replace(/\s+/g, ' '))
+  .refine((v) => v.replace(/^(عبد|أبو|ابو) /, '').includes(' '), 'full_name_needed');
+
 export const createEmployeeSchema = z.object({
-  name,
+  name: fullName,
   phone: phoneSchema,
   boxes,
 });
 
 export const updateEmployeeSchema = z
   .object({
-    name: name.optional(),
+    name: fullName.optional(),
     boxes: boxes.optional(),
   })
   .refine((v) => v.name !== undefined || v.boxes !== undefined, 'nothing_to_change');

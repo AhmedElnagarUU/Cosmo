@@ -196,7 +196,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               {s.paymentChoice === 'credit' ? (
                 <Badge>{t('nothingToCollect')}</Badge>
               ) : (
-                <Badge tone="accent">
+                s.toCollect !== '0.00' && <Badge tone="accent">
                   {t('toCollect')}: {s.toCollect}
                 </Badge>
               )}

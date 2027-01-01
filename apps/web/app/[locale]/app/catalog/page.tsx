@@ -19,7 +19,7 @@ export default function CatalogPage() {
   const t = useTranslations('catalog');
   const tP = useTranslations('products');
   const { me } = useMe();
-  const { cart, add } = useCart(me.userId);
+  const { cart, add, setQuantity } = useCart(me.userId);
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const [search, setSearch] = useState(q);
@@ -54,7 +54,7 @@ export default function CatalogPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
           {data?.items.map((p) => (
-            <ProductCard key={p.id} product={p} inCart={cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0} onAdd={() => add(p)} />
+            <ProductCard key={p.id} product={p} inCart={cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0} onAdd={() => add(p)} onQuantity={(n) => setQuantity(p.id, n)} />
           ))}
         </div>
       )}

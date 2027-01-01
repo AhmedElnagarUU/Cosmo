@@ -73,7 +73,7 @@ for (const [locale, viewport] of SCREENS) {
 // One person for each box: a box must bring everything that its screens need.
 for (const who of ['customer', ...BOXES] as const) {
   test(`${who} opens every page of their menu`, async ({ browser, busy }) => {
-    const person = who === 'customer' ? who : await employee(busy, who, [who]);
+    const person = who === 'customer' ? who : await employee(busy, `${who} Tester`, [who]);
     const { page, problems } = await loggedIn(browser, busy, person, { viewport: { width: 1280, height: 800 } });
     await page.goto('/ar/app', { waitUntil: 'networkidle' });
     // With one box, the app opens on its screen (BOX-02)

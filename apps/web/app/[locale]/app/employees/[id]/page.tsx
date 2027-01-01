@@ -68,13 +68,17 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
           onSubmit={(e) => {
             e.preventDefault();
             if (boxes.length === 0) return;
-            void run(() => patch<Employee>(`/employees/${id}`, data.isOwner ? { name } : { name, boxes }));
+            void run(() => patch<Employee>(`/employees/${id}`, {
+              // A name written before C-123 stays until someone changes it
+              ...((data.isOwner || name.trim() !== data.name) && { name }),
+              ...(!data.isOwner && { boxes }),
+            }));
           }}
           className="space-y-4"
         >
           <ErrorBox error={error} />
           {saved && <p role="status" className="text-sm text-green-700">{tApp('saved')}</p>}
-          <Field label={t('name')} required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(error, 'name', tErr)} />
+          <Field label={t('name')} hint={t('nameHelp')} required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(error, 'name', tErr)} />
           <div className="text-sm">
             <span className="muted">{t('phone')}: </span>
             <span dir="ltr">{data.phone}</span>

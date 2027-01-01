@@ -311,7 +311,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
         <Card className="space-y-3">
           <h2 className="font-bold">{t('lines')}</h2>
-          {editable && <ProductPicker placeholder={t('search')} onPick={addLine} onScan={scanLine} />}
+          {editable && <ProductPicker placeholder={t('search')} canAdd={may(me, 'products.manage')} onPick={addLine} onScan={scanLine} />}
           {scanned && editable && (
             <div role="status" className="rounded-lg bg-[var(--soft-blue)] px-3 py-2">
               <p className="text-lg font-bold break-words">{name(scanned)}</p>

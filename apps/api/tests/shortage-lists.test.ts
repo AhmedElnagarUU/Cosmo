@@ -79,7 +79,7 @@ beforeAll(async () => {
   [customer, customerId, otherCustomer, otherCustomerId, customerPhone] = [a.client, a.id, b.client, b.id, a.phone];
   for (const role of ['sales', 'stock_manager', 'delivery_manager', 'accountant', 'delivery']) {
     const phone = uniquePhone();
-    const e = await w.owner.post('/api/v1/employees', { name: role, phone, boxes: JOBS[role] });
+    const e = await w.owner.post('/api/v1/employees', { name: `${role} ${phone}`, phone, boxes: JOBS[role] });
     staff[role] = await firstLogin(app, w.loginCode, phone, e.body.temporaryPassword);
   }
 });

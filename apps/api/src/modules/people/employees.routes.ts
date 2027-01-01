@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { BOXES, createEmployeeSchema, sortBoxes, updateEmployeeSchema, type Box } from '@cosmo/shared';
+import { BOXES, createEmployeeSchema, normalizeSearch, sortBoxes, updateEmployeeSchema, type Box } from '@cosmo/shared';
 import { validate } from '../../core/validation';
 import { requireOwner } from '../../core/permissions';
 import { actorOf, auth } from '../../core/context';
@@ -16,6 +16,18 @@ async function saveBoxes(trx: Trx, wholesalerId: string, employeeId: string, box
     .insertInto('employee_boxes')
     .values(sortBoxes(boxes).map((box) => ({ employee_id: employeeId, box, wholesaler_id: wholesalerId })))
     .execute();
+}
+
+// C-123: the activity log and the orders show people by name, so two people never have the same one.
+// Employees who left count too: their work is still in the history.
+async function nameIsFree(trx: Trx, name: string, exceptId?: string) {
+  const others = await trx.selectFrom('employees').select(['id', 'name']).execute();
+  if (others.some((e) => e.id !== exceptId && normalizeSearch(e.name) === normalizeSearch(name))) {
+    throw errors.rule(
+      { en: 'Another employee has this name. Add a third name', ar: 'يوجد موظف آخر بنفس الاسم. أضف اسماً ثالثاً' },
+      { field: 'name' },
+    );
+  }
 }
 
 async function loadEmployee(trx: Trx, id: string) {
@@ -80,6 +92,7 @@ export function employeeRoutes(): Router {
     const ctx = auth(req);
     const input = validate(createEmployeeSchema, req.body);
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
+      await nameIsFree(trx, input.name);
       const { userId, temporaryPassword } = await createUser(trx, ctx.wholesalerId, input.phone, 'employee');
       const employee = await trx
         .insertInto('employees')
@@ -105,6 +118,7 @@ export function employeeRoutes(): Router {
     const result = await withTenant(res.locals.db, ctx.wholesalerId, async (trx) => {
       const before = await loadEmployee(trx, id);
       if (input.name !== undefined) {
+        await nameIsFree(trx, input.name, id);
         await trx.updateTable('employees').set({ name: input.name }).where('id', '=', id).execute();
       }
       if (input.boxes !== undefined) {

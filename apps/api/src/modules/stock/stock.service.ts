@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { NEAR_EXPIRY_MONTHS } from '@cosmo/shared';
 import type { Trx } from '../../core/db';
 import type { MovementType } from '../../core/schema';
@@ -13,6 +14,23 @@ export function nearExpiryDate(today: string) {
   const d = new Date(today + 'T00:00:00Z');
   d.setUTCMonth(d.getUTCMonth() + NEAR_EXPIRY_MONTHS);
   return d.toISOString().slice(0, 10);
+}
+
+// C-122: the soonest expiry date of each product that a new order could get, when that date is near.
+// Units already in the box of another order do not count, and no quantity is given (C-56).
+export async function nearestExpiries(trx: Trx, productIds: string[], today: string): Promise<Map<string, string>> {
+  if (!productIds.length) return new Map();
+  const inBoxes = sql<number>`coalesce((select sum(p.quantity) from picks p join order_lines l on l.id = p.order_line_id join orders o on o.id = l.order_id where p.batch_id = b.id and o.status = 'ready'), 0)`;
+  const rows = await trx
+    .selectFrom('batches as b')
+    .select(['b.product_id', sql<string>`min(b.expiry_date)::text`.as('expiry')])
+    .where('b.product_id', 'in', productIds)
+    .where('b.expiry_date', '>=', today)
+    .where('b.expiry_date', '<=', nearExpiryDate(today))
+    .where('b.qty_sellable', '>', inBoxes)
+    .groupBy('b.product_id')
+    .execute();
+  return new Map(rows.map((r) => [r.product_id, r.expiry]));
 }
 
 export async function createStockFor(trx: Trx, wholesalerId: string, productId: string, trackBatches: boolean) {

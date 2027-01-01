@@ -65,6 +65,7 @@ This is the single list of business decisions. Every other document refers to th
 | C-54 | A customer cannot order more than the available quantity |
 | C-55 | Expired batches cannot be picked. Batches close to expiry show a warning |
 | C-56 | Customers see "in stock" or "out of stock", not exact quantities |
+| C-122 | When a product has stock that expires soon (C-45), customers and sales employees see the nearest expiry date in the catalog and in the cart, before they order. Units already in the box of another order do not count. The quantity is not shown (C-56). It only informs: the product can still be ordered |
 
 ### Orders
 
@@ -126,6 +127,7 @@ This is the single list of business decisions. Every other document refers to th
 |---|---|
 | C-22 | The work is divided into eleven boxes: Selling, Orders, Preparation, Delivery planning, My deliveries, Products and stock, Suppliers, Returns, Money, Reports, and Activity log. A box is on or off for a person, without levels, and it brings everything its work needs. The owner has every box, always. Work that nobody has a box for is the owner's, alerts included |
 | C-29 | The owner creates each employee account with a name and a password. The employee must change the password at first login |
+| C-123 | An employee has a first and a last name, and two employees of one wholesaler never have the same name, so the activity log is always clear. Another spelling (أحمد, احمد) is the same name. Employees who left count too. The owner adds a third name when needed. A name written before this rule stays until someone changes it |
 | C-85 | The first version has five reports: sales, stock value, customer balances, supplier balances, and stock close to expiry. More are added only when real users ask |
 | C-30 | The activity log shows who did what and when, every line with the person's name. The owner reads it, and anyone with the "Activity log" box. That person sees everything in it, prices and amounts included. The owner gets an alert only for important events: a rejected order, a cancelled order, a stock correction, a payment the accountant rejected, a refund, an order or a customer answer waiting more than 5 working hours, and a supplier return |
 | C-31 | The owner chooses the boxes of each employee: one or more, and they add up. No job name is saved. A change works on the person's next request, without a new login. One person may have both "My deliveries" and "Money", so they can confirm cash they collected: the app warns the owner, and allows it |
@@ -251,6 +253,8 @@ Hosting is also open: see the [Release checklist](RELEASE-CHECKLIST.md).
 | Supplier invoices | Paid and left on each invoice, a last day to pay, and old debts to suppliers (C-117 to C-119), at the project owner's request. Late supplier invoices are now on the home page, which changes C-109 |
 | Supplier discount | Medicines are bought by public price and discount (C-120), at the project owner's request, the same way they are sold (C-113) |
 | Order by voice | A shortage list can be said aloud (C-121), at the project owner's request. The speech service is assumed (A-42) |
+| Near expiry before ordering | The pharmacy sees the nearest expiry date before it orders (C-122), confirmed by the project owner |
+| Names of employees | First and last name, never the same twice (C-123), at the project owner's request |
 
 ## How decisions change
 

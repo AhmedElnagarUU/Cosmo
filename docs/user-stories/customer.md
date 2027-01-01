@@ -35,13 +35,15 @@ As a customer, I want to see a product's details and price, so that I can decide
 - For a medicine, I also see the active ingredient, strength, dosage form, storage, and the public price next to my price (C-66).
 - For a cosmetic, I also see the shade, what it is suitable for, and the period after opening.
 - I see "in stock" or "out of stock", not the exact quantity (C-56).
+- If the product expires soon, I see the nearest expiry date before I order (C-122).
 - The price is the same for every customer (C-06).
 - If the product has an offer, I see the discount or the bonus units, for example "buy 10, get 1 free" (C-41).
 
 ### CUS-05 Build a cart
 As a customer, I want to add products to a cart and change quantities, so that I can prepare my order.
 
-- I can add, change, and remove products.
+- I can add, change, and remove products. I can change or type the quantity in the catalog and in the cart.
+- I see each product's photo in the cart.
 - I see the total as I go, with discounts and free bonus units shown clearly (C-41).
 - I can mark any product as "must have". One button, "ask me about any change", marks every product (C-39).
 - My cart is still there if I close the app and come back.

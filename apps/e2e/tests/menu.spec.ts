@@ -45,7 +45,7 @@ test('the number on "Orders" and the news of an order (OWN-09, C-46)', async ({ 
 test('a payment is rejected with a reason, and the log has the name (C-27, OWN-10)', async ({ browser, busy }) => {
   const payment = (await busy.as.owner.get('/api/v1/payments?status=waiting').expect(200)).body.items[0];
   expect(payment).toBeTruthy();
-  const samira = await employee(busy, 'Samira', ['money']);
+  const samira = await employee(busy, 'Samira Adel', ['money']);
   const { page, problems } = await loggedIn(browser, busy, samira);
   await page.goto('/en/app/payments');
   await page.getByRole('button', { name: billing.reject, exact: true }).first().click();
@@ -68,9 +68,9 @@ test('a payment is rejected with a reason, and the log has the name (C-27, OWN-1
   expect(problems).toEqual([]);
 
   // A person with only the new box reads it, with the name
-  const reader = await employee(busy, 'Reader', ['activity']);
+  const reader = await employee(busy, 'Reader Samir', ['activity']);
   const { page: log } = await loggedIn(browser, busy, reader);
   await log.goto('/en/app');
   await expect(log).toHaveURL(/\/app\/activity$/);
-  await expect(log.getByRole('listitem').filter({ hasText: reason })).toContainText('Samira');
+  await expect(log.getByRole('listitem').filter({ hasText: reason })).toContainText('Samira Adel');
 });

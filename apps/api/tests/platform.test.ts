@@ -396,7 +396,7 @@ describe('owner password', () => {
     const { c } = await loggedIn();
     const w = await newWholesaler(ownerDb, app);
     const other = await newWholesaler(ownerDb, app);
-    const emp = await w.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
+    const emp = await w.owner.post('/api/v1/employees', { name: 'Sara Samir', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
     const page = await c.get(`${P}/wholesalers/${w.wholesalerId}`).expect(200);
     expect(page.body.owner).toEqual({ id: expect.any(String), name: 'Owner', phone: w.ownerPhone });
     const ownerId = page.body.owner.id;
@@ -442,7 +442,7 @@ describe('list and totals (C-99)', () => {
     const a = await addCustomer(one, 'PrivatePharmacyA', privatePhone);
     const b = await addCustomer(one, 'PrivatePharmacyB', uniquePhone());
     await addCustomer(two, 'PrivatePharmacyC', uniquePhone());
-    await one.owner.post('/api/v1/employees', { name: 'Sara', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
+    await one.owner.post('/api/v1/employees', { name: 'Sara Samir', phone: uniquePhone(), boxes: JOBS.sales }).expect(201);
     await addOrder(one, a, new Date());
     await addOrder(one, a, new Date());
     await addOrder(one, b, new Date());

@@ -19,6 +19,22 @@ interface Sales {
   net: string;
 }
 
+// One line for each amount on a phone, so a large amount always fits. Side by side on a wide screen.
+function Amounts({ items }: { items: Array<[label: string, amount: string]> }) {
+  return (
+    <dl className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] sm:flex sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+      {items.map(([label, amount]) => (
+        <div key={label} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 sm:flex-1">
+          <dt className="muted text-sm">{label}</dt>
+          <dd className="font-bold">
+            <Money v={amount} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 // OWN-12: the five first reports (C-85). Simple numbers and lists, no report builder.
 export default function ReportsPage() {
   const t = useTranslations('reports');
@@ -54,16 +70,7 @@ export default function ReportsPage() {
           <Loading />
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {(['total', 'returns', 'net'] as const).map((k) => (
-                <div key={k} className="rounded-lg border border-[var(--line)] p-2">
-                  <div className="font-bold">
-                    <Money v={sales.data![k]} />
-                  </div>
-                  <div className="muted text-xs">{t(k)}</div>
-                </div>
-              ))}
-            </div>
+            <Amounts items={(['total', 'returns', 'net'] as const).map((k) => [t(k), sales.data![k]])} />
             <ul className="space-y-2 text-sm">
               {sales.data.rows.map((r) => (
                 <li key={r.key} className="space-y-1">
@@ -88,20 +95,7 @@ export default function ReportsPage() {
         <h2 className="font-bold">{t('stockValue')}</h2>
         {value.data && (
           <>
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-lg border border-[var(--line)] p-2">
-                <div className="font-bold">
-                  <Money v={value.data.costValue} />
-                </div>
-                <div className="muted text-xs">{t('atCost')}</div>
-              </div>
-              <div className="rounded-lg border border-[var(--line)] p-2">
-                <div className="font-bold">
-                  <Money v={value.data.sellingValue} />
-                </div>
-                <div className="muted text-xs">{t('atSelling')}</div>
-              </div>
-            </div>
+            <Amounts items={[[t('atCost'), value.data.costValue], [t('atSelling'), value.data.sellingValue]]} />
             {value.data.withoutCost > 0 && <p className="rounded-2xl bg-[var(--soft-peach)] p-3 text-sm">{t('withoutCost', { n: value.data.withoutCost })}</p>}
             <ul className="text-sm">
               {value.data.items.slice(0, 10).map((p) => (

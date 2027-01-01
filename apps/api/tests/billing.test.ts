@@ -19,7 +19,7 @@ let product: string;
 
 async function employee(role: string) {
   const phone = uniquePhone();
-  const r = await w.owner.post('/api/v1/employees', { name: role + phone.slice(-3), phone, boxes: JOBS[role] });
+  const r = await w.owner.post('/api/v1/employees', { name: `${role} ${phone}`, phone, boxes: JOBS[role] });
   return { c: await firstLogin(app, w.loginCode, phone, r.body.temporaryPassword), userId: r.body.employee.userId as string };
 }
 async function prepared(quantity: number, paymentChoice = 'on_arrival') {

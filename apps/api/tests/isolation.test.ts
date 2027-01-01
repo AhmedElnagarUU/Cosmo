@@ -40,7 +40,7 @@ type Ids = Record<string, string[]>;
 
 // A body that passes validation, so the answer is about the id. {} where no body is needed.
 const BODY: Record<string, (ids: Ids) => object> = {
-  'PATCH /employees/:id': () => ({ name: 'Changed' }),
+  'PATCH /employees/:id': () => ({ name: 'Changed Name' }),
   'PATCH /customers/:id': () => ({ businessName: 'Changed' }),
   'PATCH /customers/:id/credit': () => ({ creditAllowed: true, creditDays: 30 }),
   'POST /customers/:id/old-debt': () => ({ amount: '5.00', dueDate: '2090-01-01' }),

@@ -20,6 +20,14 @@ export interface Cart {
 
 // The same limit as the backend (cartSchema)
 export const CART_MAX_LINES = 200;
+export const MAX_QUANTITY = 100_000;
+
+// A typed quantity, also in Arabic digits. null while it is empty or not a whole number from 1.
+export function quantityOf(text: string): number | null {
+  const digits = text.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const n = /^\d+$/.test(digits) ? Math.min(MAX_QUANTITY, Number(digits)) : 0;
+  return n || null;
+}
 
 const EMPTY: Cart = { paymentChoice: 'on_arrival', lines: [] };
 const key = (userId: string) => `cosmo.cart.${userId}`;
@@ -68,6 +76,12 @@ export function useCart(userId: string) {
     save({ ...current, lines });
   };
 
+  // 0 takes the product out of the cart
+  const setQuantity = (productId: string, quantity: number) => {
+    const current = read(userId);
+    save({ ...current, lines: current.lines.flatMap((l) => (l.productId !== productId ? [l] : quantity > 0 ? [{ ...l, quantity }] : [])) });
+  };
+
   // Many products at once, for example from a shortage list. A product already in the cart gets the sum.
   // empty starts a new cart. Returns false, and changes nothing, when the cart would be too long.
   const addMany = (lines: CartLine[], options: { customerId?: string; empty?: boolean } = {}): boolean => {
@@ -75,12 +89,12 @@ export function useCart(userId: string) {
     const merged = new Map(current.lines.map((l) => [l.productId, l]));
     for (const l of lines) {
       const old = merged.get(l.productId);
-      merged.set(l.productId, old ? { ...old, quantity: Math.min(100_000, old.quantity + l.quantity), mustHave: old.mustHave || l.mustHave } : l);
+      merged.set(l.productId, old ? { ...old, quantity: Math.min(MAX_QUANTITY, old.quantity + l.quantity), mustHave: old.mustHave || l.mustHave } : l);
     }
     if (merged.size > CART_MAX_LINES) return false;
     save({ ...current, ...(options.customerId && { customerId: options.customerId }), lines: [...merged.values()] });
     return true;
   };
 
-  return { cart, save, add, addMany, clear: () => save({ ...EMPTY, customerId: undefined }) };
+  return { cart, save, add, setQuantity, addMany, clear: () => save({ ...EMPTY, customerId: undefined }) };
 }

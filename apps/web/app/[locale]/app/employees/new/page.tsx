@@ -60,7 +60,7 @@ export default function NewEmployeePage() {
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <ErrorBox error={error} />
-          <Field label={t('name')} required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(error, 'name', tErr)} />
+          <Field label={t('name')} hint={t('nameHelp')} required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(error, 'name', tErr)} />
           <Field label={t('phone')} type="tel" inputMode="tel" dir="ltr" required value={phone} onChange={(e) => setPhone(e.target.value)} error={fieldError(error, 'phone', tErr)} />
           <BoxPicker value={boxes} onChange={setBoxes} name={name} missing={missing && boxes.length === 0} />
           <div className="flex gap-2">
